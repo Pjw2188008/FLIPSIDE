@@ -1,0 +1,382 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Yeobaek.Tests
+{
+    public class BattleRulesTests
+    {
+        private static Cell At(int side, int x, int y) => new Cell(side, x, y);
+
+        private Battle Fixture(string card = null, int die = 6)
+        {
+            var s = new Battle(WebParityTests.Rules(), 42);
+            s.StartStage();
+            s.Map.Clear();
+            s.Enemies.RemoveRange(2, 2);
+            s.Player.At = At(0, 2, 3);
+            s.Enemies[0].At = At(0, 3, 3);
+            s.Enemies[1].At = At(1, 5, 5);
+            foreach (var e in s.Enemies) e.Hp = e.Max = 24;
+            s.InjectDice(die, 1, 6);
+            if (card != null && !s.Loadout.Contains(card)) s.Loadout.Add(card);
+            return s;
+        }
+
+        private static Target Use(Battle s, string id, Func<Target, bool> match = null, int die = 0, bool pierce = false)
+        {
+            var preview = s.Describe(id, die, pierce);
+            Assert.That(preview.Reason, Is.Empty, id);
+            int i = match == null ? 0 : preview.Options.FindIndex(o => match(o));
+            Assert.That(i, Is.GreaterThanOrEqualTo(0), id);
+            var option = preview.Options[i];
+            Assert.That(s.Use(id, die, i, pierce), Is.True, id);
+            Assert.That(s.Use(id, die, i, pierce), Is.False, id + " could repeat");
+            return option;
+        }
+
+        [TestCase("move", 4, 4)]
+        [TestCase("step", 2, 3)]
+        [TestCase("rush", 4, 4)]
+        [TestCase("leap", 3, 3)]
+        [TestCase("dodge", 3, 2)]
+        [TestCase("pursue", 4, 4)]
+        public void MoveCardsUseSharedTargetAndPath(string id, int die, int distance)
+        {
+            var s = Fixture(id, die);
+            var before = s.Player.At;
+            s.Map[At(0, 2, 2)] = "wall";
+            var action = s.Describe(id, 0);
+            Assert.That(action.MaxDistance, Is.EqualTo(distance));
+            Assert.That(action.Options.All(o => o.Path.All(q => !s.Blocked(q)) && o.Path.Length <= distance), Is.True);
+            var option = Use(s, id);
+            Assert.That(s.Player.At, Is.EqualTo(option.At));
+            Assert.That(before.Distance(s.Player.At), Is.LessThanOrEqualTo(distance));
+            Assert.That(s.Dice[0], Is.Zero);
+            Assert.That(s.Player.Shield, Is.EqualTo(id == "dodge" ? 2 : 0));
+            if (id == "pursue") Assert.That(s.Player.At.Distance(s.Enemies[0].At), Is.EqualTo(1));
+        }
+
+        [TestCase("attack", 6, 6)]
+        [TestCase("heavy", 5, 10)]
+        [TestCase("poke", 2, 4)]
+        [TestCase("throw", 4, 4)]
+        [TestCase("slash", 2, 4)]
+        [TestCase("spin", 4, 5)]
+        [TestCase("push", 3, 3)]
+        [TestCase("finish", 3, 8)]
+        [TestCase("pierce", 4, 8)]
+        [TestCase("ink", 5, 5)]
+        [TestCase("shadow", 3, 8)]
+        public void AttackCardsApplyPreviewDamage(string id, int die, int damage)
+        {
+            var s = Fixture(id, die);
+            var enemy = s.Enemies[0];
+            if (id == "pierce") enemy.At = At(1, 2, 3);
+            if (id == "finish") enemy.Hp = 12;
+            if (id == "shadow")
+            {
+                Assert.That(s.Describe(id, 0).Reason, Does.Contain("먼저"));
+                Use(s, "flip", die: 2);
+                enemy.At = enemy.At.Reverse;
+            }
+            int before = enemy.Hp;
+            var target = Use(s, id);
+            Assert.That(target.Hits[0].Lost, Is.EqualTo(damage));
+            Assert.That(before - enemy.Hp, Is.EqualTo(damage));
+            Assert.That(s.Dice[0], Is.Zero);
+            if (id == "push") Assert.That(enemy.At.x, Is.EqualTo(4));
+        }
+
+        [TestCase("guard", 6, 6)]
+        [TestCase("quickGuard", 2, 4)]
+        [TestCase("wall", 5, 10)]
+        [TestCase("counter", 2, 3)]
+        [TestCase("heal", 3, 0)]
+        public void GuardCardsRespectShieldCounterAndBattleLimit(string id, int die, int shield)
+        {
+            var s = Fixture(id, die);
+            s.Player.Hp = 26;
+            Use(s, id);
+            Assert.That(s.Player.Shield, Is.EqualTo(shield));
+            if (id == "heal")
+            {
+                Assert.That(s.Player.Hp, Is.EqualTo(29));
+                s.EndTurn();
+                s.InjectDice(3, 1, 6);
+                Assert.That(s.Describe(id, 0).Reason, Does.Contain("응급처치"));
+            }
+            if (id == "counter")
+            {
+                s.EndTurn();
+                Assert.That(s.Enemies[0].Hp, Is.EqualTo(20));
+            }
+        }
+
+        [TestCase("flip", 4, 0)]
+        [TestCase("escape", 2, 3)]
+        [TestCase("sideLeap", 2, 0)]
+        [TestCase("swap", 6, 0)]
+        public void PageCardsTransferCoordinatesAndShareRestriction(string id, int die, int shield)
+        {
+            var s = Fixture(id, die);
+            var origin = s.Player.At;
+            var to = origin.Reverse;
+            s.Player.Shield = 2;
+            if (id == "swap") s.Enemies[1].At = to;
+            Use(s, id, o => o.At == to);
+            Assert.That(s.Player.At, Is.EqualTo(to));
+            Assert.That(s.Player.Shield, Is.EqualTo(2 + shield));
+            if (id == "swap") Assert.That(s.Enemies[1].At, Is.EqualTo(origin));
+            Assert.That(s.FlipRestriction, Is.Not.Empty);
+            s.EndTurn();
+            Assert.That(s.FlipRestriction, Is.Not.Empty);
+            s.EndTurn();
+            Assert.That(s.FlipRestriction, Is.Empty);
+        }
+
+        [TestCase("reroll", 4, 0)]
+        [TestCase("raise", 2, 3)]
+        [TestCase("invert", 4, 6)]
+        [TestCase("erase", 4, 0)]
+        public void SpecialCardsManipulateDiceOrLinkedTerrain(string id, int die, int changed)
+        {
+            var s = Fixture(id, die);
+            s.Map[At(0, 2, 2)] = s.Map[At(1, 2, 2)] = "linked";
+            Use(s, id, o => o.Die < 0 || o.Die == 1);
+            if (id == "reroll") Assert.That(s.Dice[0], Is.InRange(1, 6));
+            else Assert.That(s.Dice[0], Is.Zero);
+            if (changed != 0) Assert.That(s.Dice[1], Is.EqualTo(changed));
+            if (id == "erase") Assert.That(s.Map, Is.Empty);
+        }
+
+        [TestCase("nib", 6, 2)]
+        [TestCase("pressure", 6, 3)]
+        [TestCase("opening", 5, 3)]
+        [TestCase("execute", 5, 3)]
+        [TestCase("momentum", 5, 2)]
+        [TestCase("bleed", 5, 3)]
+        [TestCase("deep", 5, 3)]
+        public void DamageAugmentsChangePreviewAndResolution(string id, int die, int bonus)
+        {
+            string card = id == "deep" ? "pierce" : "attack";
+            var s = Fixture(card, die);
+            s.SetAugment(id, true);
+            var enemy = s.Enemies[0];
+            if (id == "execute") enemy.Hp /= 2;
+            if (id == "momentum")
+            {
+                s.Player.At = At(0, 2, 4);
+                Use(s, "move", o => o.At == At(0, 2, 3), 1);
+            }
+            if (id == "bleed")
+            {
+                Use(s, "flip", die: 2);
+                enemy.At = enemy.At.Reverse;
+            }
+            if (id == "deep") enemy.At = s.Player.At.Reverse;
+            int before = enemy.Hp;
+            var hit = Use(s, card).Hits.Single();
+            Assert.That(hit.Bonuses.Single().value, Is.EqualTo(bonus));
+            Assert.That(before - enemy.Hp, Is.EqualTo(hit.Lost));
+        }
+
+        [TestCase("lightStep", 2, 0)]
+        [TestCase("stride", 3, 0)]
+        [TestCase("movingGuard", 1, 2)]
+        public void MoveAugments(string id, int distance, int shield)
+        {
+            var s = Fixture(die: 1);
+            s.SetAugment(id, true);
+            Assert.That(s.Describe("move", 0).MaxDistance, Is.EqualTo(distance));
+            Use(s, "move");
+            Assert.That(s.Player.Shield, Is.EqualTo(shield));
+        }
+
+        [TestCase("lightPage", 3, 0)]
+        [TestCase("otherGuard", 0, 3)]
+        public void PageAugments(string id, int remaining, int shield)
+        {
+            var s = Fixture(die: 3);
+            s.SetAugment(id, true);
+            Use(s, "flip");
+            Assert.That(s.Dice[0], Is.EqualTo(remaining));
+            Assert.That(s.Player.Shield, Is.EqualTo(shield));
+            Assert.That(s.Use("flip", 2), Is.False);
+        }
+
+        [TestCase("safe", 3, 2)]
+        [TestCase("chance", 4, 0)]
+        [TestCase("extra", 4, 0)]
+        public void StartAugments(string id, int dice, int shield)
+        {
+            var s = new Battle(WebParityTests.Rules(), 42);
+            s.SetAugment(id, true);
+            s.StartStage();
+            Assert.That(s.Dice.Length, Is.EqualTo(dice));
+            Assert.That(s.Player.Shield, Is.EqualTo(shield));
+            s.EndTurn();
+            Assert.That(s.Dice.Length, Is.EqualTo(id == "chance" ? 3 : dice));
+        }
+
+        [TestCase("luck", 1, 2)]
+        [TestCase("gold", 5, 6)]
+        public void DiceAugmentsAlterOnlyFirstMatchingDie(string id, int from, int to)
+        {
+            var values = new Queue<int>(new[] { from, from, 4 });
+            var s = new Battle(WebParityTests.Rules(), 42, values.Dequeue);
+            s.SetAugment(id, true);
+            s.StartStage();
+            Assert.That(s.Dice, Is.EqualTo(new[] { to, from, 4 }));
+        }
+
+        [Test]
+        public void HealthAndShieldAugments()
+        {
+            var s = Fixture(die: 5);
+            s.SetAugment("thick", true);
+            Assert.That((s.Player.Max, s.Player.Hp), Is.EqualTo((40, 40)));
+            s.SetAugment("thick", false);
+            Assert.That((s.Player.Max, s.Player.Hp), Is.EqualTo((30, 30)));
+            s.SetAugment("film", true);
+            Use(s, "guard");
+            Assert.That(s.Player.Shield, Is.EqualTo(7));
+            s.SetAugment("recovery", true);
+            s.Player.Hp = 12;
+            s.Enemies[0].Hp = 1;
+            s.Enemies[1].Hp = 0;
+            Use(s, "attack", die: 2);
+            Assert.That(s.Player.Hp, Is.EqualTo(17));
+            Assert.That(s.Phase, Is.EqualTo(Phase.Reward));
+        }
+
+        [TestCase(0, 1, 1)]
+        [TestCase(1, 5, 2)]
+        [TestCase(0, 6, 3)]
+        public void BasicPiercingUsesBothFacesAndSharesUsage(int side, int die, int damage)
+        {
+            var s = Fixture(die: die);
+            var at = At(side, 3, 3);
+            s.Player.At = at;
+            s.Enemies[0].At = At(1 - side, 4, 3);
+            s.Enemies[1].At = At(side, 4, 3);
+            s.Map[at.Reverse] = "wall";
+            var option = Use(s, "attack", pierce: true);
+            Assert.That(option.Hits.Single().Base, Is.EqualTo(damage));
+            Assert.That(s.Player.At, Is.EqualTo(at));
+            Assert.That(s.Use("attack", 2), Is.False);
+        }
+
+        [Test]
+        public void InvalidActionsDoNotConsumeDiceAndFreeTearSharesCooldown()
+        {
+            var s = Fixture("heavy", 2);
+            Assert.That(s.Use("heavy", 0), Is.False);
+            Assert.That(s.Describe("flip", 0).Reason, Does.Contain("3 이상"));
+            Assert.That(s.Use("flip", 0), Is.False);
+            s.Map[s.Player.At.Reverse] = "wall";
+            Assert.That(s.Use("flip", 2), Is.False);
+            Assert.That(s.Dice, Is.EqualTo(new[] { 2, 1, 6 }));
+            s.Map[s.Player.At] = "tear";
+            s.Map[s.Player.At.Reverse] = "fold";
+            Assert.That(s.Tear(), Is.True);
+            Assert.That(s.Tear(), Is.False);
+            Assert.That(s.Use("flip", 2), Is.False);
+            Assert.That(s.Dice, Is.EqualTo(new[] { 2, 1, 6 }));
+        }
+
+        [Test]
+        public void ForecastUsesPathsAndDoesNotExposeEnemyPlanBeforeTurn()
+        {
+            var s = Fixture("erase", 3);
+            s.Player.At = At(0, 2, 3);
+            var enemy = s.Enemies[0];
+            enemy.At = At(0, 4, 3);
+            var blockers = new[] { At(0, 4, 2), At(0, 4, 4), At(0, 5, 3) };
+            foreach (var q in blockers) s.Map[q] = "wall";
+            s.Map[At(0, 3, 3)] = "erasable";
+            Assert.That(s.EnemyRanges(enemy).Walk, Is.Empty);
+            Assert.That(s.EnemyRanges(enemy).After.Contains(s.Player.At), Is.False);
+            Use(s, "erase");
+            Assert.That(s.EnemyRanges(enemy).Now.Contains(s.Player.At), Is.False);
+            Assert.That(s.EnemyRanges(enemy).After.Contains(s.Player.At), Is.True);
+            Assert.That(s.BossWarning(enemy), Is.Null);
+            using var sequence = s.EnemyTurn().GetEnumerator();
+            Assert.That(sequence.MoveNext(), Is.True);
+            Assert.That(sequence.Current.Kind, Is.EqualTo("move"));
+            Assert.That(s.Phase, Is.EqualTo(Phase.Enemy));
+            Assert.That(s.Use("guard", 2), Is.False);
+            Assert.That(s.EndTurn(), Is.False);
+            Assert.That(s.Player.Hp, Is.EqualTo(30));
+            var trace = new List<string> { sequence.Current.Kind };
+            while (sequence.MoveNext()) trace.Add(sequence.Current.Kind);
+            Assert.That(trace, Does.Contain("attack"));
+            Assert.That(s.Player.Hp, Is.EqualTo(28));
+        }
+
+        [Test]
+        public void BossUsesSharedHealthAndFixedCrossedLines()
+        {
+            var s = new Battle(WebParityTests.Rules(), 42);
+            s.StartStage(3);
+            var boss = s.Enemies.Single();
+            Assert.That(s.FoeAt(boss.At.Reverse), Is.SameAs(boss));
+            s.InjectDice(5, 4, 6);
+            s.Player.At = At(1, 3, 2);
+            var hit = Use(s, "attack", pierce: true).Hits.Single();
+            Assert.That(hit.Base, Is.EqualTo(2));
+            Assert.That(hit.Weakness, Is.EqualTo(3));
+            Assert.That(boss.Hp, Is.EqualTo(67));
+            s.Player.At = At(0, 2, 4);
+            s.EndTurn();
+            s.Player.Hp = 30;
+            var danger = s.EnemyRanges(boss).Now;
+            Assert.That(s.BossWarning(boss), Is.EqualTo("엇갈린 줄"));
+            Assert.That(danger.Length, Is.EqualTo(14));
+            Assert.That(danger.All(q => q.side == 0 ? q.y == 4 : q.x == 2), Is.True);
+            s.InjectDice(3, 1, 6);
+            Use(s, "flip");
+            Assert.That(s.EnemyRanges(boss).Now, Is.EqualTo(danger));
+            var frames = s.EnemyTurn().ToArray();
+            Assert.That(frames.Single(f => f.Kind == "attack").Tiles, Is.EqualTo(danger));
+            Assert.That(s.Player.Hp, Is.EqualTo(25));
+            boss.Hp = 36;
+            s.EndTurn();
+            Assert.That(boss.BossPhase, Is.EqualTo(2));
+            Assert.That(s.BossWarning(boss), Is.EqualTo("공책 붕괴"));
+        }
+
+        [Test]
+        public void RewardsEquipCardsAndBattleCarriesHealthAndResetDoesNotReuseState()
+        {
+            var data = WebParityTests.Rules();
+            var s = Fixture();
+            s.Player.Hp = 17;
+            s.Enemies[0].Hp = 1;
+            s.Enemies[1].Hp = 0;
+            Use(s, "attack");
+            Assert.That(s.Phase, Is.EqualTo(Phase.Reward));
+            Assert.That(data.openingRewards.All(g => s.Choices.Count(g.cards.Contains) == 1), Is.True);
+            string id = s.Choices[0];
+            Assert.That(s.ChooseReward(id), Is.True);
+            Assert.That(s.ChooseReward(id), Is.False);
+            Assert.That(s.Loadout, Does.Contain(id));
+            Assert.That(s.ToggleCard("move"), Is.True);
+            Assert.That(s.NextStage(), Is.False);
+            Assert.That(s.ToggleCard("move"), Is.True);
+            Assert.That(s.NextStage(), Is.True);
+            Assert.That(s.Player.Hp, Is.EqualTo(17));
+            Assert.That(s.StageIndex, Is.EqualTo(1));
+            s.Player.Hp = 1;
+            s.Player.At = At(0, 0, 3);
+            s.EndTurn();
+            Assert.That(s.Phase, Is.EqualTo(Phase.Lost));
+            var fresh = new Battle(data, 42);
+            Assert.That(fresh.Phase, Is.EqualTo(Phase.Title));
+            Assert.That(fresh.Player.Hp, Is.EqualTo(30));
+            Assert.That(fresh.Stats.Kills, Is.Zero);
+            Assert.That(fresh.Collection, Is.EqualTo(data.starter));
+        }
+    }
+}

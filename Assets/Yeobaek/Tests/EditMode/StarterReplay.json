@@ -1,0 +1,643 @@
+{
+  "seed": 42,
+  "actions": [
+    {
+      "id": "move",
+      "die": 0,
+      "option": 8,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "guard",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "guard",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 9,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "flip",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 2,
+      "option": 11,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 13,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "reward",
+      "value": "escape"
+    },
+    {
+      "id": "unequip",
+      "value": "escape"
+    },
+    {
+      "id": "next"
+    },
+    {
+      "id": "guard",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 1,
+      "option": 3,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "guard",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "move",
+      "die": 2,
+      "option": 3,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "guard",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "guard",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 1,
+      "pierce": false
+    },
+    {
+      "id": "tear"
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 15,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "guard",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "guard",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "guard",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 1,
+      "option": 14,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "guard",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 3,
+      "pierce": false
+    },
+    {
+      "id": "tear"
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 1,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "reward",
+      "value": "opening"
+    },
+    {
+      "id": "next"
+    },
+    {
+      "id": "flip",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 1,
+      "option": 1,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 34,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 3,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "move",
+      "die": 1,
+      "option": 4,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "move",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "move",
+      "die": 1,
+      "option": 15,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "flip",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "move",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "guard",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 1,
+      "option": 6,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "flip",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "reward",
+      "value": "erase"
+    },
+    {
+      "id": "reward",
+      "value": "safe"
+    },
+    {
+      "id": "unequip",
+      "value": "erase"
+    },
+    {
+      "id": "next"
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 4,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "flip",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 1,
+      "option": 7,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "flip",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 2,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "move",
+      "die": 1,
+      "option": 2,
+      "pierce": false
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": true
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 1,
+      "option": 0,
+      "pierce": false
+    },
+    {
+      "id": "move",
+      "die": 0,
+      "option": 5,
+      "pierce": false
+    },
+    {
+      "id": "turn"
+    },
+    {
+      "id": "attack",
+      "die": 0,
+      "option": 0,
+      "pierce": false
+    }
+  ],
+  "final": "won|8|0:3:2|29|2|0,6,4|keeper@0:3:3@0@0|38,16,81,8,204,1,60",
+  "augments": [
+    "opening",
+    "safe"
+  ],
+  "loadout": [
+    "move",
+    "attack",
+    "guard",
+    "flip"
+  ]
+}

@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Yeobaek
+{
+    public sealed partial class Battle
+    {
+        private class Charge
+        {
+            public Cell At, Front;
+            public Cell[] Path;
+        }
+
+        private class Mobility
+        {
+            public string Mode = "normal";
+            public List<Step> Walk = new List<Step>();
+            public List<Charge> Charge = new List<Charge>();
+            public Cell[] Cross = Array.Empty<Cell>();
+        }
+
+        public static bool AttackAfterMove(Enemy e) => e.Type.id is not ("eye" or "keeper");
+        private static bool Piercing(Enemy e) => e.Type.id is "eye" or "tracker" or "keeper";
+        private bool EnemyCell(Enemy e, Cell at, HashSet<Cell> held) => Free(at, e) && !held.Contains(at);
+
+        private static Plan MakePlan(Cell origin, Cell[] path = null, Attack attack = null, int guard = 0, string movement = "접근")
+            => new Plan { Origin = origin, Path = path ?? Array.Empty<Cell>(), Attack = attack, Guard = guard, Movement = movement };
+
+        private static Attack MakeAttack(string name, int damage, IEnumerable<Cell> range, string style, Cell? target = null)
+        {
+            var tiles = range.ToArray();
+            return new Attack { Name = name, Damage = damage, Tiles = tiles, Style = style,
+                Target = target ?? (tiles.Length > 0 ? tiles[0] : (Cell?)null) };
+        }
+
+        private Attack BossAttack(Enemy e)
+        {
+            int phase = e.Hp <= e.Max / 2 ? 2 : 1;
+            if (phase != e.BossPhase)
+            {
+                e.BossPhase = phase;
+                e.PatternIndex = 0;
+                Log("[보스] 2페이즈 돌입.");
+                Emit("phase", e.At);
+            }
+            var patterns = phase == 1 ? Rules.bossPhaseOne : Rules.bossPhaseTwo;
+            string id = patterns[e.PatternIndex++ % patterns.Length];
+            var pattern = Rules.bossPatterns.First(p => p.id == id);
+            var at = Player.At;
+            var both = Cells(0).Concat(Cells(1));
+            var range = id switch
+            {
+                "row" => Cells(at.side).Where(q => q.y == at.y),
+                "column" => Cells(at.side).Where(q => q.x == at.x),
+                "crossLines" => both.Where(q => q.side == 0 ? q.y == at.y : q.x == at.x),
+                "press" => Cross(at).Concat(Cross(at.Reverse)),
+                _ => both.Where(q => q.x == 3 || q.y == 3)
+            };
+            var tiles = range.ToArray();
+            return MakeAttack(pattern.name, pattern.damage, tiles, tiles.Select(q => q.side).Distinct().Count() > 1 ? "pierce" : "boss", at);
+        }
+
+        public string BossWarning(Enemy e) => e.Boss ? e.Intent?.Attack?.Name : null;
+
+        private List<Charge> Charges(Enemy e, HashSet<Cell> held)
+        {
+            var choices = new List<Charge>();
+            foreach (var d in Directions)
+            {
+                var path = Array.Empty<Cell>();
+                for (int i = 0; i <= e.Type.charge; i++)
+                {
+                    var at = e.At.Offset(d.x, d.y, i);
+                    if (i > 0 && !EnemyCell(e, at, held)) break;
+                    if (i > 0) path = Append(path, at);
+                    var front = at.Offset(d.x, d.y);
+                    if (front.Inside && !Blocked(front)) choices.Add(new Charge { At = at, Front = front, Path = path });
+                }
+            }
+            return choices;
+        }
+
+        private IEnumerable<Attack> AttackOptions(Enemy e, Cell from, string mode = "normal", Cell? front = null, Cell? target = null)
+        {
+            var type = e.Type;
+            if (mode == "charge")
+            {
+                if (front is Cell q && q.side == from.side && from.Distance(q) == 1 && !Blocked(q))
+                    yield return MakeAttack("돌진 베기", type.damage, new[] { q }, "charge");
+                yield break;
+            }
+            if (mode == "sweep") yield return MakeAttack("회전 베기", type.sweep, Around(from).Where(q => !Blocked(q)), "area");
+            else if (mode == "pulse") yield return MakeAttack("관통 충격", type.pulse, Cross(from.Reverse), "pierce", from.Reverse);
+            else if (type.pattern == "eye")
+                yield return MakeAttack("관통 응시", type.damage, (target.HasValue ? new[] { target.Value } : Cells(0).Concat(Cells(1)))
+                    .Where(q => from.Distance(q) <= type.range), "pierce");
+            else if (type.pattern == "line")
+            {
+                foreach (var direction in Directions)
+                {
+                    var route = Line(from, direction, type.range).ToArray();
+                    if (route.Length > 0) yield return MakeAttack("직선 찌르기", type.damage, route, "line", route[route.Length - 1]);
+                }
+            }
+            else if (type.pattern == "ranged")
+                yield return MakeAttack("잉크 화살", type.damage, (target.HasValue ? new[] { target.Value } : Cells(from.side))
+                    .Where(q => q.side == from.side && from.Distance(q) > 0 && from.Distance(q) <= type.range && !Blocked(q) && ClearRay(from, q)), "projectile");
+            else if (type.pattern == "area")
+                yield return MakeAttack("강타", type.damage, Around(from).Where(q => !Blocked(q)), "area", from);
+            else yield return MakeAttack(type.id == "tracker" ? "그림자 베기" : "인접 공격", type.damage, Adjacent(from).Where(q => !Blocked(q)), "melee");
+        }
+
+        private Attack Aim(Enemy e, Cell from, Cell at)
+        {
+            var attack = AttackOptions(e, from, target: at).FirstOrDefault(a => a.Tiles.Contains(at));
+            if (attack != null && (attack.Style is "melee" or "projectile" || e.Type.id == "eye"))
+            {
+                attack.Tiles = new[] { at };
+                attack.Target = at;
+            }
+            return attack;
+        }
+
+        private Mobility EnemyMoves(Enemy e, HashSet<Cell> held)
+        {
+            var result = new Mobility();
+            if (e.Type.id == "knight")
+            {
+                result.Mode = ((Turn - 1) % 3) switch { 0 => "charge", 1 => "guard", _ => "sweep" };
+                if (result.Mode == "charge") result.Charge = Charges(e, held);
+                return result;
+            }
+            if (e.Type.id == "tracker" && Turn % 3 == 0) { result.Mode = "pulse"; return result; }
+            var steps = Points(e.At, e.Type.movement, e, held);
+            if (e.Type.id is not ("ghost" or "tracker") || Player.At.side == e.At.side)
+            {
+                result.Walk = steps;
+                return result;
+            }
+            result.Mode = "cross";
+            bool CanCross(Cell q) => EnemyCell(e, q.Reverse, held);
+            if (CanCross(e.At)) { result.Cross = new[] { e.At.Reverse }; return result; }
+            var goals = Cells(e.At.side).Where(q => EnemyCell(e, q, held) && CanCross(q));
+            var cost = Distances(e, goals, held);
+            result.Walk = steps.Where(s => cost(s.At) < cost(e.At))
+                .OrderBy(s => cost(s.At)).ThenBy(s => s.At.Distance(Player.At)).ToList();
+            if (result.Walk.Count == 0 && e.Type.id == "tracker" && (Phase != Phase.Enemy || trackerFallback.Contains(e.Id)))
+                result.Mode = "pulse";
+            return result;
+        }
+
+        private HashSet<Cell> Reservations(Enemy e)
+        {
+            return reserved == null ? new HashSet<Cell>() :
+                new HashSet<Cell>(reserved.Where(kv => kv.Key != e.Id).Select(kv => kv.Value));
+        }
+
+        public Danger EnemyRanges(Enemy e)
+        {
+            var result = new Danger();
+            if (e.Hp == 0 || Phase == Phase.Enemy && (e.Id == activeEnemy || e.Done)) return result;
+            if (e.Boss)
+            {
+                result.Now = result.After = e.Intent?.Attack.Tiles ?? Array.Empty<Cell>();
+                result.Piercing = e.Intent?.Attack.Style == "pierce";
+                return result;
+            }
+            var moves = EnemyMoves(e, Reservations(e));
+            result.Walk = moves.Walk.ToArray();
+            result.Charge = moves.Charge.Where(c => c.Path.Length > 0).Select(c => new Step { At = c.At, Path = c.Path }).ToArray();
+            result.Cross = moves.Cross;
+            IEnumerable<Cell> Reach(Cell from, string mode = "normal") => AttackOptions(e, from, mode).SelectMany(a => a.Tiles);
+            result.Now = (moves.Mode switch
+            {
+                "guard" or "cross" => Array.Empty<Cell>(),
+                "charge" => moves.Charge.Where(c => c.Path.Length == 0).Select(c => c.Front),
+                _ => Reach(e.At, moves.Mode)
+            }).Distinct().ToArray();
+            var after = moves.Mode switch
+            {
+                "charge" => moves.Charge.Select(c => c.Front),
+                "normal" => moves.Walk.SelectMany(s => Reach(s.At)),
+                _ => Array.Empty<Cell>()
+            };
+            result.After = result.Now.Concat(after).Distinct().ToArray();
+            result.Piercing = Piercing(e);
+            return result;
+        }
+
+        private Func<Cell, int> Distances(Enemy e, IEnumerable<Cell> goals, HashSet<Cell> held)
+        {
+            var distances = new Dictionary<Cell, int>();
+            var queue = new Queue<Cell>();
+            foreach (var at in goals)
+                if (distances.TryAdd(at, 0)) queue.Enqueue(at);
+            while (queue.Count > 0)
+            {
+                var at = queue.Dequeue();
+                foreach (var next in Adjacent(at))
+                    if (EnemyCell(e, next, held) && distances.TryAdd(next, distances[at] + 1)) queue.Enqueue(next);
+            }
+            return at => distances.TryGetValue(at, out int cost) ? cost : int.MaxValue;
+        }
+
+        private Plan Patrol(Enemy e, List<Step> steps)
+        {
+            var at = e.At;
+            if (e.Type.pattern is "ranged" or "area") return MakePlan(at);
+            int offset = (Turn + e.Id) % Directions.Length;
+            var route = Enumerable.Range(0, Directions.Length).Select(i => Directions[(i + offset) % Directions.Length])
+                .Select(d => at.Offset(d.x, d.y))
+                .Where(q => steps.Any(s => s.Distance == 1 && s.At == q) && q.Distance(e.Home) <= 2)
+                .OrderBy(q => e.Type.pattern == "line" ? Math.Min(Math.Abs(q.x - e.Home.x), Math.Abs(q.y - e.Home.y)) : 0)
+                .Take(1).ToArray();
+            return MakePlan(at, route, movement: "순찰");
+        }
+
+        private Plan Decide(Enemy e, HashSet<Cell> held, List<Plan> allies)
+        {
+            var at = e.At;
+            var hero = Player.At;
+            var moves = EnemyMoves(e, held);
+            switch (moves.Mode)
+            {
+                case "guard": return MakePlan(at, guard: e.Type.shield);
+                case "sweep":
+                case "pulse": return MakePlan(at, attack: AttackOptions(e, at, moves.Mode).First());
+                case "charge":
+                    var direction = Directions[(Turn + e.Id) % 4];
+                    var aim = at.side == hero.side ? hero : at.Offset(direction.x, direction.y, e.Type.charge);
+                    var charge = moves.Charge.OrderBy(c => c.Front.Distance(aim)).ThenBy(c => c.Path.Length).FirstOrDefault();
+                    return charge == null ? MakePlan(at) : MakePlan(at, charge.Path,
+                        AttackOptions(e, charge.At, "charge", charge.Front).FirstOrDefault(), movement: "돌진");
+                case "cross":
+                    return moves.Cross.Length > 0 ? MakePlan(at, moves.Cross, movement: "이면 추적") :
+                        MakePlan(at, moves.Walk.FirstOrDefault()?.Path, movement: "전환 지점 확보");
+            }
+            if (e.Type.id == "eye") return MakePlan(at, attack: Aim(e, at, hero));
+            if (at.side != hero.side) return Patrol(e, moves.Walk);
+
+            var current = Aim(e, at, hero);
+            bool archer = e.Type.pattern == "ranged";
+            if (current != null && (!archer || at.Distance(hero) >= 2 || e.LastRetreat == Turn - 1))
+                return MakePlan(at, attack: current);
+            int Sector(Cell q) => Math.Abs(q.x - hero.x) > Math.Abs(q.y - hero.y) ?
+                (q.x > hero.x ? 0 : 1) : (q.y > hero.y ? 2 : 3);
+            int Crowd(Cell q) => allies.Count(i => i.At.side == hero.side && i.Attack != null && Sector(i.At) == Sector(q));
+            int Risk(Cell q) => TerrainAt(q) == "stain" ? 1 : 0;
+            var firing = moves.Walk.Select(s => (step: s, attack: Aim(e, s.At, hero)))
+                .Where(s => s.attack != null && (!archer || s.step.At.Distance(hero) >= 2))
+                .OrderBy(s => Risk(s.step.At)).ThenBy(s => Crowd(s.step.At)).ThenBy(s => s.step.Distance)
+                .ThenBy(s => archer ? Math.Abs(s.step.At.Distance(hero) - 3) : 0).FirstOrDefault();
+            if (firing.attack != null) return MakePlan(at, firing.step.Path, firing.attack, movement: current != null ? "후퇴" : "접근");
+            if (current != null) return MakePlan(at, attack: current);
+            var goals = Cells(at.side).Where(q => EnemyCell(e, q, held) && Aim(e, q, hero) != null && (!archer || q.Distance(hero) >= 2));
+            var cost = Distances(e, goals, held);
+            var approach = moves.Walk.Where(s => cost(s.At) < cost(at)).OrderBy(s => cost(s.At))
+                .ThenBy(s => Risk(s.At)).ThenBy(s => Crowd(s.At)).ThenBy(s => s.Distance).FirstOrDefault();
+            return approach == null ? MakePlan(at) : MakePlan(at, approach.Path, movement: "공격 위치 확보");
+        }
+    }
+}
