@@ -4,6 +4,7 @@ using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace Yeobaek
 {
@@ -14,7 +15,7 @@ namespace Yeobaek
             public TMP_Text page, stage, turn, hp, shield, count, position;
             public Image[] progress;
             public Slider health;
-            public Button help;
+            public Button help, settings;
         }
         [Serializable] private class Page
         {
@@ -44,7 +45,8 @@ namespace Yeobaek
             public GameObject shade;
             public NotebookDialog title, card, augment, inventory, result, help, log;
             public ScrollRect logScroll;
-            public Button titleExit, resultLog;
+            public Button titleExit, titleSettings, titleTutorial, resultLog;
+            public NotebookSettingsView settings;
         }
 
         [Header("씬 참조")]
@@ -54,6 +56,7 @@ namespace Yeobaek
         [SerializeField] private Sidebar sidebar;
         [SerializeField] private Tray tray;
         [SerializeField] private Dialogs dialogs;
+        [SerializeField] private FirstBattleGuideView guide;
         [Header("선택 상태와 카드 색상")]
         [SerializeField] private Color tabOn, tabOff, tabDone, moveAccent, attackAccent, guardAccent, flipAccent, specialAccent;
         private NotebookGame game;
@@ -61,7 +64,8 @@ namespace Yeobaek
         private readonly List<NotebookItem> cards = new List<NotebookItem>(), slots = new List<NotebookItem>(),
             enemies = new List<NotebookItem>(), augments = new List<NotebookItem>();
         private readonly Dictionary<NotebookDialog, List<NotebookItem>> choices = new Dictionary<NotebookDialog, List<NotebookItem>>();
-        private NotebookDialog current;
+        private GameObject current;
+        private CanvasGroup titleInteraction;
         private int shownLogs = -1;
 
         public void Connect(NotebookGame controller)
@@ -74,6 +78,7 @@ namespace Yeobaek
             page.main.Connect(game);
             page.mini.Connect(game);
             header.help.onClick.AddListener(() => game.OpenHelp());
+            header.settings.onClick.AddListener(game.OpenSettings);
             page.front.onClick.AddListener(() => game.InspectSide(0));
             page.back.onClick.AddListener(() => game.InspectSide(1));
             page.tear.onClick.AddListener(game.UseTear);
@@ -91,8 +96,13 @@ namespace Yeobaek
             tray.apply.onClick.AddListener(game.ApplySelection);
             tray.normal.onClick.AddListener(() => game.SetAttackMode(false));
             tray.pierce.onClick.AddListener(() => game.SetAttackMode(true));
+            titleInteraction = dialogs.title.GetComponent<CanvasGroup>();
             dialogs.title.Primary.onClick.AddListener(game.StartRun);
             dialogs.titleExit.onClick.AddListener(Application.Quit);
+            dialogs.titleSettings.onClick.AddListener(game.OpenSettings);
+            dialogs.titleTutorial.onClick.AddListener(game.StartTutorial);
+            dialogs.settings.Connect(game.Settings, game.CloseOverlay);
+            guide.Connect(game.SkipGuide);
             dialogs.inventory.Primary.onClick.AddListener(game.NextPage);
             dialogs.result.Primary.onClick.AddListener(game.StartRun);
             dialogs.result.Secondary.onClick.AddListener(game.ReturnToTitle);
@@ -128,24 +138,32 @@ namespace Yeobaek
             var focus = s.Alive.FirstOrDefault(e => e.Id == game.FocusId) ?? game.HoverEnemy;
             var target = game.HoverTarget ?? game.SelectedTarget;
             bool unlocked = game.CanAct;
-            var panel = game.HelpOpen ? dialogs.help : game.LogOpen ? dialogs.log : s.Phase switch
+            bool title = s.Phase == Phase.Title;
+            var dialog = game.HelpOpen ? dialogs.help : game.LogOpen ? dialogs.log : s.Phase switch
             {
-                Phase.Title => dialogs.title,
                 Phase.Reward when !game.InputLocked => s.RewardType == "card" ? dialogs.card : dialogs.augment,
                 Phase.Loadout => dialogs.inventory,
                 Phase.Won or Phase.Lost when !game.InputLocked => dialogs.result,
                 _ => null
             };
+            var panel = game.SettingsOpen ? dialogs.settings.gameObject : dialog?.gameObject;
+            if (dialogs.title.gameObject.activeSelf != title || current != panel)
+                EventSystem.current?.SetSelectedGameObject(null);
+            dialogs.title.gameObject.SetActive(title);
             if (current != panel)
             {
-                if (current != null) current.gameObject.SetActive(false);
+                if (current != null) current.SetActive(false);
                 current = panel;
-                if (current != null) current.gameObject.SetActive(true);
-                dialogs.shade.SetActive(current != null);
+                if (current != null) current.SetActive(true);
+                if (game.SettingsOpen) dialogs.settings.Show();
                 shownLogs = -1;
             }
-            battlePanel.interactable = current == null;
-            battlePanel.blocksRaycasts = current == null;
+            dialogs.shade.SetActive(current != null);
+            titleInteraction.interactable = title && current == null;
+            titleInteraction.blocksRaycasts = title && current == null;
+            battlePanel.alpha = title ? 0 : 1;
+            battlePanel.interactable = !title && current == null;
+            battlePanel.blocksRaycasts = !title && current == null;
             RenderHeader(s);
             RenderPage(s, unlocked);
             RenderSidebar(s, focus);
@@ -153,7 +171,7 @@ namespace Yeobaek
             Canvas.ForceUpdateCanvases();
             page.main.Render(game, game.ViewedSide, action, target, focus);
             page.mini.Render(game, 1 - game.ViewedSide, action, target, focus);
-            if (current != null) RenderDialog(s);
+            if (dialog != null) RenderDialog(s, dialog);
         }
 
         private void RenderHeader(Battle s)
@@ -184,7 +202,9 @@ namespace Yeobaek
             var warning = s.Alive.FirstOrDefault(e => e.Boss);
             page.mapStatus.text = $"{Cell.SideName(1 - side)} 상세 열람\n{mirror} · {s.FoeAt(mirror)?.Type.name ?? s.Rules.Terrain(s.TerrainAt(mirror))?.name ?? "빈 칸"}\n{restriction}" +
                 (warning != null ? $"\n{s.BossWarning(warning)} · {warning.BossPhase}페이즈" : "");
-            page.hint.text = game.Prompt;
+            var step = game.GuideStep;
+            guide.Render(step, unlocked);
+            page.hint.text = step == FirstBattleGuide.Step.None ? game.Prompt : "";
             page.terrain.text = game.Hovered is Cell q && s.Rules.Terrain(s.TerrainAt(q)) is Terrain terrain
                 ? $"{q} · {terrain.name} · {terrain.description}" : "";
             page.tear.gameObject.SetActive(s.TerrainAt(s.Player.At) == "tear");
@@ -281,7 +301,7 @@ namespace Yeobaek
             tray.prediction.text = game.DescribeTarget(action, target);
         }
 
-        private void RenderDialog(Battle s)
+        private void RenderDialog(Battle s, NotebookDialog current)
         {
             if (current == dialogs.log)
             {

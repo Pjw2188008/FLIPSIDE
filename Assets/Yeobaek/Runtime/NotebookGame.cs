@@ -13,6 +13,8 @@ namespace Yeobaek
         [Header("씬과 원본 데이터")]
         [SerializeField] private GameCatalog catalog;
         [SerializeField] private NotebookView view;
+        [SerializeField] private GameSettings settings;
+        [SerializeField] private GameAudio audioPlayer;
         [SerializeField] private bool fixedSeed;
         [SerializeField] private uint seed = 42;
 
@@ -31,6 +33,10 @@ namespace Yeobaek
         [Range(.25f, 4)] [SerializeField] private float presentationSpeed = 1;
 
         public GameCatalog Catalog => catalog;
+        public GameSettings Settings => settings;
+        public bool SettingsOpen { get; private set; }
+        public FirstBattleGuide.Step GuideStep => Battle.Phase == Phase.Battle || Battle.Phase == Phase.Enemy
+            ? guide.GetStep(DieIndex, Preview, CanApply) : FirstBattleGuide.Step.None;
         public Battle Battle { get; private set; }
         public int ViewedSide { get; private set; }
         public int Speed { get; private set; } = 1;
@@ -48,7 +54,7 @@ namespace Yeobaek
         public string AugmentHint { get; private set; }
         public TurnFrame Frame { get; private set; }
         public BattleEvent[] Flashes { get; private set; } = Array.Empty<BattleEvent>();
-        public bool CanAct => !InputLocked && !HelpOpen && !LogOpen && Battle.Phase == Phase.Battle;
+        public bool CanAct => !InputLocked && !HelpOpen && !LogOpen && !SettingsOpen && Battle.Phase == Phase.Battle;
         public Enemy HoverEnemy => hoveredEnemy ?? (Hovered.HasValue ? Battle.FoeAt(Hovered.Value) : null);
 
         public ActionPreview Preview => SelectedCard == null ? null : Battle.Describe(SelectedCard, DieIndex, piercing);
@@ -60,6 +66,9 @@ namespace Yeobaek
             Flashes.Any(e => e.Kind == "phase") ? "보스 2페이즈" :
             Flashes.Any(e => e.Kind == "boss") ? "양면의 관리자 등장" : "";
 
+        private readonly FirstBattleGuide guide = new FirstBattleGuide();
+        private int guideFinishedTurn = -1;
+        private bool guideTurnPending;
         private int option = -1;
         private bool piercing;
         private Enemy hoveredEnemy;
@@ -68,6 +77,8 @@ namespace Yeobaek
         private void Awake()
         {
             Battle = new Battle(catalog.CreateRules());
+            settings.Load();
+            audioPlayer.SetMenuMusic(true);
             view.Connect(this);
             Refresh();
         }
@@ -78,7 +89,7 @@ namespace Yeobaek
             if (keyboard == null) return;
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
-                if (HelpOpen || LogOpen) CloseOverlay();
+                if (HelpOpen || LogOpen || SettingsOpen) CloseOverlay();
                 else CancelSelection();
             }
             if (keyboard.spaceKey.wasPressedThisFrame && CanAct &&
@@ -88,11 +99,18 @@ namespace Yeobaek
 
         private void Refresh() => view.Render();
 
-        public void StartRun()
+        public void StartRun() => BeginRun(false);
+        public void StartTutorial() => BeginRun(true);
+
+        private void BeginRun(bool tutorial)
         {
-            if (InputLocked || Battle.Phase is not (Phase.Title or Phase.Won or Phase.Lost)) return;
+            if (InputLocked || SettingsOpen || HelpOpen || LogOpen || Battle.Phase is not (Phase.Title or Phase.Won or Phase.Lost)) return;
+            PlayClick();
             Battle = new Battle(catalog.CreateRules(), fixedSeed ? seed : (uint?)null);
-            HelpOpen = LogOpen = false;
+            guide.Begin(tutorial);
+            guideFinishedTurn = -1;
+            guideTurnPending = false;
+            audioPlayer.SetMenuMusic(false);
             Battle.StartStage();
             EnterBattle();
         }
@@ -103,7 +121,11 @@ namespace Yeobaek
             Battle = new Battle(catalog.CreateRules());
             ViewedSide = 0;
             FocusId = -1;
-            HelpOpen = LogOpen = false;
+            HelpOpen = LogOpen = SettingsOpen = false;
+            guide.ResetRun();
+            guideFinishedTurn = -1;
+            guideTurnPending = false;
+            audioPlayer.SetMenuMusic(true);
             hoveredEnemy = null;
             Hovered = null;
             view.ResetActors();
@@ -113,7 +135,7 @@ namespace Yeobaek
 
         public void NextPage()
         {
-            if (!InputLocked && Battle.NextStage()) EnterBattle();
+            if (!InputLocked && Battle.NextStage()) { guide.Finish(); EnterBattle(); }
         }
 
         private void EnterBattle()
@@ -139,6 +161,7 @@ namespace Yeobaek
         public void SelectDie(int index)
         {
             if (!CanAct || index < 0 || index >= Battle.Dice.Length || Battle.Dice[index] == 0) return;
+            PlayClick();
             int diceTarget = Preview?.Options.FindIndex(o => o.Die == index) ?? -1;
             if (diceTarget >= 0) option = diceTarget;
             else
@@ -158,6 +181,7 @@ namespace Yeobaek
         public void SelectCard(string id)
         {
             if (!CanAct) return;
+            PlayClick();
             if (SelectedCard == id)
             {
                 SelectedCard = null;
@@ -206,11 +230,13 @@ namespace Yeobaek
             if (preview != null)
             {
                 option = preview.Match(at);
+                if (option >= 0) PlayClick();
                 feedback = option < 0 && preview.Reason.Length == 0 ? "강조된 칸을 선택하세요." : null;
             }
             else
             {
                 var enemy = Battle.FoeAt(at);
+                if (enemy != null) CompleteThreatStep();
                 FocusId = enemy != null && FocusId != enemy.Id ? enemy.Id : -1;
                 var tile = Battle.Rules.Terrain(Battle.TerrainAt(at));
                 feedback = tile == null ? null : $"{tile.name} · {tile.description}";
@@ -218,22 +244,40 @@ namespace Yeobaek
             Refresh();
         }
 
-        public void HoverCell(Cell at) { if (CanAct) { Hovered = at; Refresh(); } }
+        public void HoverCell(Cell at)
+        {
+            if (!CanAct) return;
+            Hovered = at;
+            if (Battle.FoeAt(at) != null) CompleteThreatStep();
+            Refresh();
+        }
         public void ExitCell(Cell at) { if (Hovered == at) { Hovered = null; Refresh(); } }
 
         public void SelectEnemy(Enemy enemy)
         {
             if (!CanAct) return;
+            CompleteThreatStep();
             FocusId = FocusId == enemy.Id ? -1 : enemy.Id;
             if (FocusId >= 0 && !enemy.Boss) ViewedSide = enemy.At.side;
             Refresh();
         }
 
-        public void HoverEnemyRow(Enemy enemy) { if (CanAct && hoveredEnemy != enemy) { hoveredEnemy = enemy; Refresh(); } }
+        public void HoverEnemyRow(Enemy enemy)
+        {
+            if (!CanAct || hoveredEnemy == enemy) return;
+            hoveredEnemy = enemy;
+            CompleteThreatStep();
+            Refresh();
+        }
         public void ExitEnemyRow(Enemy enemy) { if (hoveredEnemy == enemy) { hoveredEnemy = null; Refresh(); } }
         public void HoverAugment(string description) { if (AugmentHint != description) { AugmentHint = description; Refresh(); } }
         public void ClearFocus() { FocusId = -1; hoveredEnemy = null; Refresh(); }
-        public void ToggleAllDanger() { AllDanger = !AllDanger; Refresh(); }
+        public void ToggleAllDanger()
+        {
+            AllDanger = !AllDanger;
+            if (AllDanger && Battle.Alive.Any()) CompleteThreatStep();
+            Refresh();
+        }
         public void ToggleRange(Marker range)
         {
             if (range == Marker.Move) ShowMove = !ShowMove;
@@ -258,6 +302,7 @@ namespace Yeobaek
         public void ApplySelection()
         {
             if (!CanApply || !Battle.Use(SelectedCard, DieIndex, Mathf.Max(option, 0), piercing)) return;
+            guide.ActionExecuted();
             if (Battle.Events.Any(e => e.Kind == "flip")) ViewedSide = Battle.Player.At.side;
             ClearSelection();
             StartCoroutine(PlayerMotion());
@@ -274,6 +319,8 @@ namespace Yeobaek
         public bool RequestEndTurn()
         {
             if (!CanAct) return false;
+            PlayClick();
+            guideTurnPending = true;
             ClearSelection();
             Hovered = null;
             hoveredEnemy = null;
@@ -285,7 +332,34 @@ namespace Yeobaek
         public void ToggleCard(string id) { if (!InputLocked && Battle.ToggleCard(id)) Refresh(); }
         public void OpenHelp() { if (!InputLocked) { HelpOpen = true; Refresh(); } }
         public void OpenLog() { if (!InputLocked) { LogOpen = true; Refresh(); } }
-        public void CloseOverlay() { HelpOpen = LogOpen = false; Refresh(); }
+        public void OpenSettings()
+        {
+            if (InputLocked || SettingsOpen) return;
+            PlayClick();
+            SettingsOpen = true;
+            Refresh();
+        }
+
+        public void CloseOverlay()
+        {
+            if (SettingsOpen) settings.Save();
+            HelpOpen = LogOpen = SettingsOpen = false;
+            Refresh();
+        }
+
+        public void PlayClick() => audioPlayer.Click();
+
+        public void SkipGuide()
+        {
+            if (!CanAct) return;
+            guide.Finish();
+            Refresh();
+        }
+
+        private void CompleteThreatStep()
+        {
+            if (guide.CheckThreat()) guideFinishedTurn = Battle.Turn;
+        }
 
         private IEnumerator PlayerMotion()
         {
@@ -325,6 +399,7 @@ namespace Yeobaek
         {
             Refresh();
             view.StartAnimation(Frame, Flashes);
+            audioPlayer.PlayBattle(Frame, Flashes);
             for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime * Speed * presentationSpeed)
             {
                 view.Animate(Frame, movement, elapsed / duration);
@@ -337,6 +412,12 @@ namespace Yeobaek
         {
             Flashes = Array.Empty<BattleEvent>();
             InputLocked = false;
+            if (Battle.Phase == Phase.Lost) audioPlayer.PlayDefeat();
+            if (guideTurnPending)
+            {
+                guideTurnPending = false;
+                if (Battle.Phase == Phase.Battle) guide.TurnFinished();
+            }
             view.ClearEffects();
             Refresh();
         }
@@ -349,6 +430,8 @@ namespace Yeobaek
             get
             {
                 if (Battle.Phase != Phase.Battle) return "";
+                if (Battle.StageIndex == 0 && Battle.Turn == guideFinishedTurn)
+                    return "조작 연습 완료! 적의 위험 범위를 계속 확인하며 전투를 이어가세요.";
                 if (Battle.StageIndex == 0 && Battle.Turn == 1 && DieIndex >= 0 && !Battle.Used.Contains("attack"))
                     return "기본 공격의 ‘양면 관통’으로 가까운 뒷면의 적을 공격할 수 있어요.";
                 if (Battle.StageIndex == 2 && Battle.Turn == 1) return "적을 잉크 위에 남겨 두면 턴 정산 때 지형 피해를 줄 수 있어요.";
