@@ -120,7 +120,7 @@ namespace Yeobaek.Tests
             Assert.That(game.SelectedCard, Is.EqualTo("guard"));
             Click(GameObject.Find("ApplyAction"));
             yield return new WaitUntil(() => !game.InputLocked);
-            Assert.That(game.Battle.Player.Shield, Is.EqualTo(2));
+            Assert.That(game.Battle.Player.Shield, Is.EqualTo(3));
             Assert.That(game.Battle.Stats.Dice, Is.EqualTo(2));
             Assert.That((board.anchoredPosition, board.sizeDelta), Is.EqualTo((editedPosition, editedSize)));
         }

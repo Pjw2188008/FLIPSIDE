@@ -16,7 +16,7 @@ MonoBehaviour:
     id: flip
     name: "\uD398\uC774\uC9C0 \uB4A4\uC9D1\uAE30"
     type: flip
-    condition: three
+    condition: any
     description: "\uBC18\uB300 \uBA74 \uB3D9\uC77C \uC88C\uD45C\uB85C \uC774\uB3D9"
     distance: 0
     damage: 0

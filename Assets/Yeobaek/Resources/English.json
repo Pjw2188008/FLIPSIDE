@@ -429,10 +429,6 @@
       "en": "Preview · You're on the {0}"
     },
     {
-      "ko": "전환 가능 · 페이지 뒤집기는 3 이상",
-      "en": "Can flip · Page Flip requires 3+"
-    },
-    {
       "ko": "기본 전환 차단",
       "en": "Flip blocked"
     },
@@ -1459,6 +1455,106 @@
     {
       "ko": "장애물에 막힘",
       "en": "an obstacle"
+    },
+    {
+      "ko": "주사위 보정",
+      "en": "Adjust Die"
+    },
+    {
+      "ko": "무료 이동",
+      "en": "Free Move"
+    },
+    {
+      "ko": "주사위 이동",
+      "en": "Dice Move"
+    },
+    {
+      "ko": "무료 {0}칸 / 눈금",
+      "en": "Free {0} / Die"
+    },
+    {
+      "ko": "무료 불가 / 눈금",
+      "en": "Free blocked / Die"
+    },
+    {
+      "ko": "무료 이동을 사용할 수 없습니다.",
+      "en": "Free Move is unavailable."
+    },
+    {
+      "ko": "이번 턴 양면 전환 완료",
+      "en": "Already flipped this turn"
+    },
+    {
+      "ko": "이전 턴에 전환하여 현재 사용 불가",
+      "en": "Flip is on cooldown"
+    },
+    {
+      "ko": "반대 면에 장애물 존재",
+      "en": "An obstacle blocks the other side"
+    },
+    {
+      "ko": "반대 면에 적 존재",
+      "en": "An enemy blocks the other side"
+    },
+    {
+      "ko": "페이지 뒤집기 가능",
+      "en": "Page Flip available"
+    },
+    {
+      "ko": "이번 턴에 이미 찢어진 종이를 통과했습니다.",
+      "en": "You already crossed a Paper Tear this turn."
+    },
+    {
+      "ko": "주사위를 다 썼어요. 무료 이동을 사용하거나 턴을 종료하세요.",
+      "en": "Out of dice. Use Free Move or end the turn."
+    },
+    {
+      "ko": "무료 이동을 사용하거나 주사위를 선택하세요.",
+      "en": "Use Free Move or select a die."
+    },
+    {
+      "ko": "일반 피해 {0} · 관통 피해 {1}",
+      "en": "Normal damage {0} · Pierce damage {1}"
+    },
+    {
+      "ko": "2 이상",
+      "en": "2+"
+    },
+    {
+      "ko": "6 이상",
+      "en": "6"
+    },
+    {
+      "ko": "주사위 이동은 눈금만큼 최대 이동",
+      "en": "Dice Move reaches up to the value of the die."
+    },
+    {
+      "ko": "일반 공격이나 관통 공격을 선택하세요. 눈금에 따라 피해가 달라집니다.",
+      "en": "Choose Normal or Pierce. The die sets the damage."
+    },
+    {
+      "ko": "눈금에 따라 보호막을 얻습니다.",
+      "en": "The die sets how much shield you gain."
+    },
+    {
+      "ko": "기본 이동 카드를 누르고\n위 칸에서 실행하세요.\n\n무료 이동은 주사위를 아끼고,\n주사위 이동은 눈금만큼 갑니다.",
+      "en": "Select Basic Move, then\nconfirm on the tile above.\n\nFree Move saves a die.\nDice Move uses the roll\nfor its range."
+    },
+    {
+      "ko": "강조된 주사위와\n기본 공격을 고르세요.\n\n앞면의 슬라임을 선택해\n공격을 실행하세요.",
+      "en": "Select the highlighted die\nand Basic Attack.\n\nTarget the slime on the\nfront and confirm."
+    },
+    {
+      "ko": "강조된 주사위와\n페이지 뒤집기를 고르세요.\n\n강조된 칸에서 행동을\n실행해 뒷면으로 가세요.",
+      "en": "Select the highlighted die\nand Page Flip.\n\nChoose the outlined tile\nand confirm."
+    },
+    {
+      "ko": "1이 나온 주사위를 고르세요.\n\n주사위 보정을 열고\n+ 버튼을 눌러 주세요.",
+      "en": "Select the die showing 1.\n\nOpen Adjust Die and\npress the plus button."
+    },
+    {
+      "ko": "완료",
+      "en": "Used"
     }
   ]
 }

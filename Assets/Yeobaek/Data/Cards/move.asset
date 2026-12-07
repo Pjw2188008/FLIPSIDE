@@ -17,7 +17,7 @@ MonoBehaviour:
     name: "\uAE30\uBCF8 \uC774\uB3D9"
     type: move
     condition: any
-    description: "\uB208\uAE08\uB9CC\uD07C \uCD5C\uB300 \uC774\uB3D9"
+    description: "\uC8FC\uC0AC\uC704 \uC774\uB3D9\uC740 \uB208\uAE08\uB9CC\uD07C \uCD5C\uB300 \uC774\uB3D9"
     distance: -1
     damage: 0
     range: 0

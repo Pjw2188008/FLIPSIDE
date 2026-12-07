@@ -22,14 +22,24 @@ namespace Yeobaek.Tests
             public string[] augments;
         }
 
+        [Serializable] private class TacticalRun { public uint seed; public int hp; public Command[] actions; }
         [Serializable] private class Suite { public Actions[] cases; }
-        [Serializable] private class Command { public string id, value, frames; public int die, option; public bool pierce; }
+        [Serializable] private class Command { public string id, value, frames; public int die, option; public bool pierce, free; }
         [Serializable] private class Snapshot { public int after; public string state; }
 
         internal static GameCatalog Catalog()
             => AssetDatabase.LoadAssetAtPath<GameCatalog>("Assets/Yeobaek/Data/Catalog.asset");
 
         internal static Rules Rules() => Catalog().CreateRules();
+
+        internal static Rules LegacyRules()
+        {
+            var data = Rules();
+            data.tactics.freeMove = data.tactics.dieAdjustment = false;
+            data.tactics.useAttackTable = data.tactics.useGuardTable = false;
+            data.tactics.flipMinimumDie = 3;
+            return data;
+        }
 
         private static T Read<T>(string name)
             => JsonUtility.FromJson<T>(AssetDatabase.LoadAssetAtPath<TextAsset>(Path + name + ".json").text);
@@ -52,7 +62,7 @@ namespace Yeobaek.Tests
         {
             foreach (var run in Read<Suite>("WebParity").cases)
             {
-                var battle = new Battle(Rules(), run.seed);
+                var battle = new Battle(LegacyRules(), run.seed);
                 battle.StartStage(run.stage);
                 battle.Loadout.Clear();
                 battle.Loadout.AddRange(run.loadout);
@@ -72,10 +82,37 @@ namespace Yeobaek.Tests
         }
 
         [Test]
+        public void TacticalRulesClearAllFourAuthoredPagesWithSeed42()
+        {
+            var run = Read<TacticalRun>("TacticalStarterReplay");
+            var battle = new Battle(Rules(), run.seed);
+            battle.StartStage();
+            var visited = new List<int> { battle.StageIndex };
+            foreach (var cmd in run.actions)
+            {
+                bool success = cmd.id switch
+                {
+                    "turn" => battle.EndTurn(),
+                    "next" => battle.NextStage(),
+                    "adjust" => battle.AdjustDie(cmd.die, cmd.option),
+                    "reward" => battle.ChooseReward(cmd.value),
+                    _ => battle.Use(cmd.id, cmd.die, cmd.option, cmd.pierce, cmd.free)
+                };
+                Assert.That(success, Is.True, $"PAGE {battle.StageIndex + 1} turn {battle.Turn}: {cmd.id}");
+                if (cmd.id == "next") visited.Add(battle.StageIndex);
+            }
+            Assert.That(visited, Is.EqualTo(new[] { 0, 1, 2, 3 }));
+            Assert.That(battle.Phase, Is.EqualTo(Phase.Won));
+            Assert.That(battle.Player.Hp, Is.EqualTo(run.hp));
+            Assert.That(battle.Stats.Flips, Is.GreaterThan(0));
+            Assert.That(battle.Stats.Cards["move"], Is.GreaterThan(0));
+        }
+
+        [Test]
         public void StarterLoadoutClearsAllFourStagesWithWebSeed42()
         {
             var run = Read<Actions>("StarterReplay");
-            var data = Rules();
+            var data = LegacyRules();
             var battle = new Battle(data, run.seed);
             battle.StartStage();
             var visited = new List<int> { 0 };

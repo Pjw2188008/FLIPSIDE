@@ -16,6 +16,8 @@ namespace Yeobaek
         [SerializeField] private RewardGroup[] openingRewards;
         [Min(1)] [SerializeField] private int playerHp = 30, dicePerTurn = 3, loadoutLimit = 6, augmentLimit = 5;
 
+        [SerializeField] private TacticalRules tactics = new TacticalRules();
+
         public CardAsset Card(string id) => cards.FirstOrDefault(x => x.Rules.id == id);
         public AugmentAsset Augment(string id) => augments.FirstOrDefault(x => x.Rules.id == id);
         public TerrainAsset Terrain(string id) => terrain.FirstOrDefault(x => x.Rules.id == id);
@@ -25,6 +27,7 @@ namespace Yeobaek
         {
             var rules = new Rules
             {
+                tactics = tactics,
                 cards = cards.Select(x => x.Rules).ToArray(), augments = augments.Select(x => x.Rules).ToArray(),
                 enemies = enemies.Append(boss.Enemy).Select(x => x.Rules).ToArray(), terrain = terrain.Select(x => x.Rules).ToArray(),
                 stages = stages.Select(x => x.ToRules()).ToArray(), starter = starterCards.Select(x => x.Rules.id).ToArray(),

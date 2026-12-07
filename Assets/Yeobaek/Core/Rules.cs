@@ -65,8 +65,33 @@ namespace Yeobaek
     [Serializable] public class Stage { public string name, subtitle; public Cell start; public Placement[] foes; public Tile[] map; public string[] rewards; }
 
     [Serializable]
+    public class TacticalRules
+    {
+        public bool freeMove = true;
+        public int freeMoveDistance = 2;
+        public bool dieAdjustment = true;
+        public int adjustmentsPerTurn = 1, adjustmentStep = 1;
+        public bool useAttackTable = true, useGuardTable = true;
+        public int[] attackByDie = { 3, 3, 4, 4, 5, 5 };
+        public int[] guardByDie = { 3, 3, 4, 4, 5, 5 };
+        public int flipMinimumDie = 1, flipsPerTurn = 1, flipCooldown = 1;
+
+        public int FlipMinimum => Math.Max(1, Math.Min(6, flipMinimumDie));
+        public int AdjustmentLimit => dieAdjustment ? Math.Max(0, adjustmentsPerTurn) : 0;
+        public int AdjustmentStep => Math.Max(1, Math.Min(5, adjustmentStep));
+        public int Damage(Card card, int die) => card.id == "attack" && useAttackTable
+            ? FromTable(attackByDie, die, card.damage) : Card.Amount(card.damage, die);
+        public int Shield(Card card, int die) => card.id == "guard" && useGuardTable
+            ? FromTable(guardByDie, die, card.shield) : Card.Amount(card.shield, die);
+
+        private static int FromTable(int[] table, int die, int original)
+            => table != null && die >= 1 && die <= table.Length ? Math.Max(0, table[die - 1]) : Card.Amount(original, die);
+    }
+
+    [Serializable]
     public class Rules
     {
+        public TacticalRules tactics = new TacticalRules();
         public Card[] cards;
         public Augment[] augments;
         public Terrain[] terrain;
@@ -139,7 +164,7 @@ namespace Yeobaek
     {
         public Card Card;
         public int Die, MaxDistance, Shield, Heal;
-        public bool Pierce, Free;
+        public bool Pierce, Free, FreeMove;
         public string Reason = "";
         public readonly List<Target> Options = new List<Target>();
         public readonly List<Cell> Range = new List<Cell>(), Blocked = new List<Cell>();

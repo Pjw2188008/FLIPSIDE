@@ -40,7 +40,10 @@ namespace Yeobaek
             public RectTransform dice, cards;
             public NotebookDie diePrefab;
             public NotebookItem cardPrefab, slotPrefab;
-            public Button end, cancel, apply, normal, pierce;
+            public Button end, cancel, apply, normal, pierce, freeMove, diceMove;
+            public Button adjustToggle, adjustMinus, adjustPlus;
+            public GameObject adjustmentControls;
+            public TMP_Text adjustmentCount, adjustmentDie, adjustmentMinusLabel, adjustmentPlusLabel;
         }
         [Serializable] private class Dialogs
         {
@@ -102,6 +105,11 @@ namespace Yeobaek
             tray.apply.onClick.AddListener(game.ApplySelection);
             tray.normal.onClick.AddListener(() => game.SetAttackMode(false));
             tray.pierce.onClick.AddListener(() => game.SetAttackMode(true));
+            tray.freeMove.onClick.AddListener(() => game.SetMoveMode(true));
+            tray.diceMove.onClick.AddListener(() => game.SetMoveMode(false));
+            tray.adjustToggle.onClick.AddListener(game.ToggleAdjustment);
+            tray.adjustMinus.onClick.AddListener(() => game.AdjustSelectedDie(-1));
+            tray.adjustPlus.onClick.AddListener(() => game.AdjustSelectedDie(1));
             titleInteraction = dialogs.title.GetComponent<CanvasGroup>();
             dialogs.title.Primary.onClick.AddListener(game.StartRun);
             dialogs.titleExit.onClick.AddListener(Application.Quit);
@@ -214,14 +222,14 @@ namespace Yeobaek
             var mirror = s.Player.At.Reverse;
             string restriction = L.RuleMessage(s.FlipRestriction);
             if (restriction.Length == 0)
-                restriction = L.Text(s.Free(mirror) ? "전환 가능 · 페이지 뒤집기는 3 이상" : "기본 전환 차단");
+                restriction = L.Text(s.ReverseBlocker.Length > 0 ? s.ReverseBlocker : "페이지 뒤집기 가능");
             var warning = s.Alive.FirstOrDefault(e => e.Boss);
             string tile = s.FoeAt(mirror)?.Type.name ?? s.Rules.Terrain(s.TerrainAt(mirror))?.name ?? "빈 칸";
             page.mapStatus.text = L.Format("{0} 상세 열람", L.Side(1 - side)) +
                 $"\n{L.Position(mirror)} · {L.Text(tile)}\n{restriction}" +
                 (warning != null ? $"\n{L.Text(s.BossWarning(warning))} · {L.Format("{0}페이즈", warning.BossPhase)}" : "");
             var step = game.GuideStep;
-            guide.Render(step, unlocked);
+            guide.Render(game.Guide, unlocked);
             page.hint.text = step == FirstBattleGuide.Step.None ? game.Prompt : "";
             page.terrain.text = game.Hovered is Cell q && s.Rules.Terrain(s.TerrainAt(q)) is Terrain terrain
                 ? $"{L.Position(q)} · {L.Text(terrain.name)} · {L.Text(terrain.description)}" : "";
@@ -296,6 +304,18 @@ namespace Yeobaek
                 ItemAt(dice, i, tray.diePrefab, tray.dice).Bind(i, s.Dice[i], unlocked && game.AllowsDie(s.Dice[i]), game.DieIndex == i,
                     action?.Options.Any(o => o.Die == i) == true, game.SelectDie);
             HideTail(dice, s.Dice.Length);
+            int limit = s.Rules.tactics.AdjustmentLimit;
+            tray.adjustToggle.gameObject.SetActive(limit > 0);
+            tray.adjustToggle.interactable = game.CanOpenAdjustment;
+            Select(tray.adjustToggle, game.AdjustOpen);
+            tray.adjustmentCount.gameObject.SetActive(limit > 0);
+            tray.adjustmentCount.text = $"{s.AdjustmentsLeft} / {limit}" + (s.AdjustmentsLeft == 0 ? " · " + L.Text("완료") : "");
+            tray.adjustmentControls.SetActive(limit > 0 && game.AdjustOpen);
+            tray.adjustmentDie.text = game.DieIndex < 0 ? L.Text("주사위 선택") : $"{s.Dice[game.DieIndex]}";
+            tray.adjustMinus.interactable = game.CanAdjust(-1);
+            tray.adjustPlus.interactable = game.CanAdjust(1);
+            tray.adjustmentMinusLabel.text = $"−{s.Rules.tactics.AdjustmentStep}";
+            tray.adjustmentPlusLabel.text = $"+{s.Rules.tactics.AdjustmentStep}";
             for (int i = 0; i < s.Loadout.Count; i++)
             {
                 string id = s.Loadout[i];
@@ -304,8 +324,11 @@ namespace Yeobaek
                 var item = ItemAt(cards, i, tray.cardPrefab, tray.cards);
                 item.transform.SetSiblingIndex(i);
                 bool used = s.UsedUp(id);
-                item.Bind(L.Text(card.name), CardType(card), L.Text(used ? "사용 완료" : card.ConditionName), asset.Artwork, CardAccent(card));
-                bool available = unlocked && game.DieIndex >= 0 && game.CardAvailable(id);
+                string detail = used ? L.Text("사용 완료") : id == "move" && s.Rules.tactics.freeMove
+                    ? (game.CanChooseFreeMove ? L.Format("무료 {0}칸 / 눈금", s.FreeMoveDistance) : L.Text("무료 불가 / 눈금"))
+                    : L.Text(s.ConditionName(s.Rules.Card(id)));
+                item.Bind(L.Text(card.name), CardType(card), detail, asset.Artwork, CardAccent(card));
+                bool available = unlocked && game.CardAvailable(id);
                 item.ShowState(game.SelectedCard == id, used || game.DieIndex >= 0 && !available, unlocked && game.AllowsCard(id), available);
                 item.Clicked = () => game.SelectCard(id);
                 item.DieDropped = die => game.DropDie(id, die);
@@ -325,8 +348,15 @@ namespace Yeobaek
             bool attack = action?.Card.id == "attack";
             tray.normal.gameObject.SetActive(attack);
             tray.pierce.gameObject.SetActive(attack);
-            Select(tray.normal, game.Preview?.Pierce != true);
-            Select(tray.pierce, game.Preview?.Pierce == true);
+            Select(tray.normal, action?.Pierce != true);
+            Select(tray.pierce, action?.Pierce == true);
+            bool move = action?.Card.id == "move";
+            tray.freeMove.gameObject.SetActive(move && s.Rules.tactics.freeMove);
+            tray.diceMove.gameObject.SetActive(move && s.Rules.tactics.freeMove);
+            tray.freeMove.interactable = game.CanChooseFreeMove;
+            tray.diceMove.interactable = unlocked && (!game.InPractice || !game.Guide.FreeMovePractice) && !s.UsedUp("move");
+            Select(tray.freeMove, game.FreeMoveSelected);
+            Select(tray.diceMove, !game.FreeMoveSelected);
             tray.apply.gameObject.SetActive(game.CanApply);
             tray.description.text = game.DescribeAction(action);
             tray.prediction.text = game.DescribeTarget(action, target);
@@ -346,7 +376,7 @@ namespace Yeobaek
                     {
                         var card = game.Catalog.Card(id);
                         var role = s.StageIndex == 0 ? s.Rules.openingRewards.FirstOrDefault(g => g.cards.Contains(id))?.label : null;
-                        row.Bind(L.Text(card.Rules.name), L.Text(role ?? card.Rules.ConditionName), L.Text(card.Rules.description), card.Artwork, CardAccent(card.Rules));
+                        row.Bind(L.Text(card.Rules.name), L.Text(role ?? s.ConditionName(card.Rules)), L.Text(card.Rules.description), card.Artwork, CardAccent(card.Rules));
                     }
                     else
                     {
@@ -367,7 +397,7 @@ namespace Yeobaek
                     var card = game.Catalog.Card(id);
                     var row = ItemAt(rows, i, current.ItemPrefab, current.Items);
                     bool equipped = s.Loadout.Contains(id);
-                    row.Bind(L.Text(card.Rules.name), $"{L.Text(card.Rules.ConditionName)} · {L.Text(equipped ? "장착" : "보관함")}",
+                    row.Bind(L.Text(card.Rules.name), $"{L.Text(s.ConditionName(card.Rules))} · {L.Text(equipped ? "장착" : "보관함")}",
                         L.Text(card.Rules.description), card.Artwork, CardAccent(card.Rules));
                     row.ShowState(equipped, enabled: equipped || s.Loadout.Count < s.Rules.loadoutLimit);
                     row.Clicked = () => game.ToggleCard(id);

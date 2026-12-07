@@ -11,6 +11,32 @@ namespace Yeobaek.Tests
     public sealed class AuthoredAssetsTests
     {
         [Test]
+        public void InspectorTacticsSettingsReachNewBattles()
+        {
+            var catalog = Object.Instantiate(WebParityTests.Catalog());
+            try
+            {
+                var inspector = new SerializedObject(catalog);
+                inspector.FindProperty("dicePerTurn").intValue = 4;
+                var settings = inspector.FindProperty("tactics");
+                settings.FindPropertyRelative("freeMove").boolValue = false;
+                settings.FindPropertyRelative("dieAdjustment").boolValue = false;
+                settings.FindPropertyRelative("guardByDie").GetArrayElementAtIndex(0).intValue = 8;
+                settings.FindPropertyRelative("flipMinimumDie").intValue = 4;
+                inspector.ApplyModifiedPropertiesWithoutUndo();
+
+                var battle = new Battle(catalog.CreateRules(), 42, () => 1);
+                battle.StartStage();
+                Assert.That(battle.Dice.Length, Is.EqualTo(4));
+                Assert.That(battle.AdjustmentsLeft, Is.Zero);
+                Assert.That(battle.Describe("move", -1, freeMove: true).Reason, Is.Not.Empty);
+                Assert.That(battle.Describe("guard", 0).Shield, Is.EqualTo(8));
+                Assert.That(battle.ConditionName(battle.Rules.Card("flip")), Is.EqualTo("4 이상"));
+            }
+            finally { Object.DestroyImmediate(catalog); }
+        }
+
+        [Test]
         public void AuthoredCatalogContainsIndependentEditableAssetsAndRuntimeCopies()
         {
             var data = WebParityTests.Catalog().CreateRules();

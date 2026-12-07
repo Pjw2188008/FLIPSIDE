@@ -17,8 +17,7 @@ MonoBehaviour:
     name: "\uAE30\uBCF8 \uACF5\uACA9"
     type: attack
     condition: any
-    description: "\uC77C\uBC18 \uACF5\uACA9 \uB610\uB294 \uC591\uBA74 \uAD00\uD1B5
-      \uACF5\uACA9"
+    description: "\uC77C\uBC18 \uACF5\uACA9\uC774\uB098 \uAD00\uD1B5 \uACF5\uACA9\uC744 \uC120\uD0DD\uD558\uC138\uC694. \uB208\uAE08\uC5D0 \uB530\uB77C \uD53C\uD574\uAC00 \uB2EC\uB77C\uC9D1\uB2C8\uB2E4."
     distance: 0
     damage: -1
     range: 1

@@ -113,3 +113,16 @@ MonoBehaviour:
   dicePerTurn: 3
   loadoutLimit: 6
   augmentLimit: 5
+  tactics:
+    freeMove: 1
+    freeMoveDistance: 2
+    dieAdjustment: 1
+    adjustmentsPerTurn: 1
+    adjustmentStep: 1
+    useAttackTable: 1
+    useGuardTable: 1
+    attackByDie: 030000000300000004000000040000000500000005000000
+    guardByDie: 030000000300000004000000040000000500000005000000
+    flipMinimumDie: 1
+    flipsPerTurn: 1
+    flipCooldown: 1

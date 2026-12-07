@@ -22,25 +22,60 @@ namespace Yeobaek
         public string RewardType { get; private set; }
         public IEnumerable<Enemy> Alive => Enemies.Where(e => e.Hp > 0);
         public Stage Stage => Rules.stages[StageIndex];
-        public string FlipRestriction => lastFlip == Turn
-            ? "이번 턴에 이미 전환했습니다. 다음 1턴 동안 전환할 수 없습니다."
-            : lastFlip == Turn - 1 ? "전환 제한 1턴 · 다음 턴부터 다시 전환할 수 있습니다." : "";
+        public int AdjustmentsLeft { get; private set; }
+        public string FlipRestriction
+        {
+            get
+            {
+                if (flipsThisTurn >= Math.Max(1, Rules.tactics.flipsPerTurn)) return "이번 턴 양면 전환 완료";
+                if (lastFlip != int.MinValue && lastFlip < Turn && Turn - lastFlip <= Math.Max(0, Rules.tactics.flipCooldown))
+                    return "이전 턴에 전환하여 현재 사용 불가";
+                return "";
+            }
+        }
+
+        public string ReverseBlocker => FoeAt(Player.At.Reverse) != null ? "반대 면에 적 존재" :
+            Blocked(Player.At.Reverse) ? "반대 면에 장애물 존재" : "";
 
         private uint seed;
         private readonly Func<int> injectedDie;
         private readonly Queue<string> rewards = new Queue<string>();
-        private int lastFlip = -100, activeEnemy = -1;
+        private int lastFlip = int.MinValue, flipsThisTurn, activeEnemy = -1;
         private Dictionary<int, Cell> reserved;
         private HashSet<int> trackerFallback;
-        private bool first, switched, momentum, bleed, counter;
+        private bool first, switched, momentum, bleed, counter, tearUsed, foldRewarded;
         private readonly Dictionary<string, int> turnUses = new Dictionary<string, int>();
         private readonly Dictionary<string, int> battleUses = new Dictionary<string, int>();
 
         public bool UsedUp(string id)
         {
             var card = Rules.Card(id);
-            return card.usesPerTurn > 0 && CountUses(turnUses, id) >= card.usesPerTurn ||
+            return TurnUsesExhausted(card) ||
                 card.usesPerBattle > 0 && CountUses(battleUses, id) >= card.usesPerBattle;
+        }
+
+        private bool TurnUsesExhausted(Card card)
+        {
+            int limit = card.id == "move" && Rules.tactics.freeMove ? 1 : card.usesPerTurn;
+            return limit > 0 && CountUses(turnUses, card.id) >= limit;
+        }
+
+        public bool CanAdjustDie(int index, int direction)
+        {
+            if (Phase != Phase.Battle || AdjustmentsLeft == 0 || index < 0 || index >= Dice.Length ||
+                Dice[index] == 0 || (direction != -1 && direction != 1)) return false;
+            int adjusted = Dice[index] + direction * Rules.tactics.AdjustmentStep;
+            return adjusted >= 1 && adjusted <= 6;
+        }
+
+        public bool AdjustDie(int index, int direction)
+        {
+            if (!CanAdjustDie(index, direction)) return false;
+            int before = Dice[index];
+            Dice[index] += direction * Rules.tactics.AdjustmentStep;
+            AdjustmentsLeft--;
+            Log($"주사위 보정 · {before} → {Dice[index]}.");
+            return true;
         }
 
         private static int CountUses(Dictionary<string, int> uses, string id)
@@ -96,7 +131,7 @@ namespace Yeobaek
             Events.Clear();
             Map.Clear();
             battleUses.Clear();
-            lastFlip = -100;
+            lastFlip = int.MinValue;
             Player.At = Stage.start;
             Player.Shield = 0;
             foreach (var tile in Stage.map) Map[tile.at] = tile.id;
@@ -116,6 +151,9 @@ namespace Yeobaek
             Stats.Turns++;
             Used.Clear();
             turnUses.Clear();
+            AdjustmentsLeft = Rules.tactics.AdjustmentLimit;
+            flipsThisTurn = 0;
+            tearUsed = foldRewarded = false;
             first = true;
             switched = momentum = bleed = counter = false;
             foreach (var enemy in Alive)
