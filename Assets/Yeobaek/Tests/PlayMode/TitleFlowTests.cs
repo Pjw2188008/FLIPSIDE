@@ -207,6 +207,60 @@ namespace Yeobaek.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator LanguageSwitchUpdatesMenusAndActivePracticeAndPersistsOnReload()
+        {
+            const string key = GameLanguage.PreferenceKey;
+            bool existed = PlayerPrefs.HasKey(key);
+            string previous = PlayerPrefs.GetString(key);
+            PlayerPrefs.DeleteKey(key);
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+                var game = Object.FindFirstObjectByType<NotebookGame>();
+                Assert.That(HasText("StartButton", "게임 시작"), Is.True);
+                Click("TitleSettingsButton");
+                var resolution = GameObject.Find("ResolutionValue").GetComponent<TMP_Text>();
+                if (GameObject.Find("NextResolution").GetComponent<Button>().IsInteractable()) Click("NextResolution");
+                string selectedSize = resolution.text;
+                Click("LanguageButton");
+                Assert.That(HasText("LanguageButton", "English"), Is.True);
+                Assert.That(HasText("StartButton", "Start Game"), Is.True);
+                Assert.That(resolution.text, Is.EqualTo(selectedSize));
+                Assert.That(PlayerPrefs.GetString(key), Is.EqualTo("en"));
+
+                yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+                game = Object.FindFirstObjectByType<NotebookGame>();
+                Assert.That(HasText("StartButton", "Start Game"), Is.True);
+                Click("TitleTutorialButton");
+                yield return Unlocked(game);
+                Assert.That(HasText("Card 1", "Basic Move"), Is.True);
+                Assert.That(HasText("Card 2", "Basic Attack"), Is.True);
+                Assert.That(HasText("FirstBattleTutorial", "Select the die showing 4"), Is.True);
+                var battle = game.Battle;
+                Click("PauseMenuButton");
+                Click("PauseSettings");
+                Click("LanguageButton");
+                Assert.That(HasText("LanguageButton", "한국어"), Is.True);
+                Click("CloseSettingsButton");
+                Click("ResumeBattle");
+                Assert.That(game.Battle, Is.SameAs(battle));
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Move));
+                Assert.That(HasText("Card 1", "기본 이동"), Is.True);
+                Assert.That(HasText("FirstBattleTutorial", "4가 나온 주사위"), Is.True);
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                if (existed) PlayerPrefs.SetString(key, previous); else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+                GameLanguage.Load();
+            }
+        }
+
+        private static bool HasText(string root, string text)
+            => GameObject.Find(root).GetComponentsInChildren<TMP_Text>(true).Any(label => label.text.Contains(text));
+
         private static WaitUntil Unlocked(NotebookGame game) => new WaitUntil(() => !game.InputLocked);
         private static void ClickCell(int x, int y)
             => Click(GameObject.Find("MainBoard").transform.Find($"Tiles/Cell {x},{y}").gameObject);

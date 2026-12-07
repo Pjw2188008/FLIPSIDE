@@ -7,16 +7,17 @@ namespace Yeobaek
 {
     public sealed class NotebookSettingsView : MonoBehaviour
     {
-        [SerializeField] private Button resolutionPrevious, resolutionNext, mode, apply, close;
-        [SerializeField] private TMP_Text resolutionLabel, modeLabel, displayStatus;
+        [SerializeField] private Button resolutionPrevious, resolutionNext, mode, apply, close, language;
+        [SerializeField] private TMP_Text resolutionLabel, modeLabel, displayStatus, languageValue;
         [SerializeField] private Slider master, music, effects;
         [SerializeField] private TMP_Text masterValue, musicValue, effectsValue;
         private GameSettings settings;
         private Vector2Int[] choices;
         private int selected;
         private bool fullscreen;
+        private string displayMessage = "";
 
-        public void Connect(GameSettings options, Action closeMenu)
+        public void Connect(GameSettings options, Action closeMenu, Action refreshLanguage)
         {
             settings = options;
             resolutionPrevious.onClick.AddListener(() => StepResolution(-1));
@@ -26,6 +27,12 @@ namespace Yeobaek
                 fullscreen = !fullscreen;
                 ChangeChoices(choices[selected]);
                 RenderDisplay("");
+            });
+            language.onClick.AddListener(() =>
+            {
+                GameLanguage.Toggle();
+                RenderDisplay(displayMessage);
+                refreshLanguage();
             });
             apply.onClick.AddListener(ApplyDisplay);
             close.onClick.AddListener(() => closeMenu());
@@ -66,9 +73,11 @@ namespace Yeobaek
         private void RenderDisplay(string status)
         {
             resolutionLabel.text = $"{choices[selected].x} × {choices[selected].y}";
-            modeLabel.text = fullscreen ? "전체 화면" : "창 모드";
+            displayMessage = status;
+            languageValue.text = GameLanguage.English ? "English" : "한국어";
+            modeLabel.text = GameLanguage.Text(fullscreen ? "전체 화면" : "창 모드");
             bool changed = choices[selected] != settings.DisplaySize || fullscreen != settings.Fullscreen;
-            displayStatus.text = status.Length > 0 ? status : changed ? "화면 적용을 눌러 변경하세요." : "";
+            displayStatus.text = GameLanguage.Text(status.Length > 0 ? status : changed ? "화면 적용을 눌러 변경하세요." : "");
             apply.interactable = changed;
             resolutionPrevious.interactable = resolutionNext.interactable = choices.Length > 1;
         }

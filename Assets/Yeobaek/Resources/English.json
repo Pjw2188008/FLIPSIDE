@@ -1,0 +1,1464 @@
+{
+  "entries": [
+    {
+      "ko": "타이틀 화면",
+      "en": "Title Screen"
+    },
+    {
+      "ko": "나가기",
+      "en": "Leave"
+    },
+    {
+      "ko": "얻은 보호막",
+      "en": "Shield Gained"
+    },
+    {
+      "ko": "사용한 주사위",
+      "en": "Dice Used"
+    },
+    {
+      "ko": "FLIPSIDE 하는 법",
+      "en": "How to Play FLIPSIDE"
+    },
+    {
+      "ko": "캐릭터 위치",
+      "en": "Player Side"
+    },
+    {
+      "ko": "이동",
+      "en": "Move"
+    },
+    {
+      "ko": "기본 공격",
+      "en": "Basic Attack"
+    },
+    {
+      "ko": "방어",
+      "en": "Guard"
+    },
+    {
+      "ko": "턴 종료",
+      "en": "End Turn"
+    },
+    {
+      "ko": "뒷면 열람",
+      "en": "View the Back"
+    },
+    {
+      "ko": "양면 관통",
+      "en": "Pierce"
+    },
+    {
+      "ko": "페이지 뒤집기",
+      "en": "Page Flip"
+    },
+    {
+      "ko": "적의 공격 범위",
+      "en": "Enemy Attack Range"
+    },
+    {
+      "ko": "연습 완료",
+      "en": "Practice Complete"
+    },
+    {
+      "ko": "받은 체력 피해",
+      "en": "Damage Taken"
+    },
+    {
+      "ko": "전체",
+      "en": "All"
+    },
+    {
+      "ko": "▤  앞면",
+      "en": "▤  Front"
+    },
+    {
+      "ko": "체력",
+      "en": "HP"
+    },
+    {
+      "ko": "게임 종료",
+      "en": "Quit Game"
+    },
+    {
+      "ko": "현재 턴",
+      "en": "Turn"
+    },
+    {
+      "ko": "메뉴 · Esc",
+      "en": "Menu · Esc"
+    },
+    {
+      "ko": "아직 보유한 증강이 없습니다.",
+      "en": "No augments yet."
+    },
+    {
+      "ko": "행동 실행",
+      "en": "Confirm"
+    },
+    {
+      "ko": "장착 카드",
+      "en": "Equipped Cards"
+    },
+    {
+      "ko": "주사위 선택",
+      "en": "Select a Die"
+    },
+    {
+      "ko": "● 플레이어 턴",
+      "en": "● Your Turn"
+    },
+    {
+      "ko": "● 적 턴",
+      "en": "● Enemy Turn"
+    },
+    {
+      "ko": "뒷면 상세 열람",
+      "en": "Back Side Preview"
+    },
+    {
+      "ko": "적 정보",
+      "en": "Enemies"
+    },
+    {
+      "ko": "공격",
+      "en": "Attack"
+    },
+    {
+      "ko": "공책 클리어",
+      "en": "Notebook Cleared"
+    },
+    {
+      "ko": "1페이지 시작",
+      "en": "Start Page 1"
+    },
+    {
+      "ko": "돌아가기",
+      "en": "Go Back"
+    },
+    {
+      "ko": "앞면",
+      "en": "Front"
+    },
+    {
+      "ko": "플레이 시간",
+      "en": "Play Time"
+    },
+    {
+      "ko": "찢어진 종이 통과",
+      "en": "Cross the Tear"
+    },
+    {
+      "ko": "처치한 적",
+      "en": "Enemies Defeated"
+    },
+    {
+      "ko": "다음 페이지",
+      "en": "Next Page"
+    },
+    {
+      "ko": "보유 증강",
+      "en": "Augments"
+    },
+    {
+      "ko": "적을 선택하면 능력과 범위가 표시됩니다.",
+      "en": "Select an enemy to see its abilities and range."
+    },
+    {
+      "ko": "일시 정지",
+      "en": "Paused"
+    },
+    {
+      "ko": "타이틀로 나가기",
+      "en": "Return to Title"
+    },
+    {
+      "ko": "가한 체력 피해",
+      "en": "Damage Dealt"
+    },
+    {
+      "ko": "보호막",
+      "en": "Shield"
+    },
+    {
+      "ko": "증강 고르기",
+      "en": "Choose an Augment"
+    },
+    {
+      "ko": "적을 선택해 범위를 확인하세요.",
+      "en": "Select an enemy to see its range."
+    },
+    {
+      "ko": "게임으로",
+      "en": "Resume"
+    },
+    {
+      "ko": "뒷면",
+      "en": "Back"
+    },
+    {
+      "ko": "주사위",
+      "en": "Dice"
+    },
+    {
+      "ko": "먼저 주사위 하나를 눌러 보세요.",
+      "en": "Select a die to begin."
+    },
+    {
+      "ko": "턴 종료  ·  Space",
+      "en": "End Turn  ·  Space"
+    },
+    {
+      "ko": "선택 취소",
+      "en": "Cancel"
+    },
+    {
+      "ko": "해제",
+      "en": "Clear"
+    },
+    {
+      "ko": "▤  뒷면",
+      "en": "▤  Back"
+    },
+    {
+      "ko": "조작 연습   1 / 6",
+      "en": "Practice   1 / 6"
+    },
+    {
+      "ko": "다음 전투에 가져갈 카드",
+      "en": "Cards for the Next Battle"
+    },
+    {
+      "ko": "총 전투 턴",
+      "en": "Total Turns"
+    },
+    {
+      "ko": "반대 면",
+      "en": "Other Side"
+    },
+    {
+      "ko": "계속하기",
+      "en": "Continue"
+    },
+    {
+      "ko": "이동 후",
+      "en": "After Move"
+    },
+    {
+      "ko": "환경 설정",
+      "en": "Settings"
+    },
+    {
+      "ko": "클릭하거나 카드로 끌어 놓으세요.",
+      "en": "Click a die or drag it onto a card."
+    },
+    {
+      "ko": "일반 공격",
+      "en": "Normal"
+    },
+    {
+      "ko": "0명",
+      "en": "0"
+    },
+    {
+      "ko": "새 카드 고르기",
+      "en": "Choose a New Card"
+    },
+    {
+      "ko": "남은 적",
+      "en": "Enemies Left"
+    },
+    {
+      "ko": "양면 전환",
+      "en": "Flip"
+    },
+    {
+      "ko": "다시 시작",
+      "en": "Play Again"
+    },
+    {
+      "ko": "◆ 양면 관통",
+      "en": "◆ Pierce"
+    },
+    {
+      "ko": "캐릭터가 있는 면",
+      "en": "Your side"
+    },
+    {
+      "ko": "?  조작법",
+      "en": "?  Help"
+    },
+    {
+      "ko": "카드 이름",
+      "en": "Card Name"
+    },
+    {
+      "ko": "설명",
+      "en": "Description"
+    },
+    {
+      "ko": "보상",
+      "en": "Reward"
+    },
+    {
+      "ko": "앞면 · HP 6/6 · 보호막 0",
+      "en": "Front · HP 6/6 · Shield 0"
+    },
+    {
+      "ko": "배경음",
+      "en": "Music"
+    },
+    {
+      "ko": "닫기",
+      "en": "Close"
+    },
+    {
+      "ko": "화면 적용",
+      "en": "Apply Display"
+    },
+    {
+      "ko": "화면",
+      "en": "Display"
+    },
+    {
+      "ko": "전체 음량",
+      "en": "Master Volume"
+    },
+    {
+      "ko": "해상도",
+      "en": "Resolution"
+    },
+    {
+      "ko": "창 모드",
+      "en": "Windowed"
+    },
+    {
+      "ko": "전체 화면",
+      "en": "Fullscreen"
+    },
+    {
+      "ko": "화면 모드",
+      "en": "Screen Mode"
+    },
+    {
+      "ko": "사운드",
+      "en": "Sound"
+    },
+    {
+      "ko": "효과음",
+      "en": "Sound Effects"
+    },
+    {
+      "ko": "게임 시작",
+      "en": "Start Game"
+    },
+    {
+      "ko": "공책의 양면을 넘나드는 주사위 전술",
+      "en": "Dice tactics across both sides of a notebook"
+    },
+    {
+      "ko": "튜토리얼",
+      "en": "Tutorial"
+    },
+    {
+      "ko": "언어",
+      "en": "Language"
+    },
+    {
+      "ko": "화면 모드는 Windows 빌드에서 적용됩니다.",
+      "en": "Display changes take effect in the Windows build."
+    },
+    {
+      "ko": "화면 설정을 적용했습니다.",
+      "en": "Display settings applied."
+    },
+    {
+      "ko": "화면 적용을 눌러 변경하세요.",
+      "en": "Select Apply Display to confirm."
+    },
+    {
+      "ko": "타이틀로 돌아갈까요? 현재 진행은 저장되지 않습니다.",
+      "en": "Return to the title screen? Current progress will be lost."
+    },
+    {
+      "ko": "게임을 종료할까요? 현재 진행은 저장되지 않습니다.",
+      "en": "Quit the game? Current progress will be lost."
+    },
+    {
+      "ko": "앞으로 계속 적용할 효과를 하나 고르세요.",
+      "en": "Choose a passive bonus for the rest of the run."
+    },
+    {
+      "ko": "한 장을 고르면 빈 슬롯에 자동으로 장착합니다.",
+      "en": "Choose a card. It goes into an empty slot if one is available."
+    },
+    {
+      "ko": "근접 · 공격 2 · 이동 2 · 사거리 1",
+      "en": "Melee · ATK 2 · MOV 2 · RNG 1"
+    },
+    {
+      "ko": "기본 전투",
+      "en": "First Battle"
+    },
+    {
+      "ko": "양면 추적",
+      "en": "Across the Page"
+    },
+    {
+      "ko": "정예 전투",
+      "en": "Elite Battle"
+    },
+    {
+      "ko": "보스 전투",
+      "en": "Boss Battle"
+    },
+    {
+      "ko": "필수 연습",
+      "en": "Required Practice"
+    },
+    {
+      "ko": "필수 연습   {0} / {1}",
+      "en": "Practice   {0} / {1}"
+    },
+    {
+      "ko": "{0}명",
+      "en": "{0}"
+    },
+    {
+      "ko": "열람 중 · 캐릭터는 {0}",
+      "en": "Preview · You're on the {0}"
+    },
+    {
+      "ko": "전환 가능 · 페이지 뒤집기는 3 이상",
+      "en": "Can flip · Page Flip requires 3+"
+    },
+    {
+      "ko": "기본 전환 차단",
+      "en": "Flip blocked"
+    },
+    {
+      "ko": "{0} 상세 열람",
+      "en": "{0} Side Preview"
+    },
+    {
+      "ko": "빈 칸",
+      "en": "Empty"
+    },
+    {
+      "ko": "{0}페이즈",
+      "en": "Phase {0}"
+    },
+    {
+      "ko": "약점 {0}",
+      "en": "Weak side: {0}"
+    },
+    {
+      "ko": "양면 이동",
+      "en": "Crosses sides"
+    },
+    {
+      "ko": "관통",
+      "en": "Pierces"
+    },
+    {
+      "ko": "공격 {0}   이동 {1}   사거리 {2}",
+      "en": "ATK {0}   MOV {1}   RNG {2}"
+    },
+    {
+      "ko": "붉은색 · 현재 공격 범위",
+      "en": "Red · Current attack range"
+    },
+    {
+      "ko": "황색 · 이동 범위와 칸 수",
+      "en": "Amber · Move range and distance"
+    },
+    {
+      "ko": "붉은 점선 · 이동 후 추가 공격 범위",
+      "en": "Dashed red · Extra attack range after moving"
+    },
+    {
+      "ko": "붉은색 · 전체 적의 공격 위협",
+      "en": "Red · Threat range for all enemies"
+    },
+    {
+      "ko": "양면",
+      "en": "Both Sides"
+    },
+    {
+      "ko": "보호막 {0}",
+      "en": "Shield {0}"
+    },
+    {
+      "ko": "사용 완료",
+      "en": "Used"
+    },
+    {
+      "ko": "PAGE {0:00} · {1} 완료",
+      "en": "PAGE {0:00} · {1} Cleared"
+    },
+    {
+      "ko": "패시브 증강",
+      "en": "Passive Augment"
+    },
+    {
+      "ko": "카드를 클릭해 장착하거나 빼세요.   {0} / {1}장 장착",
+      "en": "Click a card to equip or remove it.   {0} / {1} equipped"
+    },
+    {
+      "ko": "장착",
+      "en": "Equipped"
+    },
+    {
+      "ko": "보관함",
+      "en": "Collection"
+    },
+    {
+      "ko": "장착 조건 충족",
+      "en": "Loadout ready"
+    },
+    {
+      "ko": "전투 패배",
+      "en": "Defeat"
+    },
+    {
+      "ko": "{0}분 {1}초",
+      "en": "{0}m {1}s"
+    },
+    {
+      "ko": "카드 사용 기록  {0}",
+      "en": "Cards Played  {0}"
+    },
+    {
+      "ko": "{0} {1}회",
+      "en": "{0} ×{1}"
+    },
+    {
+      "ko": "최종 장착 카드  {0}",
+      "en": "Final Loadout  {0}"
+    },
+    {
+      "ko": "최종 보유 증강  {0}",
+      "en": "Final Augments  {0}"
+    },
+    {
+      "ko": "보유 카드  {0}",
+      "en": "Card Collection  {0}"
+    },
+    {
+      "ko": "없음",
+      "en": "None"
+    },
+    {
+      "ko": "직선",
+      "en": "Line"
+    },
+    {
+      "ko": "원거리",
+      "en": "Ranged"
+    },
+    {
+      "ko": "양면 응시",
+      "en": "Cross-Side Gaze"
+    },
+    {
+      "ko": "범위",
+      "en": "Area"
+    },
+    {
+      "ko": "돌진 · 회전",
+      "en": "Charge · Sweep"
+    },
+    {
+      "ko": "근접 · 관통",
+      "en": "Melee · Pierce"
+    },
+    {
+      "ko": "근접",
+      "en": "Melee"
+    },
+    {
+      "ko": "↗ 이동",
+      "en": "↗ Move"
+    },
+    {
+      "ko": "◆ 공격",
+      "en": "◆ Attack"
+    },
+    {
+      "ko": "◇ 방어",
+      "en": "◇ Guard"
+    },
+    {
+      "ko": "▤ 양면",
+      "en": "▤ Flip"
+    },
+    {
+      "ko": "★ 특수",
+      "en": "★ Special"
+    },
+    {
+      "ko": "회피",
+      "en": "Evade"
+    },
+    {
+      "ko": "이 페이지의 적을 모두 처치했습니다.",
+      "en": "All enemies on this page defeated."
+    },
+    {
+      "ko": "보스 2페이즈",
+      "en": "Boss Phase 2"
+    },
+    {
+      "ko": "양면의 관리자 등장",
+      "en": "The Keeper appears"
+    },
+    {
+      "ko": "강조된 칸을 선택하세요.",
+      "en": "Select a highlighted tile."
+    },
+    {
+      "ko": "기본 공격의 ‘양면 관통’으로 가까운 뒷면의 적을 공격할 수 있어요.",
+      "en": "Use Pierce on Basic Attack to hit nearby enemies on the back."
+    },
+    {
+      "ko": "적을 잉크 위에 남겨 두면 턴 정산 때 지형 피해를 줄 수 있어요.",
+      "en": "Enemies left on ink take damage when the turn resolves."
+    },
+    {
+      "ko": "뒤집기 전에 도착할 면의 위험 칸도 확인하세요.",
+      "en": "Check the other side for threats before flipping."
+    },
+    {
+      "ko": "전투 정산 중",
+      "en": "Resolving the turn"
+    },
+    {
+      "ko": "주사위를 다 썼어요. 턴 종료를 누르면 적이 움직여요.",
+      "en": "Out of dice. Select End Turn to let the enemies act."
+    },
+    {
+      "ko": "주사위 {0} 선택됨 · 테두리가 강조된 카드를 고르세요.",
+      "en": "Die {0} selected · Choose a highlighted card."
+    },
+    {
+      "ko": "눈금 {0}",
+      "en": "Die {0}"
+    },
+    {
+      "ko": "반대 면의 대응 칸과 상하좌우 관통",
+      "en": "Hits the matching tile and its four neighbors on the other side"
+    },
+    {
+      "ko": "최대 {0}칸",
+      "en": "Up to {0} tiles"
+    },
+    {
+      "ko": "보호막 +{0}",
+      "en": "Shield +{0}"
+    },
+    {
+      "ko": "주사위 유지",
+      "en": "Keeps the die"
+    },
+    {
+      "ko": "양면 관통을 선택하세요.",
+      "en": "Select Pierce."
+    },
+    {
+      "ko": "바꿀 주사위를 누르세요.",
+      "en": "Select a die to change."
+    },
+    {
+      "ko": "행동 실행을 누르세요.",
+      "en": "Select Confirm."
+    },
+    {
+      "ko": "테두리가 표시된 칸을 누르세요.",
+      "en": "Select an outlined tile."
+    },
+    {
+      "ko": "처치 가능",
+      "en": "Lethal"
+    },
+    {
+      "ko": "체력 {0} → {1}",
+      "en": "HP {0} → {1}"
+    },
+    {
+      "ko": "보호막 {0} → {1}",
+      "en": "Shield {0} → {1}"
+    },
+    {
+      "ko": "피해 {0}",
+      "en": "Damage {0}"
+    },
+    {
+      "ko": "약점 +{0}",
+      "en": "Weakness +{0}"
+    },
+    {
+      "ko": "주사위 {0} → {1}",
+      "en": "Die {0} → {1}"
+    },
+    {
+      "ko": "이동 {0}칸",
+      "en": "Move {0} tiles"
+    },
+    {
+      "ko": "턴 정산 피해 {0}",
+      "en": "End-of-turn damage {0}"
+    },
+    {
+      "ko": "도착할 면에 위험 지역 존재",
+      "en": "Destination is threatened"
+    },
+    {
+      "ko": "2 이하",
+      "en": "2 or less"
+    },
+    {
+      "ko": "짝수",
+      "en": "Even"
+    },
+    {
+      "ko": "홀수",
+      "en": "Odd"
+    },
+    {
+      "ko": "3 이상",
+      "en": "3+"
+    },
+    {
+      "ko": "4 이상",
+      "en": "4+"
+    },
+    {
+      "ko": "5 이상",
+      "en": "5+"
+    },
+    {
+      "ko": "모든 숫자",
+      "en": "Any roll"
+    },
+    {
+      "ko": "이번 턴에 이미 전환했습니다. 다음 1턴 동안 전환할 수 없습니다.",
+      "en": "Already flipped this turn. You can't flip again next turn."
+    },
+    {
+      "ko": "전환 제한 1턴 · 다음 턴부터 다시 전환할 수 있습니다.",
+      "en": "Flip on cooldown · Available next turn."
+    },
+    {
+      "ko": "찢어진 종이 위에서 사용할 수 있습니다.",
+      "en": "Stand on a Paper Tear to use this."
+    },
+    {
+      "ko": "반대 면 대응 위치 차단",
+      "en": "Matching tile on the other side is blocked"
+    },
+    {
+      "ko": "장착된 카드를 선택하세요.",
+      "en": "Select an equipped card."
+    },
+    {
+      "ko": "이번 턴 사용 한도에 도달했습니다.",
+      "en": "This card is out of uses for the turn."
+    },
+    {
+      "ko": "미사용 주사위를 선택하세요.",
+      "en": "Select an unused die."
+    },
+    {
+      "ko": "이번 턴에 먼저 양면을 전환하세요.",
+      "en": "Flip to the other side first this turn."
+    },
+    {
+      "ko": "고정형 보스와 교환할 수 없습니다.",
+      "en": "You can't swap with an anchored boss."
+    },
+    {
+      "ko": "대응 좌표에 교환할 적이 없습니다.",
+      "en": "No enemy on the matching tile to swap with."
+    },
+    {
+      "ko": "현재 사용할 수 있는 대상이 없습니다.",
+      "en": "No valid targets."
+    },
+    {
+      "ko": "모든 눈금을 받는 이동·공격 카드와 양면 전환 카드를 각각 한 장 이상 장착하세요.",
+      "en": "Equip a move card and an attack card that accept any roll, plus a flip card."
+    },
+    {
+      "ko": "보유 카드 중 중복 없이 {0}장까지 장착하세요.",
+      "en": "Equip up to {0} different cards from your collection."
+    },
+    {
+      "ko": "이미 이 전투에서 {0} 사용 한도에 도달했습니다.",
+      "en": "{0} is out of uses for this battle."
+    },
+    {
+      "ko": "필요 눈금 · {0}",
+      "en": "Required roll · {0}"
+    },
+    {
+      "ko": "전환 위치 차단 · {0}에 {1}이 있습니다.",
+      "en": "Can't flip · {0} is blocked by {1}."
+    },
+    {
+      "ko": "적",
+      "en": "an enemy"
+    },
+    {
+      "ko": "장애물",
+      "en": "Obstacle"
+    },
+    {
+      "ko": "돌진 베기",
+      "en": "Charge Slash"
+    },
+    {
+      "ko": "관통 충격",
+      "en": "Piercing Shock"
+    },
+    {
+      "ko": "관통 응시",
+      "en": "Piercing Gaze"
+    },
+    {
+      "ko": "직선 찌르기",
+      "en": "Straight Thrust"
+    },
+    {
+      "ko": "잉크 화살",
+      "en": "Ink Arrow"
+    },
+    {
+      "ko": "그림자 베기",
+      "en": "Shadow Slash"
+    },
+    {
+      "ko": "인접 공격",
+      "en": "Melee Attack"
+    },
+    {
+      "ko": "순찰",
+      "en": "Patrol"
+    },
+    {
+      "ko": "이면 추적",
+      "en": "Cross-Side Pursuit"
+    },
+    {
+      "ko": "전환 지점 확보",
+      "en": "Seeking a Flip Point"
+    },
+    {
+      "ko": "후퇴",
+      "en": "Retreat"
+    },
+    {
+      "ko": "접근",
+      "en": "Approach"
+    },
+    {
+      "ko": "공격 위치 확보",
+      "en": "Getting into Range"
+    },
+    {
+      "ko": "방어 태세",
+      "en": "Guard Stance"
+    },
+    {
+      "ko": "대기",
+      "en": "Wait"
+    },
+    {
+      "ko": "경로 차단",
+      "en": "Path Blocked"
+    },
+    {
+      "ko": "이면 전환",
+      "en": "Flip"
+    },
+    {
+      "ko": "이동 취소",
+      "en": "Move Canceled"
+    },
+    {
+      "ko": "공격 취소",
+      "en": "Attack Canceled"
+    },
+    {
+      "ko": "피해 정산",
+      "en": "Resolving Damage"
+    },
+    {
+      "ko": "공격 회피",
+      "en": "Attack Dodged"
+    },
+    {
+      "ko": "지형 피해 정산",
+      "en": "Resolving Terrain Damage"
+    },
+    {
+      "ko": "낮은 눈금 활용",
+      "en": "Low Rolls"
+    },
+    {
+      "ko": "다수 공격",
+      "en": "Area Attacks"
+    },
+    {
+      "ko": "양면 전술",
+      "en": "Cross-Side Tactics"
+    },
+    {
+      "ko": "잉크 번짐",
+      "en": "Ink Bleed"
+    },
+    {
+      "ko": "전환 후 이번 턴 다음 공격 피해 +3",
+      "en": "After flipping, your next attack this turn deals +3 damage."
+    },
+    {
+      "ko": "추가 기회",
+      "en": "Extra Chance"
+    },
+    {
+      "ko": "전투 첫 턴 주사위 1개 추가",
+      "en": "Gain 1 extra die on the first turn of each battle."
+    },
+    {
+      "ko": "깊은 필압",
+      "en": "Deep Imprint"
+    },
+    {
+      "ko": "반대 면의 적에게 피해 +3",
+      "en": "Deal +3 damage to enemies on the other side."
+    },
+    {
+      "ko": "결정타",
+      "en": "Killing Blow"
+    },
+    {
+      "ko": "체력이 절반 이하인 적에게 피해 +3",
+      "en": "Deal +3 damage to enemies at half HP or less."
+    },
+    {
+      "ko": "여분의 주사위",
+      "en": "Spare Die"
+    },
+    {
+      "ko": "매 턴 주사위 1개 추가",
+      "en": "Gain 1 extra die each turn."
+    },
+    {
+      "ko": "보호 필름",
+      "en": "Protective Film"
+    },
+    {
+      "ko": "방어 카드 보호막 +2",
+      "en": "Guard cards grant +2 shield."
+    },
+    {
+      "ko": "황금 눈금",
+      "en": "Golden Pip"
+    },
+    {
+      "ko": "턴 시작 시 주사위 5 하나를 6으로 변경",
+      "en": "At the start of your turn, change one 5 to a 6."
+    },
+    {
+      "ko": "가벼운 종이",
+      "en": "Light Paper"
+    },
+    {
+      "ko": "카드 기반 양면 전환 시 주사위 유지 · 전환 제한 적용",
+      "en": "Flip cards don't spend their die. The cooldown still applies."
+    },
+    {
+      "ko": "가벼운 발걸음",
+      "en": "Light Footwork"
+    },
+    {
+      "ko": "이동 카드 거리 +1",
+      "en": "Move cards gain +1 range."
+    },
+    {
+      "ko": "작은 행운",
+      "en": "A Little Luck"
+    },
+    {
+      "ko": "턴 시작 시 주사위 1 하나를 2로 변경",
+      "en": "At the start of your turn, change one 1 to a 2."
+    },
+    {
+      "ko": "기동 타격",
+      "en": "Momentum"
+    },
+    {
+      "ko": "이동 후 이번 턴 다음 공격 피해 +2",
+      "en": "After moving, your next attack this turn deals +2 damage."
+    },
+    {
+      "ko": "이동 방어",
+      "en": "Mobile Guard"
+    },
+    {
+      "ko": "이동 카드 사용 시 보호막 2",
+      "en": "Gain 2 shield when you use a move card."
+    },
+    {
+      "ko": "날카로운 펜촉",
+      "en": "Sharp Nib"
+    },
+    {
+      "ko": "공격 카드 피해 +2",
+      "en": "Attack cards deal +2 damage."
+    },
+    {
+      "ko": "선제공격",
+      "en": "First Strike"
+    },
+    {
+      "ko": "매 턴 첫 공격 카드 피해 +3",
+      "en": "Your first attack card each turn deals +3 damage."
+    },
+    {
+      "ko": "이면 보호",
+      "en": "Reverse Guard"
+    },
+    {
+      "ko": "전환 시 보호막 3",
+      "en": "Gain 3 shield when you flip."
+    },
+    {
+      "ko": "강력한 필압",
+      "en": "Heavy Hand"
+    },
+    {
+      "ko": "주사위 6으로 공격 시 피해 +3",
+      "en": "Attacks using a 6 deal +3 damage."
+    },
+    {
+      "ko": "응급 복구",
+      "en": "Field Repairs"
+    },
+    {
+      "ko": "전투 승리 시 체력 5 회복",
+      "en": "Heal 5 HP after winning a battle."
+    },
+    {
+      "ko": "안전한 시작",
+      "en": "Safe Start"
+    },
+    {
+      "ko": "매 턴 시작 시 보호막 2",
+      "en": "Gain 2 shield at the start of each turn."
+    },
+    {
+      "ko": "긴 보폭",
+      "en": "Long Stride"
+    },
+    {
+      "ko": "주사위 1로 기본 이동 시 3칸",
+      "en": "Basic Move reaches 3 tiles when used with a 1."
+    },
+    {
+      "ko": "두꺼운 종이",
+      "en": "Thick Paper"
+    },
+    {
+      "ko": "최대 체력 및 현재 체력 +10",
+      "en": "Gain 10 max HP and 10 current HP."
+    },
+    {
+      "ko": "양면의 관리자",
+      "en": "The Keeper"
+    },
+    {
+      "ko": "가로 찢기",
+      "en": "Horizontal Tear"
+    },
+    {
+      "ko": "엇갈린 줄",
+      "en": "Staggered Lines"
+    },
+    {
+      "ko": "세로 절단",
+      "en": "Vertical Cut"
+    },
+    {
+      "ko": "이면 압착",
+      "en": "Reverse Crush"
+    },
+    {
+      "ko": "공책 붕괴",
+      "en": "Notebook Collapse"
+    },
+    {
+      "ko": "일반 공격 또는 양면 관통 공격",
+      "en": "Use Normal or Pierce."
+    },
+    {
+      "ko": "반격",
+      "en": "Counter"
+    },
+    {
+      "ko": "보호막 3 및 이번 턴 첫 인접 공격에 피해 4 반사",
+      "en": "Gain 3 shield and reflect 4 damage on the first adjacent attack this turn."
+    },
+    {
+      "ko": "긴급 회피",
+      "en": "Emergency Dodge"
+    },
+    {
+      "ko": "최대 2칸 이동 후 보호막 2",
+      "en": "Move up to 2 tiles, then gain 2 shield."
+    },
+    {
+      "ko": "지우기",
+      "en": "Erase"
+    },
+    {
+      "ko": "사거리 2 내 파괴 가능 장애물 제거",
+      "en": "Remove a breakable obstacle within 2 tiles."
+    },
+    {
+      "ko": "긴급 탈출",
+      "en": "Emergency Escape"
+    },
+    {
+      "ko": "반대 면 동일 좌표로 이동 후 보호막 3",
+      "en": "Move to the matching tile on the other side, then gain 3 shield."
+    },
+    {
+      "ko": "마무리",
+      "en": "Finisher"
+    },
+    {
+      "ko": "인접한 적에게 피해 5, 체력 절반 이하이면 8",
+      "en": "Deal 5 damage to an adjacent enemy, or 8 if it's at half HP or less."
+    },
+    {
+      "ko": "반대 면 동일 좌표로 이동",
+      "en": "Move to the matching tile on the other side."
+    },
+    {
+      "ko": "기본 방어",
+      "en": "Basic Guard"
+    },
+    {
+      "ko": "눈금만큼 보호막 획득",
+      "en": "Gain shield equal to the die roll."
+    },
+    {
+      "ko": "응급처치",
+      "en": "First Aid"
+    },
+    {
+      "ko": "체력 3 회복 · 전투당 1회",
+      "en": "Heal 3 HP. Once per battle."
+    },
+    {
+      "ko": "강타",
+      "en": "Smash"
+    },
+    {
+      "ko": "인접한 적에게 피해 10",
+      "en": "Deal 10 damage to an adjacent enemy."
+    },
+    {
+      "ko": "잉크 충격",
+      "en": "Ink Shock"
+    },
+    {
+      "ko": "양면의 상하좌우 인접 적에게 피해 5",
+      "en": "Deal 5 damage to orthogonally adjacent enemies on both sides."
+    },
+    {
+      "ko": "반전",
+      "en": "Invert"
+    },
+    {
+      "ko": "다른 미사용 주사위를 7 − 현재 눈금으로 변경",
+      "en": "Set another unused die to 7 minus its current value."
+    },
+    {
+      "ko": "도약",
+      "en": "Leap"
+    },
+    {
+      "ko": "장애물을 넘어 최대 3칸 이동",
+      "en": "Jump over obstacles up to 3 tiles."
+    },
+    {
+      "ko": "기본 이동",
+      "en": "Basic Move"
+    },
+    {
+      "ko": "눈금만큼 최대 이동",
+      "en": "Move up to the value of the die."
+    },
+    {
+      "ko": "관통 필기",
+      "en": "Piercing Script"
+    },
+    {
+      "ko": "반대 면 동일 좌표의 적에게 피해 8",
+      "en": "Deal 8 damage to an enemy on the matching tile across the page."
+    },
+    {
+      "ko": "빠른 찌르기",
+      "en": "Quick Thrust"
+    },
+    {
+      "ko": "인접한 적에게 피해 4",
+      "en": "Deal 4 damage to an adjacent enemy."
+    },
+    {
+      "ko": "추격",
+      "en": "Pursuit"
+    },
+    {
+      "ko": "최대 4칸 이동해 같은 면 적과 인접",
+      "en": "Move up to 4 tiles to reach a tile next to an enemy on this side."
+    },
+    {
+      "ko": "밀쳐내기",
+      "en": "Shove"
+    },
+    {
+      "ko": "인접한 적에게 피해 3 및 1칸 밀치기",
+      "en": "Deal 3 damage to an adjacent enemy and push it back 1 tile."
+    },
+    {
+      "ko": "긴급 방어",
+      "en": "Emergency Guard"
+    },
+    {
+      "ko": "보호막 4 획득",
+      "en": "Gain 4 shield."
+    },
+    {
+      "ko": "숫자 수정",
+      "en": "Correction"
+    },
+    {
+      "ko": "다른 미사용 주사위의 눈금 +2",
+      "en": "Add 2 to the value of another unused die."
+    },
+    {
+      "ko": "다시 쓰기",
+      "en": "Rewrite"
+    },
+    {
+      "ko": "사용한 주사위를 재굴림하여 반환",
+      "en": "Reroll a spent die and return it to the tray."
+    },
+    {
+      "ko": "돌진",
+      "en": "Charge"
+    },
+    {
+      "ko": "직선으로 최대 4칸 이동",
+      "en": "Move up to 4 tiles in a straight line."
+    },
+    {
+      "ko": "그림자 공격",
+      "en": "Shadow Strike"
+    },
+    {
+      "ko": "이번 턴 전환 이후 인접한 적에게 피해 8",
+      "en": "After flipping this turn, deal 8 damage to an adjacent enemy."
+    },
+    {
+      "ko": "이면 도약",
+      "en": "Reverse Leap"
+    },
+    {
+      "ko": "반대 면 대응 좌표 또는 인접 칸으로 이동",
+      "en": "Move to the matching tile on the other side or one of its neighbors."
+    },
+    {
+      "ko": "직선 베기",
+      "en": "Straight Slash"
+    },
+    {
+      "ko": "한 방향 3칸의 적 모두에게 피해 4",
+      "en": "Deal 4 damage to all enemies within 3 tiles in one direction."
+    },
+    {
+      "ko": "회전 베기",
+      "en": "Sweeping Slash"
+    },
+    {
+      "ko": "주변 8칸의 적 모두에게 피해 5",
+      "en": "Deal 5 damage to all enemies in the 8 surrounding tiles."
+    },
+    {
+      "ko": "짧은 발걸음",
+      "en": "Short Step"
+    },
+    {
+      "ko": "최대 3칸 이동",
+      "en": "Move up to 3 tiles."
+    },
+    {
+      "ko": "이면 교환",
+      "en": "Reverse Swap"
+    },
+    {
+      "ko": "반대 면 동일 좌표의 적과 위치 교환",
+      "en": "Swap places with the enemy on the matching tile on the other side."
+    },
+    {
+      "ko": "연필 투척",
+      "en": "Pencil Throw"
+    },
+    {
+      "ko": "사거리 3 내 적에게 눈금만큼 피해",
+      "en": "Deal damage equal to the die roll to an enemy within 3 tiles."
+    },
+    {
+      "ko": "철벽",
+      "en": "Iron Wall"
+    },
+    {
+      "ko": "보호막 10 획득",
+      "en": "Gain 10 shield."
+    },
+    {
+      "ko": "잉크 궁수",
+      "en": "Ink Archer"
+    },
+    {
+      "ko": "잉크 눈동자",
+      "en": "Ink Eye"
+    },
+    {
+      "ko": "종이 망령",
+      "en": "Paper Wraith"
+    },
+    {
+      "ko": "지우개 골렘",
+      "en": "Eraser Golem"
+    },
+    {
+      "ko": "철필 기사",
+      "en": "Nib Knight"
+    },
+    {
+      "ko": "낙서 슬라임",
+      "en": "Doodle Slime"
+    },
+    {
+      "ko": "연필 창병",
+      "en": "Pencil Lancer"
+    },
+    {
+      "ko": "이면 추적자",
+      "en": "Reverse Tracker"
+    },
+    {
+      "ko": "낙서의 시작",
+      "en": "First Scribbles"
+    },
+    {
+      "ko": "종이 너머의 발소리",
+      "en": "Footsteps Across the Page"
+    },
+    {
+      "ko": "지워지지 않는 철필",
+      "en": "The Indelible Nib"
+    },
+    {
+      "ko": "첫 장을 펼치기 전에",
+      "en": "Before the First Page"
+    },
+    {
+      "ko": "파괴 가능 장애물",
+      "en": "Breakable Obstacle"
+    },
+    {
+      "ko": "지우기로 제거할 수 있습니다.",
+      "en": "Can be removed with Erase."
+    },
+    {
+      "ko": "접힌 자국",
+      "en": "Crease"
+    },
+    {
+      "ko": "이 칸에서 전환하면 턴당 한 번 보호막 2를 얻습니다.",
+      "en": "Gain 2 shield when flipping from this tile, once per turn."
+    },
+    {
+      "ko": "강한 필압",
+      "en": "Deep Etching"
+    },
+    {
+      "ko": "지우기로 제거하면 반대 면의 연결 장애물도 지워집니다.",
+      "en": "Erase this obstacle to also remove its counterpart on the other side."
+    },
+    {
+      "ko": "양면 대응 좌표에 남습니다. 턴 정산 시 이 칸의 유닛에 피해 2를 줍니다.",
+      "en": "Stains matching tiles on both sides. Deals 2 damage to units on them when the turn resolves."
+    },
+    {
+      "ko": "찢어진 종이",
+      "en": "Paper Tear"
+    },
+    {
+      "ko": "이 칸에서 턴당 한 번 무료로 전환할 수 있습니다.",
+      "en": "Flip for free from here once per turn."
+    },
+    {
+      "ko": "이동과 일반 공격 경로를 막습니다.",
+      "en": "Blocks movement and normal attack paths."
+    },
+    {
+      "ko": "4가 나온 주사위와\n기본 이동을 고르세요.\n\n바로 위의 칸을 선택하고\n행동 실행을 누르세요.",
+      "en": "Select the die showing 4\nand choose Basic Move.\n\nSelect the tile above you,\nthen select Confirm."
+    },
+    {
+      "ko": "2가 나온 주사위와\n기본 공격을 고르세요.\n\n앞면의 슬라임을 선택해\n공격을 실행하세요.",
+      "en": "Select the die showing 2\nand choose Basic Attack.\n\nTarget the slime on the\nfront and confirm."
+    },
+    {
+      "ko": "3이 나온 주사위로\n기본 방어를 실행하세요.\n\n공격을 막을 보호막이\n생깁니다.",
+      "en": "Use the die showing 3\nwith Basic Guard.\n\nConfirm to gain shield."
+    },
+    {
+      "ko": "턴 종료를 누르세요.\n\n적이 움직이고 공격한 뒤\n새 주사위를 굴립니다.",
+      "en": "Select End Turn.\n\nEnemies move and attack,\nthen you roll fresh dice."
+    },
+    {
+      "ko": "오른쪽 작은 지도를\n눌러 뒷면을 보세요.\n\n캐릭터는 앞면에\n그대로 있습니다.",
+      "en": "Click the small map on\nthe right to view the back.\n\nYour character stays\non the front."
+    },
+    {
+      "ko": "2가 나온 주사위로\n기본 공격을 고르세요.\n\n양면 관통을 선택해\n뒷면의 적을 공격하세요.",
+      "en": "Use the die showing 2\nwith Basic Attack.\n\nSelect Pierce and attack\nthe enemy on the back."
+    },
+    {
+      "ko": "3이 나온 주사위와\n페이지 뒤집기를 고르세요.\n\n강조된 칸에서 행동을\n실행해 뒷면으로 가세요.",
+      "en": "Select the die showing 3\nand choose Page Flip.\n\nSelect the outlined tile\nand confirm to flip."
+    },
+    {
+      "ko": "뒷면의 적을 선택하세요.\n\n붉은색은 지금 공격할\n수 있는 칸입니다.",
+      "en": "Select the enemy on\nthe back.\n\nRed marks the tiles it\ncan attack right now."
+    },
+    {
+      "ko": "1. 주사위 하나를 누르세요. 쓸 수 있는 카드에 테두리가 생겨요.\n\n2. 카드와 대상 칸을 고르고 ‘행동 실행’을 누르세요. 주사위를 카드로 끌어 놓아도 돼요.\n\n3. 남은 주사위가 있어도 턴을 끝낼 수 있어요. 적을 선택하면 이동·공격 범위가 나타나요.\n\n작은 지도는 반대 면이에요. 클릭해서 열람하고, 페이지를 이동하려면 전환 카드를 쓰세요.\n\n기본 공격의 ‘양면 관통’으로 반대 면 대응 칸과 상하좌우를 공격할 수 있어요.",
+      "en": "1. Select a die. Cards that accept its roll are outlined.\n\n2. Choose a card and a target tile, then select Confirm. You can also drag a die onto a card.\n\n3. You can end your turn with dice left. Select an enemy to see where it can move and attack.\n\nThe small map shows the other side. Click it to take a look. Use a flip card to move there.\n\nBasic Attack's Pierce mode hits the matching tile and its four neighbors on the other side."
+    },
+    {
+      "ko": "이제 1페이지를\n시작할 수 있습니다.",
+      "en": "You can now start\nPage 1."
+    },
+    {
+      "ko": "장애물에 막힘",
+      "en": "an obstacle"
+    }
+  ]
+}

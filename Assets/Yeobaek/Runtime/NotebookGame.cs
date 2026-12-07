@@ -66,19 +66,20 @@ namespace Yeobaek
         public bool CanApply => CanAct && Preview is ActionPreview a && a.Reason.Length == 0 &&
             (option >= 0 || a.Options.Count == 1 && a.Options[0].At == null && a.Options[0].Die < 0) &&
             AllowsTarget(a, GetOption(a, Mathf.Max(0, option)));
-        public string MotionMessage => Flashes.Any(e => e.Kind == "clear") ? "이 페이지의 적을 모두 처치했습니다." :
+        public string MotionMessage => GameLanguage.Text(Flashes.Any(e => e.Kind == "clear") ? "이 페이지의 적을 모두 처치했습니다." :
             Flashes.Any(e => e.Kind == "phase") ? "보스 2페이즈" :
-            Flashes.Any(e => e.Kind == "boss") ? "양면의 관리자 등장" : "";
+            Flashes.Any(e => e.Kind == "boss") ? "양면의 관리자 등장" : "");
 
         private readonly FirstBattleGuide guide = new FirstBattleGuide();
         private int option = -1;
         private bool piercing;
-        private string feedback;
+        private Func<string> feedback;
 
         private void Awake()
         {
             Battle = new Battle(catalog.CreateRules());
             settings.Load();
+            GameLanguage.Load();
             audioPlayer.SetMenuMusic(true);
             view.Connect(this);
             Refresh();
@@ -100,6 +101,12 @@ namespace Yeobaek
         }
 
         private void Refresh() => view.Render();
+
+        public void RefreshLanguage()
+        {
+            view.ApplyStaticLanguage();
+            Refresh();
+        }
 
         public void StartRun() => BeginRun(false);
         public void StartTutorial() => BeginRun(true);
@@ -263,7 +270,7 @@ namespace Yeobaek
                 option = preview.Match(at);
                 if (option >= 0 && !AllowsTarget(preview, GetOption(preview, option))) option = -1;
                 if (option >= 0) PlayClick();
-                feedback = option < 0 && preview.Reason.Length == 0 ? "강조된 칸을 선택하세요." : null;
+                feedback = option < 0 && preview.Reason.Length == 0 ? () => GameLanguage.Text("강조된 칸을 선택하세요.") : null;
             }
             else
             {
@@ -271,7 +278,7 @@ namespace Yeobaek
                 if (enemy != null) FocusEnemy(enemy);
                 else { FocusId = -1; Threat = ThreatMode.Off; }
                 var tile = Battle.Rules.Terrain(Battle.TerrainAt(at));
-                feedback = tile == null ? null : $"{tile.name} · {tile.description}";
+                feedback = tile == null ? null : () => $"{GameLanguage.Text(tile.name)} · {GameLanguage.Text(tile.description)}";
             }
             Refresh();
         }
@@ -321,7 +328,8 @@ namespace Yeobaek
         private void ClearSelection()
         {
             DieIndex = option = -1;
-            SelectedCard = feedback = null;
+            SelectedCard = null;
+            feedback = null;
             piercing = false;
         }
 
@@ -475,43 +483,53 @@ namespace Yeobaek
             {
                 if (Battle.Phase != Phase.Battle) return "";
                 if (Battle.StageIndex == 0 && Battle.Turn == 1 && DieIndex >= 0 && !Battle.Used.Contains("attack"))
-                    return "기본 공격의 ‘양면 관통’으로 가까운 뒷면의 적을 공격할 수 있어요.";
-                if (Battle.StageIndex == 2 && Battle.Turn == 1) return "적을 잉크 위에 남겨 두면 턴 정산 때 지형 피해를 줄 수 있어요.";
+                    return GameLanguage.Text("기본 공격의 ‘양면 관통’으로 가까운 뒷면의 적을 공격할 수 있어요.");
+                if (Battle.StageIndex == 2 && Battle.Turn == 1)
+                    return GameLanguage.Text("적을 잉크 위에 남겨 두면 턴 정산 때 지형 피해를 줄 수 있어요.");
                 if (Battle.StageIndex == 3 && Battle.Turn <= 2 && Battle.BossWarning(Battle.Enemies.FirstOrDefault()) == "엇갈린 줄")
-                    return "뒤집기 전에 도착할 면의 위험 칸도 확인하세요.";
+                    return GameLanguage.Text("뒤집기 전에 도착할 면의 위험 칸도 확인하세요.");
                 return "";
             }
         }
 
         public string DescribeAction(ActionPreview a)
         {
-            if (a == null) return feedback ?? (InputLocked ? Frame?.Action ?? "전투 정산 중" :
-                Battle.Phase == Phase.Title ? "" : !Battle.Dice.Any(x => x > 0) ? "주사위를 다 썼어요. 턴 종료를 누르면 적이 움직여요." :
-                DieIndex < 0 ? "먼저 주사위 하나를 눌러 보세요." : $"주사위 {Battle.Dice[DieIndex]} 선택됨 · 테두리가 강조된 카드를 고르세요.");
-            return $"{a.Card.name} · {a.Card.ConditionName} · 눈금 {a.Die} · " +
-                (a.Pierce ? "반대 면의 대응 칸과 상하좌우 관통" : a.Card.description) +
-                (a.MaxDistance > 0 ? $" · 최대 {a.MaxDistance}칸" : "") +
-                (a.Shield > 0 ? $" · 보호막 +{a.Shield}" : "") + (a.Free ? " · 주사위 유지" : "");
+            if (a == null)
+            {
+                if (feedback != null) return feedback();
+                if (InputLocked) return GameLanguage.Text(Frame?.Action ?? "전투 정산 중");
+                if (Battle.Phase == Phase.Title) return "";
+                if (!Battle.Dice.Any(x => x > 0)) return GameLanguage.Text("주사위를 다 썼어요. 턴 종료를 누르면 적이 움직여요.");
+                return DieIndex < 0 ? GameLanguage.Text("먼저 주사위 하나를 눌러 보세요.") :
+                    GameLanguage.Format("주사위 {0} 선택됨 · 테두리가 강조된 카드를 고르세요.", Battle.Dice[DieIndex]);
+            }
+            return $"{GameLanguage.Text(a.Card.name)} · {GameLanguage.Text(a.Card.ConditionName)} · " +
+                GameLanguage.Format("눈금 {0}", a.Die) + " · " +
+                GameLanguage.Text(a.Pierce ? "반대 면의 대응 칸과 상하좌우 관통" : a.Card.description) +
+                (a.MaxDistance > 0 ? " · " + GameLanguage.Format("최대 {0}칸", a.MaxDistance) : "") +
+                (a.Shield > 0 ? " · " + GameLanguage.Format("보호막 +{0}", a.Shield) : "") +
+                (a.Free ? " · " + GameLanguage.Text("주사위 유지") : "");
         }
 
         public string DescribeTarget(ActionPreview a, Target target)
         {
-            if (a == null) return Battle.TerrainAt(Battle.Player.At) == "tear" ? Battle.TearError() : "";
-            if (a.Reason.Length > 0) return a.Reason;
-            if (GuideStep == FirstBattleGuide.Step.Pierce && !a.Pierce) return "양면 관통을 선택하세요.";
-            if (target == null) return feedback ?? (a.Options.Any(o => o.Die >= 0) ? "바꿀 주사위를 누르세요." :
+            if (a == null) return Battle.TerrainAt(Battle.Player.At) == "tear" ? GameLanguage.RuleMessage(Battle.TearError()) : "";
+            if (a.Reason.Length > 0) return GameLanguage.RuleMessage(a.Reason);
+            if (GuideStep == FirstBattleGuide.Step.Pierce && !a.Pierce) return GameLanguage.Text("양면 관통을 선택하세요.");
+            if (target == null) return feedback?.Invoke() ?? GameLanguage.Text(a.Options.Any(o => o.Die >= 0) ? "바꿀 주사위를 누르세요." :
                 CanApply ? "행동 실행을 누르세요." : "테두리가 표시된 칸을 누르세요.");
             if (target.Hits != null)
-                return string.Join(" / ", target.Hits.Select(h => $"{h.Enemy.Type.name} · " +
-                    (h.Kill ? "처치 가능" : $"체력 {h.Enemy.Hp} → {h.Enemy.Hp - h.Lost}") +
-                    (h.Absorbed > 0 ? $" · 보호막 {h.Enemy.Shield} → {h.Enemy.Shield - h.Absorbed}" : "") +
-                    $" · 피해 {h.Total}" + (h.Weakness > 0 ? $" · 약점 +{h.Weakness}" : "") +
-                    (h.Bonuses.Count > 0 ? " · " + string.Join(", ", h.Bonuses.Select(b => $"{Battle.Rules.Augment(b.id).name} +{b.value}")) : "")));
-            if (target.Die >= 0) return $"주사위 {Battle.Dice[target.Die]} → {target.Value}";
+                return string.Join(" / ", target.Hits.Select(h => $"{GameLanguage.Text(h.Enemy.Type.name)} · " +
+                    (h.Kill ? GameLanguage.Text("처치 가능") : GameLanguage.Format("체력 {0} → {1}", h.Enemy.Hp, h.Enemy.Hp - h.Lost)) +
+                    (h.Absorbed > 0 ? " · " + GameLanguage.Format("보호막 {0} → {1}", h.Enemy.Shield, h.Enemy.Shield - h.Absorbed) : "") +
+                    " · " + GameLanguage.Format("피해 {0}", h.Total) +
+                    (h.Weakness > 0 ? " · " + GameLanguage.Format("약점 +{0}", h.Weakness) : "") +
+                    (h.Bonuses.Count > 0 ? " · " + string.Join(", ", h.Bonuses.Select(b => $"{GameLanguage.Text(Battle.Rules.Augment(b.id).name)} +{b.value}")) : "")));
+            if (target.Die >= 0) return GameLanguage.Format("주사위 {0} → {1}", Battle.Dice[target.Die], target.Value);
             if (target.At is Cell q)
-                return q + (target.Path != null ? $" · 이동 {target.Path.Length}칸" : "") +
-                    (Battle.TerrainAt(q) == "stain" ? $" · 턴 정산 피해 {Battle.Rules.Terrain("stain").value}" : "") +
-                    (a.Card.cross && Battle.Alive.Any(e => Battle.EnemyRanges(e).After.Contains(q)) ? " · 도착할 면에 위험 지역 존재" : "");
+                return GameLanguage.Position(q) + (target.Path != null ? " · " + GameLanguage.Format("이동 {0}칸", target.Path.Length) : "") +
+                    (Battle.TerrainAt(q) == "stain" ? " · " + GameLanguage.Format("턴 정산 피해 {0}", Battle.Rules.Terrain("stain").value) : "") +
+                    (a.Card.cross && Battle.Alive.Any(e => Battle.EnemyRanges(e).After.Contains(q)) ? " · " + GameLanguage.Text("도착할 면에 위험 지역 존재") : "");
             return "";
         }
     }

@@ -13,7 +13,12 @@ namespace Yeobaek
         [Serializable] private class Page { public string heading; [TextArea(3, 6)] public string instructions; }
         [SerializeField] private Page[] pages;
 
-        public void Connect(Action finishGuide) => finish.onClick.AddListener(() => finishGuide());
+        public void Connect(Action finishGuide)
+        {
+            instructions.fontSizeMin = instructions.fontSize * .8f;
+            instructions.fontSizeMax = instructions.fontSize;
+            finish.onClick.AddListener(() => finishGuide());
+        }
 
         public void Render(FirstBattleGuide.Step step, bool canContinue)
         {
@@ -24,9 +29,10 @@ namespace Yeobaek
             foreach (var frame in focusFrames)
                 if (frame != null) frame.SetActive(frame == highlight);
             if (!shown) return;
-            progress.text = $"필수 연습   {index + 1} / {pages.Length}";
-            heading.text = pages[index].heading;
-            instructions.text = pages[index].instructions;
+            progress.text = GameLanguage.Format("필수 연습   {0} / {1}", index + 1, pages.Length);
+            heading.text = GameLanguage.Text(pages[index].heading);
+            instructions.enableAutoSizing = GameLanguage.English;
+            instructions.text = GameLanguage.Text(pages[index].instructions);
             finish.gameObject.SetActive(step == FirstBattleGuide.Step.Ready);
             finish.interactable = canContinue;
         }

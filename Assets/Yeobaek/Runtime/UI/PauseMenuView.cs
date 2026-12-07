@@ -26,9 +26,9 @@ namespace Yeobaek
             actions.SetActive(!confirming);
             confirmation.SetActive(confirming);
             if (confirming)
-                question.text = choice == NotebookGame.LeaveChoice.Title
+                question.text = GameLanguage.Text(choice == NotebookGame.LeaveChoice.Title
                     ? "타이틀로 돌아갈까요? 현재 진행은 저장되지 않습니다."
-                    : "게임을 종료할까요? 현재 진행은 저장되지 않습니다.";
+                    : "게임을 종료할까요? 현재 진행은 저장되지 않습니다.");
         }
     }
 }
