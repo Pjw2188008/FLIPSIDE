@@ -12,6 +12,25 @@ namespace Yeobaek.Tests
 {
     public class NotebookPlayTests
     {
+        private bool hadPracticePreference;
+        private int practicePreference;
+
+        [SetUp]
+        public void UseCampaign()
+        {
+            hadPracticePreference = PlayerPrefs.HasKey(FirstBattleGuide.CompletedKey);
+            practicePreference = PlayerPrefs.GetInt(FirstBattleGuide.CompletedKey);
+            PlayerPrefs.SetInt(FirstBattleGuide.CompletedKey, 1);
+        }
+
+        [TearDown]
+        public void RestorePracticePreference()
+        {
+            if (hadPracticePreference) PlayerPrefs.SetInt(FirstBattleGuide.CompletedKey, practicePreference);
+            else PlayerPrefs.DeleteKey(FirstBattleGuide.CompletedKey);
+            PlayerPrefs.Save();
+        }
+
         [UnityTest]
         public IEnumerator StartSceneSupportsBrowsingAndSequentialInputLock()
         {

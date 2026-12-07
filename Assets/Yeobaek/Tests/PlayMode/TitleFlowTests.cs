@@ -64,11 +64,10 @@ namespace Yeobaek.Tests
         }
 
         [UnityTest]
-        public IEnumerator FirstStartWalkthroughCompletesAndCanBeReplayedFromTitle()
+        public IEnumerator FirstPageOnlyOpensAfterAllPracticeActions()
         {
             yield return SceneManager.LoadSceneAsync("YeobaekTactics");
             var game = Object.FindFirstObjectByType<NotebookGame>();
-            typeof(NotebookGame).GetField("fixedSeed", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(game, true);
             var key = FirstBattleGuide.CompletedKey;
             bool existed = PlayerPrefs.HasKey(key);
             int saved = PlayerPrefs.GetInt(key);
@@ -77,35 +76,77 @@ namespace Yeobaek.Tests
             try
             {
                 Click("StartButton");
-                yield return new WaitUntil(() => !game.InputLocked);
-                AssertStep(FirstBattleGuide.Step.Die);
-                Click("Die 2");
-                AssertStep(FirstBattleGuide.Step.Card);
-                Click("Card 2");
-                AssertStep(FirstBattleGuide.Step.Target);
-                var cell = GameObject.Find("MainBoard").transform.Find("Tiles/Cell 4,5").GetComponent<Button>();
-                Assert.That(cell.IsInteractable(), Is.True);
-                cell.onClick.Invoke();
-                AssertStep(FirstBattleGuide.Step.Apply);
+                yield return Unlocked(game);
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Move));
+                var practice = game.Battle;
+                game.FinishPractice();
+                game.NextPage();
+                Assert.That(game.Battle, Is.SameAs(practice));
+                Assert.That(game.RequestEndTurn(), Is.False);
+                Assert.That(GameObject.Find("StartPageOne"), Is.Null);
+
+                Click("Die 1");
+                Click("Card 1");
+                ClickCell(3, 6);
+                Assert.That(game.CanApply, Is.False);
+                ClickCell(3, 4);
                 Click("ApplyAction");
-                yield return new WaitUntil(() => !game.InputLocked);
-                AssertStep(FirstBattleGuide.Step.EndTurn);
+                yield return Unlocked(game);
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Attack));
+
+                Click("Die 2");
+                Click("Card 2");
+                ClickCell(3, 3);
+                Click("ApplyAction");
+                yield return Unlocked(game);
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Guard));
+                Click("Die 3");
+                Click("Card 3");
+                Click("ApplyAction");
+                yield return Unlocked(game);
+                Assert.That(game.Battle.Player.Shield, Is.EqualTo(3));
                 Click("EndTurnButton");
-                yield return new WaitUntil(() => !game.InputLocked);
-                AssertStep(FirstBattleGuide.Step.Threat);
-                game.HoverEnemyRow(game.Battle.Alive.First());
-                AssertStep(FirstBattleGuide.Step.None);
+                yield return Unlocked(game);
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.InspectBack));
+
+                game.InspectSide(1);
+                Assert.That(game.Battle.Player.At.side, Is.Zero);
+                Click("Die 3");
+                Click("Card 2");
+                Click("PiercingAttack");
+                ClickCell(4, 4);
+                Click("ApplyAction");
+                yield return Unlocked(game);
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Flip));
+                Click("Die 2");
+                Click("Card 4");
+                ClickCell(3, 4);
+                Click("ApplyAction");
+                yield return Unlocked(game);
+                Assert.That(game.Battle.Player.At.side, Is.EqualTo(1));
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Threat));
+
+                game.HoverCell(new Cell(1, 3, 3));
+                Assert.That(game.Threat, Is.EqualTo(NotebookGame.ThreatMode.Off));
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Threat));
+                ClickCell(4, 4);
+                Assert.That(game.Threat, Is.EqualTo(NotebookGame.ThreatMode.Attack));
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Ready));
+                Click("StartPageOne");
+                yield return Unlocked(game);
+                Assert.That(game.Battle, Is.Not.SameAs(practice));
+                Assert.That(game.Battle.Rules.stages.Length, Is.EqualTo(4));
+                Assert.That(game.Battle.Stats.Dice, Is.Zero);
                 Assert.That(PlayerPrefs.GetInt(key), Is.EqualTo(1));
+
                 game.ReturnToTitle();
                 Click("StartButton");
-                yield return new WaitUntil(() => !game.InputLocked);
-                AssertStep(FirstBattleGuide.Step.None);
+                yield return Unlocked(game);
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.None));
                 game.ReturnToTitle();
                 Click("TitleTutorialButton");
-                yield return new WaitUntil(() => !game.InputLocked);
-                AssertStep(FirstBattleGuide.Step.Die);
-                Click("SkipTutorial");
-                AssertStep(FirstBattleGuide.Step.None);
+                yield return Unlocked(game);
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Move));
             }
             finally
             {
@@ -113,20 +154,69 @@ namespace Yeobaek.Tests
                 PlayerPrefs.Save();
             }
             LogAssert.NoUnexpectedReceived();
+        }
 
-            void AssertStep(FirstBattleGuide.Step expected)
+        [UnityTest]
+        public IEnumerator PauseFreezesEnemyTurnAndCanReturnToTitle()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            string key = FirstBattleGuide.CompletedKey;
+            bool existed = PlayerPrefs.HasKey(key);
+            int saved = PlayerPrefs.GetInt(key);
+            PlayerPrefs.SetInt(key, 1);
+            try
             {
-                Assert.That(game.GuideStep, Is.EqualTo(expected));
-                Assert.That(GameObject.Find("FirstBattleTutorial") != null, Is.EqualTo(expected != FirstBattleGuide.Step.None));
+                Click("StartButton");
+                yield return Unlocked(game);
+                Assert.That(GameObject.Find("BattleLogPanel"), Is.Null);
+                Assert.That(GameObject.Find("BattleHistoryPanel"), Is.Null);
+                var enemy = game.Battle.Alive.First();
+                game.HoverCell(enemy.At);
+                Assert.That(game.Threat, Is.EqualTo(NotebookGame.ThreatMode.Off));
+                game.SelectEnemy(enemy);
+                Assert.That(game.Threat, Is.EqualTo(NotebookGame.ThreatMode.Attack));
+                Click("ShowMove");
+                Assert.That(game.Threat, Is.EqualTo(NotebookGame.ThreatMode.Movement));
+                Click("ClearEnemyFocus");
+                Assert.That(game.Threat, Is.EqualTo(NotebookGame.ThreatMode.Off));
+                Assert.That(game.RequestEndTurn(), Is.True);
+                Click("PauseMenuButton");
+                var phase = game.Battle.Phase;
+                var frame = game.Frame;
+                yield return new WaitForSecondsRealtime(.4f);
+                Assert.That(game.Battle.Phase, Is.EqualTo(phase));
+                Assert.That(game.Frame, Is.SameAs(frame));
+                Click("PauseSettings");
+                Assert.That(game.SettingsOpen, Is.True);
+                Click("CloseSettingsButton");
+                Assert.That(game.PauseOpen, Is.True);
+                Click("PauseReturnToTitle");
+                Click("CancelLeaving");
+                Assert.That(game.PauseOpen, Is.True);
+                Click("PauseReturnToTitle");
+                Click("ConfirmLeaving");
+                Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Title));
+                Assert.That(game.InputLocked, Is.False);
+                Assert.That(game.PauseOpen, Is.False);
+            }
+            finally
+            {
+                if (existed) PlayerPrefs.SetInt(key, saved); else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
             }
         }
 
-        private static void Click(string name)
+        private static WaitUntil Unlocked(NotebookGame game) => new WaitUntil(() => !game.InputLocked);
+        private static void ClickCell(int x, int y)
+            => Click(GameObject.Find("MainBoard").transform.Find($"Tiles/Cell {x},{y}").gameObject);
+        private static void Click(string name) => Click(GameObject.Find(name));
+
+        private static void Click(GameObject target)
         {
-            var target = GameObject.Find(name);
-            Assert.That(target, Is.Not.Null, name);
+            Assert.That(target, Is.Not.Null);
             var button = target.GetComponent<Button>();
-            Assert.That(button.IsInteractable(), Is.True, name);
+            Assert.That(button.IsInteractable(), Is.True, target.name);
             button.onClick.Invoke();
         }
     }

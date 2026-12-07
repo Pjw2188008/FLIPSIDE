@@ -15,6 +15,7 @@ namespace Yeobaek
         [SerializeField] private NotebookView view;
         [SerializeField] private GameSettings settings;
         [SerializeField] private GameAudio audioPlayer;
+        [SerializeField] private StageAsset practiceStage;
         [SerializeField] private bool fixedSeed;
         [SerializeField] private uint seed = 42;
 
@@ -35,43 +36,43 @@ namespace Yeobaek
         public GameCatalog Catalog => catalog;
         public GameSettings Settings => settings;
         public bool SettingsOpen { get; private set; }
-        public FirstBattleGuide.Step GuideStep => Battle.Phase == Phase.Battle || Battle.Phase == Phase.Enemy
-            ? guide.GetStep(DieIndex, Preview, CanApply) : FirstBattleGuide.Step.None;
+        public FirstBattleGuide.Step GuideStep => guide.Current;
+        public bool InPractice => guide.Active;
+        public bool PauseOpen { get; private set; }
+        public bool CanPause => Battle.Phase is Phase.Battle or Phase.Enemy or Phase.Reward or Phase.Loadout;
+        public LeaveChoice Leave { get; private set; }
+        public enum LeaveChoice { None, Title, Quit }
+        public enum ThreatMode { Off, Attack, Movement, AfterMove, All }
+        public ThreatMode Threat { get; private set; }
         public Battle Battle { get; private set; }
         public int ViewedSide { get; private set; }
         public int Speed { get; private set; } = 1;
         public bool InputLocked { get; private set; }
         public bool HelpOpen { get; private set; }
-        public bool LogOpen { get; private set; }
         public int DieIndex { get; private set; } = -1;
         public string SelectedCard { get; private set; }
         public int FocusId { get; private set; } = -1;
-        public bool AllDanger { get; private set; }
-        public bool ShowMove { get; private set; } = true;
-        public bool ShowNow { get; private set; } = true;
-        public bool ShowAfter { get; private set; } = true;
-        public Cell? Hovered { get; private set; }
+         public Cell? Hovered { get; private set; }
         public string AugmentHint { get; private set; }
         public TurnFrame Frame { get; private set; }
         public BattleEvent[] Flashes { get; private set; } = Array.Empty<BattleEvent>();
-        public bool CanAct => !InputLocked && !HelpOpen && !LogOpen && !SettingsOpen && Battle.Phase == Phase.Battle;
-        public Enemy HoverEnemy => hoveredEnemy ?? (Hovered.HasValue ? Battle.FoeAt(Hovered.Value) : null);
+        public bool CanAct => !InputLocked && !HelpOpen && !PauseOpen && !SettingsOpen && Battle.Phase == Phase.Battle;
+        public bool CanInspectEnemy => CanAct && (!InPractice || GuideStep is FirstBattleGuide.Step.Threat or FirstBattleGuide.Step.Ready);
+        public bool CanEndTurn => CanAct && (!InPractice || GuideStep == FirstBattleGuide.Step.EndTurn);
 
         public ActionPreview Preview => SelectedCard == null ? null : Battle.Describe(SelectedCard, DieIndex, piercing);
         public Target SelectedTarget => GetOption(Preview, option);
         public Target HoverTarget => Hovered is Cell at && at.side == ViewedSide && Preview is ActionPreview a ? GetOption(a, a.Match(at)) : null;
         public bool CanApply => CanAct && Preview is ActionPreview a && a.Reason.Length == 0 &&
-            (option >= 0 || a.Options.Count == 1 && a.Options[0].At == null && a.Options[0].Die < 0);
+            (option >= 0 || a.Options.Count == 1 && a.Options[0].At == null && a.Options[0].Die < 0) &&
+            AllowsTarget(a, GetOption(a, Mathf.Max(0, option)));
         public string MotionMessage => Flashes.Any(e => e.Kind == "clear") ? "이 페이지의 적을 모두 처치했습니다." :
             Flashes.Any(e => e.Kind == "phase") ? "보스 2페이즈" :
             Flashes.Any(e => e.Kind == "boss") ? "양면의 관리자 등장" : "";
 
         private readonly FirstBattleGuide guide = new FirstBattleGuide();
-        private int guideFinishedTurn = -1;
-        private bool guideTurnPending;
         private int option = -1;
         private bool piercing;
-        private Enemy hoveredEnemy;
         private string feedback;
 
         private void Awake()
@@ -89,8 +90,9 @@ namespace Yeobaek
             if (keyboard == null) return;
             if (keyboard.escapeKey.wasPressedThisFrame)
             {
-                if (HelpOpen || LogOpen || SettingsOpen) CloseOverlay();
-                else CancelSelection();
+                if (SettingsOpen || HelpOpen) CloseOverlay();
+                else if (PauseOpen) { if (Leave == LeaveChoice.None) Resume(); else CancelLeave(); }
+                else OpenPause();
             }
             if (keyboard.spaceKey.wasPressedThisFrame && CanAct &&
                 EventSystem.current?.currentSelectedGameObject?.GetComponent<Button>() == null)
@@ -104,29 +106,53 @@ namespace Yeobaek
 
         private void BeginRun(bool tutorial)
         {
-            if (InputLocked || SettingsOpen || HelpOpen || LogOpen || Battle.Phase is not (Phase.Title or Phase.Won or Phase.Lost)) return;
+            if (InputLocked || SettingsOpen || HelpOpen || PauseOpen || Battle.Phase is not (Phase.Title or Phase.Won or Phase.Lost)) return;
             PlayClick();
-            Battle = new Battle(catalog.CreateRules(), fixedSeed ? seed : (uint?)null);
-            guide.Begin(tutorial);
-            guideFinishedTurn = -1;
-            guideTurnPending = false;
-            audioPlayer.SetMenuMusic(false);
+            if (!tutorial && PlayerPrefs.GetInt(FirstBattleGuide.CompletedKey, 0) == 1) { StartCampaign(); return; }
+
+            var rules = catalog.CreateRules();
+            var practice = practiceStage.ToRules();
+            guide.Begin(practice.start);
+            rules.stages = new[] { practice };
+            Battle = new Battle(rules, 42);
             Battle.StartStage();
+            Battle.InjectDice(4, 2, 3);
+            audioPlayer.SetMenuMusic(false);
             EnterBattle();
+        }
+
+        private void StartCampaign()
+        {
+            guide.Reset();
+            Battle = new Battle(catalog.CreateRules(), fixedSeed ? seed : (uint?)null);
+            Battle.StartStage();
+            audioPlayer.SetMenuMusic(false);
+            EnterBattle();
+        }
+
+        public void FinishPractice()
+        {
+            if (!CanAct || GuideStep != FirstBattleGuide.Step.Ready) return;
+            PlayerPrefs.SetInt(FirstBattleGuide.CompletedKey, 1);
+            PlayerPrefs.Save();
+            StartCampaign();
         }
 
         public void ReturnToTitle()
         {
-            if (InputLocked) return;
+            if (InputLocked && !PauseOpen) return;
+            StopAllCoroutines();
+            InputLocked = false;
+            Frame = null;
+            Flashes = Array.Empty<BattleEvent>();
+            view.ClearEffects();
             Battle = new Battle(catalog.CreateRules());
             ViewedSide = 0;
             FocusId = -1;
-            HelpOpen = LogOpen = SettingsOpen = false;
-            guide.ResetRun();
-            guideFinishedTurn = -1;
-            guideTurnPending = false;
+            HelpOpen = SettingsOpen = PauseOpen = false;
+            Leave = LeaveChoice.None;
+            guide.Reset();
             audioPlayer.SetMenuMusic(true);
-            hoveredEnemy = null;
             Hovered = null;
             view.ResetActors();
             ClearSelection();
@@ -135,15 +161,15 @@ namespace Yeobaek
 
         public void NextPage()
         {
-            if (!InputLocked && Battle.NextStage()) { guide.Finish(); EnterBattle(); }
+            if (!InputLocked && !InPractice && !PauseOpen && Battle.NextStage()) EnterBattle();
         }
 
         private void EnterBattle()
         {
             ViewedSide = Battle.Player.At.side;
             FocusId = -1;
+            Threat = ThreatMode.Off;
             Hovered = null;
-            hoveredEnemy = null;
             AugmentHint = "";
             view.ResetActors();
             ClearSelection();
@@ -154,13 +180,14 @@ namespace Yeobaek
         {
             if (!CanAct || side is not (0 or 1)) return;
             ViewedSide = side;
+            guide.Inspected(side);
             Hovered = null;
             Refresh();
         }
 
         public void SelectDie(int index)
         {
-            if (!CanAct || index < 0 || index >= Battle.Dice.Length || Battle.Dice[index] == 0) return;
+            if (!CanAct || index < 0 || index >= Battle.Dice.Length || Battle.Dice[index] == 0 || !AllowsDie(Battle.Dice[index])) return;
             PlayClick();
             int diceTarget = Preview?.Options.FindIndex(o => o.Die == index) ?? -1;
             if (diceTarget >= 0) option = diceTarget;
@@ -175,12 +202,16 @@ namespace Yeobaek
             Refresh();
         }
 
-        public bool CardAvailable(string id) => Battle.Describe(id, DieIndex).Reason.Length == 0 ||
-            id == "attack" && Battle.Describe(id, DieIndex, true).Reason.Length == 0;
+        public bool AllowsDie(int value) => !InPractice || value == guide.RequiredDie;
+        public bool AllowsCard(string id) => guide.AllowsCard(id);
+        public bool AllowsTarget(ActionPreview action, Target target) => guide.AllowsAction(action, target);
+
+        public bool CardAvailable(string id) => AllowsCard(id) && (Battle.Describe(id, DieIndex).Reason.Length == 0 ||
+            id == "attack" && Battle.Describe(id, DieIndex, true).Reason.Length == 0);
 
         public void SelectCard(string id)
         {
-            if (!CanAct) return;
+            if (!CanAct || !AllowsCard(id) || InPractice && DieIndex < 0) return;
             PlayClick();
             if (SelectedCard == id)
             {
@@ -209,7 +240,7 @@ namespace Yeobaek
 
         public void DropDie(string card, int index)
         {
-            if (!CanAct || index < 0 || index >= Battle.Dice.Length || Battle.Dice[index] == 0) return;
+            if (!CanAct || index < 0 || index >= Battle.Dice.Length || Battle.Dice[index] == 0 || !AllowsDie(Battle.Dice[index])) return;
             DieIndex = index;
             SelectedCard = null;
             SelectCard(card);
@@ -217,7 +248,7 @@ namespace Yeobaek
 
         public void SetAttackMode(bool enabled)
         {
-            if (!CanAct || SelectedCard != "attack") return;
+            if (!CanAct || SelectedCard != "attack" || InPractice && enabled != (GuideStep == FirstBattleGuide.Step.Pierce)) return;
             piercing = enabled;
             option = -1;
             InspectSide(enabled ? Battle.Player.At.Reverse.side : Battle.Player.At.side);
@@ -230,14 +261,15 @@ namespace Yeobaek
             if (preview != null)
             {
                 option = preview.Match(at);
+                if (option >= 0 && !AllowsTarget(preview, GetOption(preview, option))) option = -1;
                 if (option >= 0) PlayClick();
                 feedback = option < 0 && preview.Reason.Length == 0 ? "강조된 칸을 선택하세요." : null;
             }
             else
             {
                 var enemy = Battle.FoeAt(at);
-                if (enemy != null) CompleteThreatStep();
-                FocusId = enemy != null && FocusId != enemy.Id ? enemy.Id : -1;
+                if (enemy != null) FocusEnemy(enemy);
+                else { FocusId = -1; Threat = ThreatMode.Off; }
                 var tile = Battle.Rules.Terrain(Battle.TerrainAt(at));
                 feedback = tile == null ? null : $"{tile.name} · {tile.description}";
             }
@@ -248,41 +280,35 @@ namespace Yeobaek
         {
             if (!CanAct) return;
             Hovered = at;
-            if (Battle.FoeAt(at) != null) CompleteThreatStep();
             Refresh();
         }
         public void ExitCell(Cell at) { if (Hovered == at) { Hovered = null; Refresh(); } }
 
         public void SelectEnemy(Enemy enemy)
         {
-            if (!CanAct) return;
-            CompleteThreatStep();
-            FocusId = FocusId == enemy.Id ? -1 : enemy.Id;
-            if (FocusId >= 0 && !enemy.Boss) ViewedSide = enemy.At.side;
+            if (!CanInspectEnemy) return;
+            FocusEnemy(enemy);
             Refresh();
         }
 
-        public void HoverEnemyRow(Enemy enemy)
+        private void FocusEnemy(Enemy enemy)
         {
-            if (!CanAct || hoveredEnemy == enemy) return;
-            hoveredEnemy = enemy;
-            CompleteThreatStep();
-            Refresh();
+            if (!CanInspectEnemy) return;
+            if (FocusId == enemy.Id) { FocusId = -1; Threat = ThreatMode.Off; return; }
+            FocusId = enemy.Id;
+            if (Threat is ThreatMode.Off or ThreatMode.All) Threat = ThreatMode.Attack;
+            if (!enemy.Boss) ViewedSide = enemy.At.side;
+            if (enemy.At.side == Battle.Player.At.side) guide.InspectedEnemy();
         }
-        public void ExitEnemyRow(Enemy enemy) { if (hoveredEnemy == enemy) { hoveredEnemy = null; Refresh(); } }
+
         public void HoverAugment(string description) { if (AugmentHint != description) { AugmentHint = description; Refresh(); } }
-        public void ClearFocus() { FocusId = -1; hoveredEnemy = null; Refresh(); }
-        public void ToggleAllDanger()
+        public void ClearFocus() { FocusId = -1; Threat = ThreatMode.Off; Refresh(); }
+
+        public void SetThreat(ThreatMode mode)
         {
-            AllDanger = !AllDanger;
-            if (AllDanger && Battle.Alive.Any()) CompleteThreatStep();
-            Refresh();
-        }
-        public void ToggleRange(Marker range)
-        {
-            if (range == Marker.Move) ShowMove = !ShowMove;
-            else if (range == Marker.Now) ShowNow = !ShowNow;
-            else if (range == Marker.After) ShowAfter = !ShowAfter;
+            if (!CanInspectEnemy) return;
+            if (mode != ThreatMode.All && !Battle.Alive.Any(e => e.Id == FocusId)) return;
+            Threat = Threat == mode ? ThreatMode.Off : mode;
             Refresh();
         }
 
@@ -318,23 +344,20 @@ namespace Yeobaek
 
         public bool RequestEndTurn()
         {
-            if (!CanAct) return false;
+            if (!CanEndTurn) return false;
             PlayClick();
-            guideTurnPending = true;
             ClearSelection();
             Hovered = null;
-            hoveredEnemy = null;
             StartCoroutine(EnemyMotion());
             return true;
         }
 
-        public void ChooseReward(string id) { if (!InputLocked && Battle.ChooseReward(id)) Refresh(); }
-        public void ToggleCard(string id) { if (!InputLocked && Battle.ToggleCard(id)) Refresh(); }
+        public void ChooseReward(string id) { if (!InputLocked && !PauseOpen && Battle.ChooseReward(id)) Refresh(); }
+        public void ToggleCard(string id) { if (!InputLocked && !PauseOpen && Battle.ToggleCard(id)) Refresh(); }
         public void OpenHelp() { if (!InputLocked) { HelpOpen = true; Refresh(); } }
-        public void OpenLog() { if (!InputLocked) { LogOpen = true; Refresh(); } }
         public void OpenSettings()
         {
-            if (InputLocked || SettingsOpen) return;
+            if (InputLocked && !PauseOpen || SettingsOpen) return;
             PlayClick();
             SettingsOpen = true;
             Refresh();
@@ -343,22 +366,41 @@ namespace Yeobaek
         public void CloseOverlay()
         {
             if (SettingsOpen) settings.Save();
-            HelpOpen = LogOpen = SettingsOpen = false;
+            HelpOpen = SettingsOpen = false;
             Refresh();
         }
 
         public void PlayClick() => audioPlayer.Click();
 
-        public void SkipGuide()
+        public void OpenPause()
         {
-            if (!CanAct) return;
-            guide.Finish();
+            if (!CanPause || PauseOpen) return;
+            PlayClick();
+            PauseOpen = true;
             Refresh();
         }
 
-        private void CompleteThreatStep()
+        public void Resume()
         {
-            if (guide.CheckThreat()) guideFinishedTurn = Battle.Turn;
+            PauseOpen = false;
+            Leave = LeaveChoice.None;
+            Refresh();
+        }
+
+        public void AskToLeave(LeaveChoice choice)
+        {
+            if (!PauseOpen) return;
+            Leave = choice;
+            Refresh();
+        }
+
+        public void CancelLeave() => AskToLeave(LeaveChoice.None);
+
+        public void ConfirmLeave()
+        {
+            if (!PauseOpen) return;
+            if (Leave == LeaveChoice.Title) ReturnToTitle();
+            else if (Leave == LeaveChoice.Quit) Application.Quit();
         }
 
         private IEnumerator PlayerMotion()
@@ -390,6 +432,11 @@ namespace Yeobaek
                 yield return Animate(duration, null);
             }
             Frame = null;
+            if (GuideStep == FirstBattleGuide.Step.EndTurn && Battle.Phase == Phase.Battle)
+            {
+                Battle.InjectDice(4, 3, 2);
+                guide.TurnFinished();
+            }
             Flashes = Battle.Events.ToArray();
             if (Flashes.Length > 0) yield return Animate(Flashes.Any(e => e.Kind is "phase" or "clear") ? bannerTime : rollTime, null);
             Unlock();
@@ -402,9 +449,11 @@ namespace Yeobaek
             audioPlayer.PlayBattle(Frame, Flashes);
             for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime * Speed * presentationSpeed)
             {
+                while (PauseOpen || SettingsOpen) yield return null;
                 view.Animate(Frame, movement, elapsed / duration);
                 yield return null;
             }
+            while (PauseOpen || SettingsOpen) yield return null;
             view.Animate(Frame, movement, 1);
         }
 
@@ -413,11 +462,6 @@ namespace Yeobaek
             Flashes = Array.Empty<BattleEvent>();
             InputLocked = false;
             if (Battle.Phase == Phase.Lost) audioPlayer.PlayDefeat();
-            if (guideTurnPending)
-            {
-                guideTurnPending = false;
-                if (Battle.Phase == Phase.Battle) guide.TurnFinished();
-            }
             view.ClearEffects();
             Refresh();
         }
@@ -430,8 +474,6 @@ namespace Yeobaek
             get
             {
                 if (Battle.Phase != Phase.Battle) return "";
-                if (Battle.StageIndex == 0 && Battle.Turn == guideFinishedTurn)
-                    return "조작 연습 완료! 적의 위험 범위를 계속 확인하며 전투를 이어가세요.";
                 if (Battle.StageIndex == 0 && Battle.Turn == 1 && DieIndex >= 0 && !Battle.Used.Contains("attack"))
                     return "기본 공격의 ‘양면 관통’으로 가까운 뒷면의 적을 공격할 수 있어요.";
                 if (Battle.StageIndex == 2 && Battle.Turn == 1) return "적을 잉크 위에 남겨 두면 턴 정산 때 지형 피해를 줄 수 있어요.";
@@ -456,6 +498,7 @@ namespace Yeobaek
         {
             if (a == null) return Battle.TerrainAt(Battle.Player.At) == "tear" ? Battle.TearError() : "";
             if (a.Reason.Length > 0) return a.Reason;
+            if (GuideStep == FirstBattleGuide.Step.Pierce && !a.Pierce) return "양면 관통을 선택하세요.";
             if (target == null) return feedback ?? (a.Options.Any(o => o.Die >= 0) ? "바꿀 주사위를 누르세요." :
                 CanApply ? "행동 실행을 누르세요." : "테두리가 표시된 칸을 누르세요.");
             if (target.Hits != null)

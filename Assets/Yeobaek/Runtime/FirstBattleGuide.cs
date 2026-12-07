@@ -1,47 +1,62 @@
-using UnityEngine;
-
 namespace Yeobaek
 {
     public sealed class FirstBattleGuide
     {
-        public const string CompletedKey = "FLIPSIDE.Tutorial.Seen";
-        public enum Step { None, Die, Card, Target, Apply, EndTurn, Threat }
-        private bool active, usedAction, finishedTurn;
+        public const string CompletedKey = "FLIPSIDE.Tutorial.CoreTraining.v2";
+        public enum Step { None, Move, Attack, Guard, EndTurn, InspectBack, Pierce, Flip, Threat, Ready }
+        public Step Current { get; private set; }
+        public bool Active => Current != Step.None;
+        public Cell MoveDestination { get; private set; }
 
-        public void Begin(bool force)
+        public void Begin(Cell start)
         {
-            active = force || PlayerPrefs.GetInt(CompletedKey, 0) == 0;
-            usedAction = finishedTurn = false;
+            MoveDestination = start.Offset(0, -1);
+            Current = Step.Move;
         }
 
-        public Step GetStep(int die, ActionPreview preview, bool canApply)
+        public bool AllowsCard(string id) => Current switch
         {
-            if (!active) return Step.None;
-            if (finishedTurn) return Step.Threat;
-            if (usedAction) return Step.EndTurn;
-            if (die < 0) return Step.Die;
-            if (preview == null || preview.Reason.Length > 0) return Step.Card;
-            return canApply ? Step.Apply : Step.Target;
+            Step.None => true,
+            Step.Move => id == "move",
+            Step.Attack or Step.Pierce => id == "attack",
+            Step.Guard => id == "guard",
+            Step.Flip => id == "flip",
+            _ => false
+        };
+
+        public int RequiredDie => Current switch
+        {
+            Step.Move => 4,
+            Step.Attack or Step.Pierce => 2,
+            Step.Guard or Step.Flip => 3,
+            _ => 0
+        };
+
+        public bool AllowsAction(ActionPreview action, Target target)
+        {
+            if (!Active) return true;
+            if (action == null || !AllowsCard(action.Card.id) || action.Die != RequiredDie) return false;
+            return Current switch
+            {
+                Step.Move => target?.At == MoveDestination,
+                Step.Attack => !action.Pierce && target?.Hits?.Count > 0,
+                Step.Pierce => action.Pierce && target?.Hits?.Count > 0,
+                _ => true
+            };
         }
 
-        public void ActionExecuted() => usedAction = true;
-        public void TurnFinished() { if (usedAction) finishedTurn = true; }
-
-        public void Finish()
+        public void ActionExecuted()
         {
-            if (!active) return;
-            active = false;
-            PlayerPrefs.SetInt(CompletedKey, 1);
-            PlayerPrefs.Save();
+            Current = Current switch
+            {
+                Step.Move => Step.Attack, Step.Attack => Step.Guard, Step.Guard => Step.EndTurn,
+                Step.Pierce => Step.Flip, Step.Flip => Step.Threat, _ => Current
+            };
         }
 
-        public bool CheckThreat()
-        {
-            if (!active || !finishedTurn) return false;
-            Finish();
-            return true;
-        }
-
-        public void ResetRun() => active = false;
+        public void TurnFinished() { if (Current == Step.EndTurn) Current = Step.InspectBack; }
+        public void Inspected(int side) { if (Current == Step.InspectBack && side == 1) Current = Step.Pierce; }
+        public void InspectedEnemy() { if (Current == Step.Threat) Current = Step.Ready; }
+        public void Reset() => Current = Step.None;
     }
 }

@@ -4,7 +4,7 @@
 
 ## 실행
 
-Windows에서는 `Builds/FLIPSIDE/FLIPSIDE.exe`를 실행합니다. 실행 파일과 같은 폴더에 있는 런타임 파일도 함께 두세요.
+Windows에서는 `Builds/FLIPSIDE-Playability/FLIPSIDE.exe`를 실행합니다. 실행 파일과 같은 폴더에 있는 런타임 파일도 함께 두세요.
 
 Unity에서 실행하거나 편집할 때는 다음 순서를 따릅니다.
 
@@ -13,11 +13,13 @@ Unity에서 실행하거나 편집할 때는 다음 순서를 따릅니다.
 3. **게임 시작**을 누른 뒤 주사위 → 카드 → 대상 칸 → **행동 실행** 순으로 진행합니다. 주사위를 카드로 끌어 놓아도 됩니다. 방어처럼 대상 칸이 필요 없는 카드는 바로 실행할 수 있습니다.
 4. Windows 빌드는 **File → Build Profiles → Windows**에서 만듭니다. 시작 씬은 빌드 목록에 등록되어 있습니다. 기존 URP 2D와 uGUI 패키지를 사용합니다.
 
-타이틀과 전투의 **환경 설정**에서 해상도와 창 모드 또는 전체 화면을 선택한 뒤 **화면 적용**을 누릅니다. 전체 음량, 배경음, 효과음은 슬라이더에서 즉시 바뀌며 설정은 Windows 빌드에서 다시 실행해도 유지됩니다.
+타이틀의 **환경 설정** 또는 전투 중 **메뉴 → 환경 설정**에서 해상도와 창 모드 또는 전체 화면을 선택한 뒤 **화면 적용**을 누릅니다. 전체 음량, 배경음, 효과음은 슬라이더에서 즉시 바뀌며 설정은 Windows 빌드에서 다시 실행해도 유지됩니다.
 
-첫 시작에서는 전투 중 안내가 주사위, 카드, 대상 선택, 행동 실행, 턴 종료, 적 위험 범위 확인을 차례로 보여 줍니다. 언제든 건너뛸 수 있으며 타이틀의 **튜토리얼**에서 다시 시작할 수 있습니다.
+첫 시작에는 별도의 연습 전장이 열립니다. 이동·공격·방어, 턴 종료, 뒷면 열람·양면 관통·페이지 뒤집기, 적의 범위 확인을 실습하면 **1페이지 시작**이 활성화됩니다. 완료 후 타이틀의 **튜토리얼**에서 다시 연습할 수 있습니다.
 
-작은 지도는 반대 면을 열람할 때 사용합니다. 실제 이동에는 전환 카드나 찢어진 종이가 필요합니다. 적에 마우스를 올리거나 오른쪽 적 목록을 클릭하면 행동 가능 범위가 표시됩니다.
+전투 중에는 **Esc** 또는 **메뉴**를 눌러 일시 정지하고, 설정을 열거나 타이틀로 돌아가거나 게임을 종료할 수 있습니다. 나가기를 확정하면 해당 판의 진행이 종료됩니다.
+
+작은 지도는 반대 면을 열람할 때 사용합니다. 실제 이동에는 전환 카드나 찢어진 종이가 필요합니다. 전장의 적 또는 오른쪽 적 목록을 클릭하면 선택한 적의 공격 범위가 나타납니다. 공격·이동·이동 후 범위를 전환하거나 필요할 때 전체 위협을 표시할 수 있습니다.
 
 ## Hierarchy
 
@@ -32,13 +34,13 @@ YeobaekTactics
         ├── BattlePanel
         │   ├── TopPanel, StageHeader
         │   ├── BoardPanel / MainBoard / Tiles, Units, BattleEffects
-        │   ├── Sidebar / MiniMapPanel, EnemyInfoPanel, AugmentPanel, BattleLogPanel
+        │   ├── Sidebar / MiniMapPanel, EnemyInfoPanel, AugmentPanel
         │   └── ActionPanel / DiceContainer, CardContainer, CardDescription
         └── TitlePanel, SettingsPanel, CardRewardPanel, AugmentRewardPanel
-            InventoryPanel, ResultPanel, TutorialPanel, BattleHistoryPanel
+            InventoryPanel, ResultPanel, TutorialPanel, PausePanel
 ```
 
-웹의 상단 페이지 및 상태, 가운데 공책 전장, 오른쪽 미니맵·적·증강·기록, 하단 카드와 주사위 배치를 사용합니다. 앞·뒷면 탭, 주사위 드래그, 대상 선택 후 실행, 모달 보상 및 장착 흐름을 옮겼습니다. Unity에서는 16:9 화면에서 하단 조작부가 계속 보이도록 적 목록과 전체 기록을 내부 스크롤로 구성했습니다.
+웹의 상단 페이지 및 상태, 가운데 공책 전장, 오른쪽 미니맵·적·증강, 하단 카드와 주사위 배치를 사용합니다. 앞·뒷면 탭, 주사위 드래그, 대상 선택 후 실행, 모달 보상 및 장착 흐름을 옮겼습니다. Unity에서는 16:9 화면에서 하단 조작부가 계속 보이도록 적 목록을 내부 스크롤로 구성했습니다.
 
 ## 디자인과 연출 편집
 
@@ -66,7 +68,7 @@ Prefab은 `Assets/Yeobaek/Prefabs`에 있습니다. **Cards**에는 행동 카�
 
 ## 검증
 
-Unity 6000.0.74f1에서 **Edit Mode 59개, Play Mode 5개**가 통과했습니다. 1600×900 Windows 검증 빌드에서 타이틀, 전투, 관통 미리보기, 카드 보상, 장착, 결과 화면을 확인했습니다.
+Unity 6000.0.74f1에서 **Edit Mode 59개, Play Mode 6개**가 통과했습니다. 1600×900 Windows 검증 빌드에서 타이틀, 전투, 관통 미리보기, 카드 보상, 장착, 결과 화면을 확인했습니다.
 
 **Window → General → Test Runner**에서 Edit Mode와 Play Mode를 실행합니다. 웹 전투 기록 12개와 시드 42 기본 카드 전체 클리어 기록을 ScriptableObject 데이터로 다시 재생합니다. 테스트에서 UI 씬과 Prefab 연결, 에셋 수정 반영, 주사위·카드·대상 버튼 경로와 배속도 검사합니다.
 

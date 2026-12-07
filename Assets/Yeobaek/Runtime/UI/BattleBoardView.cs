@@ -61,7 +61,8 @@ namespace Yeobaek
                 if (controller.Hovered is Cell hover && hover.Reverse == q) Mark(q, Marker.Mirror);
                 if (preview != null)
                 {
-                    if (preview.Match(q) >= 0) Mark(q, Marker.Target);
+                    int match = preview.Match(q);
+                    if (match >= 0 && controller.AllowsTarget(preview, preview.Options[match])) Mark(q, Marker.Target);
                     if (controller.SelectedTarget?.At == q) Mark(q, Marker.Chosen);
                     if (preview.Blocked.Contains(q)) Mark(q, Marker.Invalid);
                     if (target?.Path?.Contains(q) == true) Mark(q, Marker.Path);
@@ -69,30 +70,31 @@ namespace Yeobaek
                 var hit = target?.Hits?.FirstOrDefault(x => x.At == q);
                 cell.Preview(hit != null && !miniature ? $"-{hit.Total}" : "");
             }
-            if (battle.Phase is Phase.Battle or Phase.Enemy)
+            if (battle.Phase == Phase.Battle)
             {
-                foreach (var e in battle.Alive)
+                var mode = controller.Threat;
+                foreach (var enemy in battle.Alive)
                 {
-                    if (e != focus && !e.Boss && !controller.AllDanger) continue;
-                    var range = battle.EnemyRanges(e);
-                    if (e == focus && controller.ShowMove)
+                    if (!enemy.Boss && (mode == NotebookGame.ThreatMode.Off ||
+                        mode != NotebookGame.ThreatMode.All && enemy != focus || preview != null)) continue;
+                    var range = battle.EnemyRanges(enemy);
+                    if (enemy.Boss || mode is NotebookGame.ThreatMode.Attack or NotebookGame.ThreatMode.All)
+                        foreach (var q in range.Now) Mark(q, Marker.Now);
+                    if (!enemy.Boss && mode is NotebookGame.ThreatMode.AfterMove or NotebookGame.ThreatMode.All)
+                        foreach (var q in range.After.Except(range.Now))
+                            Mark(q, mode == NotebookGame.ThreatMode.All ? Marker.Now : Marker.After);
+                    if (!enemy.Boss && mode == NotebookGame.ThreatMode.Movement)
                     {
                         foreach (var step in range.Walk) Mark(step.At, Marker.Move, step.Distance);
                         foreach (var step in range.Charge) Mark(step.At, Marker.Charge, step.Distance);
                         foreach (var q in range.Cross) Mark(q, Marker.Cross);
                     }
-                    if (controller.ShowNow)
-                        foreach (var q in range.Now)
-                        {
-                            Mark(q, Marker.Now);
-                            if (range.Piercing && (q.side != e.At.side || e.Boss)) Mark(q, Marker.Pierce);
-                        }
-                    if (controller.ShowAfter)
-                        foreach (var q in range.After.Except(range.Now))
-                        {
-                            Mark(q, Marker.After);
-                            if (range.Piercing && (q.side != e.At.side || e.Boss)) Mark(q, Marker.Pierce);
-                        }
+                    if (range.Piercing && (enemy.Boss || mode != NotebookGame.ThreatMode.Movement))
+                    {
+                        var tiles = !enemy.Boss && mode == NotebookGame.ThreatMode.AfterMove
+                            ? range.After.Except(range.Now) : range.Now;
+                        foreach (var q in tiles.Where(q => q.side != enemy.At.side || enemy.Boss)) Mark(q, Marker.Pierce);
+                    }
                 }
             }
             foreach (var actor in actors.Values) actor.gameObject.SetActive(false);

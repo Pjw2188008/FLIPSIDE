@@ -26,8 +26,9 @@ namespace Yeobaek
         }
         [Serializable] private class Sidebar
         {
-            public TMP_Text enemyAction, augmentCount, augmentEmpty, log, augmentHint;
-            public Button move, now, after, all, clear, logButton;
+            public TMP_Text enemyAction, augmentCount, augmentEmpty, augmentHint, summary;
+            public TMP_Text legend;
+            public Button move, now, after, all, clear;
             public Button speedOne, speedTwo, speedFour;
             public RectTransform enemies, augments;
             public NotebookItem enemyPrefab, augmentPrefab;
@@ -43,9 +44,9 @@ namespace Yeobaek
         [Serializable] private class Dialogs
         {
             public GameObject shade;
-            public NotebookDialog title, card, augment, inventory, result, help, log;
-            public ScrollRect logScroll;
-            public Button titleExit, titleSettings, titleTutorial, resultLog;
+            public NotebookDialog title, card, augment, inventory, result, help;
+            public Button titleExit, titleSettings, titleTutorial;
+            public PauseMenuView pause;
             public NotebookSettingsView settings;
         }
 
@@ -66,7 +67,6 @@ namespace Yeobaek
         private readonly Dictionary<NotebookDialog, List<NotebookItem>> choices = new Dictionary<NotebookDialog, List<NotebookItem>>();
         private GameObject current;
         private CanvasGroup titleInteraction;
-        private int shownLogs = -1;
 
         public void Connect(NotebookGame controller)
         {
@@ -78,16 +78,15 @@ namespace Yeobaek
             page.main.Connect(game);
             page.mini.Connect(game);
             header.help.onClick.AddListener(() => game.OpenHelp());
-            header.settings.onClick.AddListener(game.OpenSettings);
+            header.settings.onClick.AddListener(game.OpenPause);
             page.front.onClick.AddListener(() => game.InspectSide(0));
             page.back.onClick.AddListener(() => game.InspectSide(1));
             page.tear.onClick.AddListener(game.UseTear);
-            sidebar.move.onClick.AddListener(() => game.ToggleRange(Marker.Move));
-            sidebar.now.onClick.AddListener(() => game.ToggleRange(Marker.Now));
-            sidebar.after.onClick.AddListener(() => game.ToggleRange(Marker.After));
-            sidebar.all.onClick.AddListener(game.ToggleAllDanger);
+            sidebar.move.onClick.AddListener(() => game.SetThreat(NotebookGame.ThreatMode.Movement));
+            sidebar.now.onClick.AddListener(() => game.SetThreat(NotebookGame.ThreatMode.Attack));
+            sidebar.after.onClick.AddListener(() => game.SetThreat(NotebookGame.ThreatMode.AfterMove));
+            sidebar.all.onClick.AddListener(() => game.SetThreat(NotebookGame.ThreatMode.All));
             sidebar.clear.onClick.AddListener(game.ClearFocus);
-            sidebar.logButton.onClick.AddListener(game.OpenLog);
             sidebar.speedOne.onClick.AddListener(() => game.SetSpeed(1));
             sidebar.speedTwo.onClick.AddListener(() => game.SetSpeed(2));
             sidebar.speedFour.onClick.AddListener(() => game.SetSpeed(4));
@@ -102,13 +101,12 @@ namespace Yeobaek
             dialogs.titleSettings.onClick.AddListener(game.OpenSettings);
             dialogs.titleTutorial.onClick.AddListener(game.StartTutorial);
             dialogs.settings.Connect(game.Settings, game.CloseOverlay);
-            guide.Connect(game.SkipGuide);
+            guide.Connect(game.FinishPractice);
+            dialogs.pause.Connect(game);
             dialogs.inventory.Primary.onClick.AddListener(game.NextPage);
             dialogs.result.Primary.onClick.AddListener(game.StartRun);
             dialogs.result.Secondary.onClick.AddListener(game.ReturnToTitle);
-            dialogs.resultLog.onClick.AddListener(game.OpenLog);
             dialogs.help.Primary.onClick.AddListener(game.CloseOverlay);
-            dialogs.log.Primary.onClick.AddListener(game.CloseOverlay);
         }
 
         public void ResetActors() { page.main.ResetActors(); page.mini.ResetActors(); }
@@ -135,18 +133,18 @@ namespace Yeobaek
         {
             var s = game.Battle;
             var action = game.Preview;
-            var focus = s.Alive.FirstOrDefault(e => e.Id == game.FocusId) ?? game.HoverEnemy;
+            var focus = s.Alive.FirstOrDefault(e => e.Id == game.FocusId);
             var target = game.HoverTarget ?? game.SelectedTarget;
             bool unlocked = game.CanAct;
             bool title = s.Phase == Phase.Title;
-            var dialog = game.HelpOpen ? dialogs.help : game.LogOpen ? dialogs.log : s.Phase switch
+            var dialog = game.HelpOpen ? dialogs.help : s.Phase switch
             {
                 Phase.Reward when !game.InputLocked => s.RewardType == "card" ? dialogs.card : dialogs.augment,
                 Phase.Loadout => dialogs.inventory,
                 Phase.Won or Phase.Lost when !game.InputLocked => dialogs.result,
                 _ => null
             };
-            var panel = game.SettingsOpen ? dialogs.settings.gameObject : dialog?.gameObject;
+            var panel = game.SettingsOpen ? dialogs.settings.gameObject : game.PauseOpen ? dialogs.pause.gameObject : dialog?.gameObject;
             if (dialogs.title.gameObject.activeSelf != title || current != panel)
                 EventSystem.current?.SetSelectedGameObject(null);
             dialogs.title.gameObject.SetActive(title);
@@ -156,8 +154,8 @@ namespace Yeobaek
                 current = panel;
                 if (current != null) current.SetActive(true);
                 if (game.SettingsOpen) dialogs.settings.Show();
-                shownLogs = -1;
             }
+            if (game.PauseOpen && !game.SettingsOpen) dialogs.pause.Render(game.Leave);
             dialogs.shade.SetActive(current != null);
             titleInteraction.interactable = title && current == null;
             titleInteraction.blocksRaycasts = title && current == null;
@@ -171,12 +169,12 @@ namespace Yeobaek
             Canvas.ForceUpdateCanvases();
             page.main.Render(game, game.ViewedSide, action, target, focus);
             page.mini.Render(game, 1 - game.ViewedSide, action, target, focus);
-            if (dialog != null) RenderDialog(s, dialog);
+            if (dialog != null && current == dialog.gameObject) RenderDialog(s, dialog);
         }
 
         private void RenderHeader(Battle s)
         {
-            header.page.text = $"PAGE {s.StageIndex + 1:00} / {s.Rules.stages.Length:00}";
+            header.page.text = game.InPractice ? "튜토리얼" : $"PAGE {s.StageIndex + 1:00} / {s.Rules.stages.Length:00}";
             header.stage.text = s.Stage.subtitle;
             header.turn.text = $"{s.Turn:00}";
             header.hp.text = $"♥ {s.Player.Hp} / {s.Player.Max}";
@@ -185,7 +183,7 @@ namespace Yeobaek
             header.position.text = Cell.SideName(s.Player.At.side);
             header.health.SetValueWithoutNotify((float)s.Player.Hp / s.Player.Max);
             for (int i = 0; i < header.progress.Length; i++)
-                header.progress[i].color = i == s.StageIndex ? tabOn : i < s.StageIndex ? tabDone : tabOff;
+                header.progress[i].color = game.InPractice ? tabOff : i == s.StageIndex ? tabOn : i < s.StageIndex ? tabDone : tabOff;
         }
 
         private void RenderPage(Battle s, bool unlocked)
@@ -213,32 +211,45 @@ namespace Yeobaek
 
         private void RenderSidebar(Battle s, Enemy focus)
         {
-            Select(sidebar.move, game.ShowMove);
-            Select(sidebar.now, game.ShowNow);
-            Select(sidebar.after, game.ShowAfter);
-            Select(sidebar.all, game.AllDanger);
+            var mode = game.Threat;
+            Select(sidebar.move, mode == NotebookGame.ThreatMode.Movement);
+            Select(sidebar.now, mode == NotebookGame.ThreatMode.Attack);
+            Select(sidebar.after, mode == NotebookGame.ThreatMode.AfterMove);
+            Select(sidebar.all, mode == NotebookGame.ThreatMode.All);
             Select(sidebar.speedOne, game.Speed == 1);
             Select(sidebar.speedTwo, game.Speed == 2);
             Select(sidebar.speedFour, game.Speed == 4);
-            sidebar.clear.interactable = game.FocusId >= 0;
+            sidebar.move.interactable = sidebar.now.interactable = sidebar.after.interactable = game.CanAct && focus != null;
+            sidebar.all.interactable = game.CanInspectEnemy && s.Alive.Any();
+            sidebar.clear.interactable = game.FocusId >= 0 || mode != NotebookGame.ThreatMode.Off;
             var frame = game.Frame;
-            sidebar.enemyAction.text = frame?.Enemy != null ? $"{frame.Index}/{frame.Total}  {frame.Enemy.Type.name} · {frame.Action}" :
-                frame?.Action ?? game.MotionMessage;
+            sidebar.enemyAction.text = frame?.Enemy != null ? $"{frame.Enemy.Type.name} · {frame.Action}" : frame?.Action ?? game.MotionMessage;
+            if (focus == null) sidebar.summary.text = "적을 선택하면 능력과 범위가 표시됩니다.";
+            else if (focus.Boss) sidebar.summary.text = $"{s.BossWarning(focus)} · 약점 {Cell.SideName(s.Turn % 2 == 1 ? 0 : 1)}";
+            else
+            {
+                var type = focus.Type;
+                string detail = (type.CanCross ? " · 양면 이동" : "") + (type.CanPierce ? " · 관통" : "");
+                sidebar.summary.text = $"{focus.Type.name} · {Pattern(type.pattern)}{detail}\n공격 {type.damage}   이동 {type.movement}   사거리 {type.range}";
+            }
+            sidebar.legend.text = mode switch
+            {
+                NotebookGame.ThreatMode.Attack => "붉은색 · 현재 공격 범위",
+                NotebookGame.ThreatMode.Movement => "황색 · 이동 범위와 칸 수",
+                NotebookGame.ThreatMode.AfterMove => "붉은 점선 · 이동 후 추가 공격 범위",
+                NotebookGame.ThreatMode.All => "붉은색 · 전체 적의 공격 위협",
+                _ => "적을 선택해 범위를 확인하세요."
+            };
             var living = s.Alive.ToArray();
             for (int i = 0; i < living.Length; i++)
             {
                 Enemy enemy = living[i];
-                var type = enemy.Type;
                 var row = ItemAt(enemies, i, sidebar.enemyPrefab, sidebar.enemies);
                 string face = enemy.Boss ? "양면" : Cell.SideName(enemy.At.side);
-                string info = enemy.Boss ? $"{s.BossWarning(enemy)} · 약점 {Cell.SideName(s.Turn % 2 == 1 ? 0 : 1)}" :
-                    $"{Pattern(type.pattern)} · 공격 {type.damage} · 이동 {type.movement} · 사거리 {type.range}\n" +
-                    $"이동 후 공격 {(Battle.AttackAfterMove(enemy) ? "가능" : "불가")} · 양면 이동 {(type.CanCross ? "가능" : "불가")} · 관통 {(type.CanPierce ? "가능" : "불가")}";
-                row.Bind(type.name, $"{face} · HP {enemy.Hp}/{enemy.Max} · 보호막 {enemy.Shield}", info);
-                row.ShowState(focus == enemy || frame?.Enemy == enemy, enabled: game.CanAct);
+                string shield = enemy.Shield > 0 ? $" · 보호막 {enemy.Shield}" : "";
+                row.Bind(enemy.Type.name, $"{face} · {enemy.Hp}/{enemy.Max}{shield}");
+                row.ShowState(focus == enemy || frame?.Enemy == enemy, enabled: game.CanInspectEnemy);
                 row.Clicked = () => game.SelectEnemy(enemy);
-                row.Entered = () => game.HoverEnemyRow(enemy);
-                row.Exited = () => game.ExitEnemyRow(enemy);
             }
             HideTail(enemies, living.Length);
             sidebar.augmentCount.text = $"{s.Augments.Count} / {s.Rules.augmentLimit}";
@@ -254,7 +265,6 @@ namespace Yeobaek
                 row.Exited = () => game.HoverAugment("");
             }
             HideTail(augments, s.Augments.Count);
-            sidebar.log.text = string.Join("\n", s.Logs.Skip(Math.Max(0, s.Logs.Count - 3)));
         }
 
         private void RenderTray(Battle s, ActionPreview action, Target target, bool unlocked)
@@ -262,7 +272,7 @@ namespace Yeobaek
             tray.diceCount.text = $"{s.Dice.Count(n => n > 0)} / {s.Dice.Length}";
             tray.cardCount.text = $"{s.Loadout.Count} / {s.Rules.loadoutLimit}";
             for (int i = 0; i < s.Dice.Length; i++)
-                ItemAt(dice, i, tray.diePrefab, tray.dice).Bind(i, s.Dice[i], unlocked, game.DieIndex == i,
+                ItemAt(dice, i, tray.diePrefab, tray.dice).Bind(i, s.Dice[i], unlocked && game.AllowsDie(s.Dice[i]), game.DieIndex == i,
                     action?.Options.Any(o => o.Die == i) == true, game.SelectDie);
             HideTail(dice, s.Dice.Length);
             for (int i = 0; i < s.Loadout.Count; i++)
@@ -275,7 +285,7 @@ namespace Yeobaek
                 bool used = s.UsedUp(id);
                 item.Bind(card.name, CardType(card), used ? "사용 완료" : card.ConditionName, asset.Artwork, CardAccent(card));
                 bool available = unlocked && game.DieIndex >= 0 && game.CardAvailable(id);
-                item.ShowState(game.SelectedCard == id, used || game.DieIndex >= 0 && !available, unlocked, available);
+                item.ShowState(game.SelectedCard == id, used || game.DieIndex >= 0 && !available, unlocked && game.AllowsCard(id), available);
                 item.Clicked = () => game.SelectCard(id);
                 item.DieDropped = die => game.DropDie(id, die);
             }
@@ -289,7 +299,7 @@ namespace Yeobaek
             }
             HideTail(slots, empty);
             tray.turnStatus.text = s.Phase == Phase.Enemy ? "● 적 턴" : "● 플레이어 턴";
-            tray.end.interactable = unlocked;
+            tray.end.interactable = game.CanEndTurn;
             tray.cancel.interactable = unlocked && (game.DieIndex >= 0 || game.SelectedCard != null);
             bool attack = action?.Card.id == "attack";
             tray.normal.gameObject.SetActive(attack);
@@ -303,15 +313,7 @@ namespace Yeobaek
 
         private void RenderDialog(Battle s, NotebookDialog current)
         {
-            if (current == dialogs.log)
-            {
-                if (shownLogs == s.Logs.Count) return;
-                current.Detail.text = string.Join("\n", s.Logs);
-                shownLogs = s.Logs.Count;
-                Canvas.ForceUpdateCanvases();
-                dialogs.logScroll.verticalNormalizedPosition = 0;
-            }
-            else if (current == dialogs.card || current == dialogs.augment)
+            if (current == dialogs.card || current == dialogs.augment)
             {
                 current.Subtitle.text = $"PAGE {s.StageIndex + 1:00} · {s.Stage.name} 완료";
                 var rows = Choices(current);
