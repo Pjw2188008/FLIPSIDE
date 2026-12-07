@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8530ee24f16b674da5a80e4613243ee, type: 3}
+  m_Name: wall
+  m_EditorClassIdentifier: 
+  rules:
+    id: wall
+    name: "\uC7A5\uC560\uBB3C"
+    description: "\uC774\uB3D9\uACFC \uC77C\uBC18 \uACF5\uACA9 \uACBD\uB85C\uB97C
+      \uB9C9\uC2B5\uB2C8\uB2E4."
+    mark: "\u25A7"
+    value: 0
+  prefab: {fileID: 2764135243282283013, guid: 30bd30ea8d5edfa4d8f0711327b1c53d, type: 3}

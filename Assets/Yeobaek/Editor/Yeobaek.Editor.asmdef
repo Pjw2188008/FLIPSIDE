@@ -1,1 +1,1 @@
-{"name":"Yeobaek.Editor","rootNamespace":"Yeobaek","references":["Yeobaek.Core"],"includePlatforms":["Editor"]}
+{"name":"Yeobaek.Editor","rootNamespace":"Yeobaek","references":["Yeobaek.Core","Yeobaek.Runtime","UnityEngine.UI","Unity.TextMeshPro","Unity.InputSystem"],"includePlatforms":["Editor"]}

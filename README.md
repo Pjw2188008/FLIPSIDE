@@ -1,40 +1,69 @@
 # 여백 전술
 
-모눈 공책의 앞면과 뒷면에서 주사위와 장착 카드로 싸우는 Windows용 2D 턴제 전술 게임입니다. 웹 프로토타입의 네 페이지를 Unity C#으로 이식했습니다.
+모눈 공책의 양면에서 주사위와 장착 카드로 싸우는 Windows용 2D 턴제 전술 게임입니다. 원본 웹 프로토타입의 네 페이지를 Unity C#으로 이식했습니다.
 
 ## 실행
 
-Windows에서는 `Builds/YeobaekTactics/YeobaekTactics.exe`를 실행합니다. 실행 파일과 같은 폴더의 런타임 파일을 함께 두세요.
+Windows에서는 `Builds/YeobaekTactics-Canvas/YeobaekTactics.exe`를 실행합니다. 실행 파일과 같은 폴더에 있는 런타임 파일도 함께 두세요.
 
-Unity에서 편집하거나 실행할 때는 다음 순서를 따릅니다.
+Unity에서 실행하거나 편집할 때는 다음 순서를 따릅니다.
 
-1. Unity Hub에서 이 저장소의 `FLIPSIDE` 폴더를 Unity **6000.0.74f1**로 엽니다.
-2. `Assets/Scenes/YeobaekTactics.unity` 씬을 열고 Play를 누릅니다.
-3. 게임 시작을 누른 다음 주사위, 카드, 대상 칸을 고르고 **행동 실행**을 누릅니다. 대상이 없는 방어 카드는 카드 선택 후 바로 실행할 수 있습니다.
-4. Windows 빌드는 **File → Build Profiles → Windows**에서 만들 수 있습니다. 시작 씬은 이미 빌드 목록에 등록되어 있습니다. 기존 URP 2D 패키지를 사용합니다.
+1. Unity Hub에서 `FLIPSIDE`를 Unity **6000.0.74f1**로 엽니다.
+2. `Assets/Scenes/YeobaekTactics.unity`를 열고 Play를 누릅니다.
+3. **공책 펼치기**를 누른 뒤 주사위 → 카드 → 대상 칸 → **행동 실행** 순으로 진행합니다. 주사위를 카드로 끌어 놓아도 됩니다. 방어처럼 대상 칸이 필요 없는 카드는 바로 실행할 수 있습니다.
+4. Windows 빌드는 **File → Build Profiles → Windows**에서 만듭니다. 시작 씬은 빌드 목록에 등록되어 있습니다. 기존 URP 2D와 uGUI 패키지를 사용합니다.
 
-반대 면 미니맵은 클릭하면 크게 열립니다. 실제로 다른 면으로 이동하려면 페이지 전환 카드 또는 찢어진 종이를 사용합니다. 적 위에 마우스를 올리면 이동 거리와 현재·이동 후 공격 가능 범위가 나타납니다.
+작은 지도는 반대 면을 열람할 때 사용합니다. 실제 이동에는 전환 카드나 찢어진 종이가 필요합니다. 적에 마우스를 올리거나 오른쪽 적 목록을 클릭하면 행동 가능 범위가 표시됩니다.
 
-## 수정 위치
+## Hierarchy
 
-| 파일 또는 폴더 | 용도 |
+```text
+YeobaekTactics
+├── Main Camera
+├── EventSystem
+├── GameSystems / GameManager
+└── Canvas
+    ├── Background
+    └── NotebookLayout
+        ├── BattlePanel
+        │   ├── TopPanel, StageHeader
+        │   ├── BoardPanel / MainBoard / Tiles, Units, BattleEffects
+        │   ├── Sidebar / MiniMapPanel, EnemyInfoPanel, AugmentPanel, BattleLogPanel
+        │   └── ActionPanel / DiceContainer, CardContainer, CardDescription
+        └── TitlePanel, CardRewardPanel, AugmentRewardPanel, InventoryPanel
+            ResultPanel, TutorialPanel, BattleHistoryPanel
+```
+
+웹의 상단 페이지 및 상태, 가운데 공책 전장, 오른쪽 미니맵·적·증강·기록, 하단 카드와 주사위 배치를 사용합니다. 앞·뒷면 탭, 주사위 드래그, 대상 선택 후 실행, 모달 보상 및 장착 흐름을 옮겼습니다. Unity에서는 16:9 화면에서 하단 조작부가 계속 보이도록 적 목록과 전체 기록을 내부 스크롤로 구성했습니다.
+
+## 디자인과 연출 편집
+
+| 편집 대상 | Unity에서 수정하는 위치 |
 |---|---|
-| `Assets/Yeobaek/Core` | 화면과 독립적인 C# 전투, 적 AI, 범위, 턴, 보상 |
-| `Assets/Yeobaek/Runtime` | 전투 화면, 입력, 화면 전환, 배속 및 연출 |
-| `Assets/Yeobaek/Resources/YeobaekRules.json` | 카드 30종, 증강 20종, 적, 지형, 스테이지, 보스 패턴 |
-| `Assets/Yeobaek/Resources/Sketches` | 웹 원본의 손그림을 변환한 캐릭터 및 범위 아이콘 |
-| `Assets/Yeobaek/Tests` | Unity Edit Mode와 Play Mode 테스트 및 웹 비교용 재현 데이터 |
+| 패널·텍스트·버튼 크기와 위치 | 씬에서 오브젝트를 선택하고 **Rect Transform**의 Anchors, Pivot, Pos, Width, Height를 수정합니다. **Canvas Scaler**는 기준 1600×900을 사용합니다. |
+| 전장과 미니맵 | `MainBoard`와 `MiniMap`의 Rect Transform 및 각각의 `Tiles`에 붙은 **Grid Layout Group → Cell Size / Spacing**을 수정합니다. 좌표 눈금은 `BoardPanel`의 텍스트 오브젝트입니다. |
+| 카드·주사위 간격과 크기 | `CardContainer`·`DiceContainer`의 **Horizontal Layout Group → Spacing**과 `ActionCard`·`EmptySlot`·`Die` Prefab의 **Layout Element → Preferred Width / Height**를 수정합니다. |
+| 배경·글자·카드·증강 외형 | 씬 또는 Prefab의 **Image**와 **TextMeshPro**에서 색, 이미지, 폰트와 크기를 수정합니다. 카드·증강별 이미지는 각 데이터 에셋에 있습니다. |
+| 플레이어 및 적 외형 | `Prefabs/Units`의 **Artwork → Image → Source Image**를 교체합니다. 적 데이터에서 캐릭터 Prefab 전체를 바꿀 수도 있습니다. 체력 표시와 보호막도 유닛 Prefab 안에 있습니다. |
+| 위험 범위·피해·공격 효과 | `Prefabs/Board`의 범위 Prefab에서 Overlay와 RangeIcon을, `Prefabs/Effects`에서 아이콘·글자·투명도를 수정합니다. 각 보드의 **Battle Board View**에서 효과 Prefab을 교체합니다. |
+| 애니메이션과 재생 시간 | `Animations/InkMotion.controller`와 `InkPulse.anim`을 수정하거나 Prefab의 Animator Controller를 교체합니다. **GameSystems → GameManager → 기본 연출 시간**에서 이동, 공격, 피해, 페이지 전환, 굴림과 대기 시간을 조정합니다. |
 
-Unity에서 **Tools → 여백 전술 → 게임 데이터**를 열면 카드 조건·수치, 증강 값, 적 능력치, 스테이지 배치와 보상, 보스 패턴의 피해량과 순서를 편집할 수 있습니다. **저장**을 누르면 JSON에 반영되며, 에디터 Play를 다시 시작하면 적용됩니다. 카드의 `damage`, `distance`, `shield` 값 중 `-1`은 선택한 주사위 눈금을 사용합니다. 효과의 연결은 원본 데이터 ID를 사용합니다.
+Prefab은 `Assets/Yeobaek/Prefabs`에 있습니다. **Cards**에는 행동 카드·빈 슬롯·카드 보상·인벤토리 카드, **Dice**에는 주사위, **Units**에는 플레이어와 적, **Board**에는 격자·지형·위험 표시, **UI**에는 적 정보·증강·증강 보상, **Effects**에는 피해·보호막·이동/공격 관련 시각 효과가 있습니다.
 
-시드를 재현하려면 시작 씬의 **Notebook Game** 오브젝트에서 **Fixed Seed**를 켜고 **Seed**를 입력합니다. 전투 엔진 테스트에서는 `Battle.InjectDice`로 현재 턴의 눈금을 지정하거나, 생성자에 주사위 공급 함수를 전달할 수 있습니다.
+## 밸런스와 양면 배치 편집
+
+- `Assets/Yeobaek/Data/Cards`에서 카드 30종의 주사위 조건, 이동, 피해, 사거리, 보호막과 사용 횟수를 수정합니다. 피해·거리·보호막에서 `-1`은 주사위 눈금을 사용합니다.
+- `Data/Augments`에서 증강 20종의 이름, 설명, 아이콘과 효과 수치를 수정합니다. 원본 효과 ID가 발동 규칙을 연결합니다.
+- `Data/Enemies`와 `Data/Bosses`에서 적 9종의 능력치와 Prefab을 수정합니다. `KeeperPatterns`에서 보스 피해량, 범위, 약점 보너스, 페이즈 체력 비율과 패턴 순서를 조정합니다.
+- `Data/Stages`의 페이지 에셋을 선택하면 Inspector에 앞면·뒷면 격자가 표시됩니다. 칸을 선택해 적과 지형을 배치하거나 플레이어 시작점으로 지정할 수 있습니다. Inspector의 배치 미리보기와 실제 게임은 같은 에셋을 사용합니다. 스테이지 상단에서 보상 순서를 조정합니다.
+- `Data/Catalog`에 스테이지 순서, 기본 카드, 첫 보상의 카드 그룹과 기본 플레이어 수치가 있습니다. 전투는 Play 시작 시 에셋에서 복사한 데이터를 사용합니다.
 
 ## 검증
 
-Unity 6000.0.74f1에서 Edit Mode 57개와 Play Mode 2개가 모두 통과했습니다. Windows 빌드를 만들고 실행 창이 열리는 것을 확인했습니다.
+Unity 6000.0.74f1에서 **Edit Mode 59개, Play Mode 3개**가 통과했습니다. 1600×900 Windows 검증 빌드에서 타이틀, 전투, 관통 미리보기, 카드 보상, 장착, 결과 화면을 확인했습니다.
 
-Unity **Window → General → Test Runner**에서 Edit Mode와 Play Mode를 실행합니다. Edit Mode에는 웹 원본에서 가져온 12개 전투 기록과 기본 카드 전체 클리어 기록이 있습니다. Play Mode는 시작 씬, 미니맵 열람과 적 턴 입력 잠금을 확인합니다.
+**Window → General → Test Runner**에서 Edit Mode와 Play Mode를 실행합니다. 웹 전투 기록 12개와 시드 42 기본 카드 전체 클리어 기록을 ScriptableObject 데이터로 다시 재생합니다. 테스트에서 UI 씬과 Prefab 연결, 에셋 수정 반영, 주사위·카드·대상 버튼 경로와 배속도 검사합니다.
 
-시드 42의 재현 기록은 기본 이동, 기본 공격, 기본 방어, 페이지 뒤집기만 장착하고 보상 증강 두 개를 사용합니다. 총 38턴, 체력 29로 보스를 처치합니다.
+보스 ‘이면 압착’의 위험 칸은 이전 Unity 이식과 동일하게 턴 시작 시 고정됩니다.
 
-웹의 ‘이면 압착’은 플레이어 위치 객체를 위험 칸 하나에 공유해, 플레이어가 이동하면 그 칸까지 바뀌는 경우가 있었습니다. Unity는 요청한 규칙에 따라 턴 시작 좌표를 복사해 전체 보스 위험 칸을 고정합니다. 웹 비교용 데이터에도 같은 좌표 고정만 적용했습니다.
+한글 UI는 Noto Sans KR의 굵기 400 인스턴스를 사용합니다. [SIL Open Font License 1.1](https://github.com/google/fonts/blob/main/ofl/notosanskr/OFL.txt)

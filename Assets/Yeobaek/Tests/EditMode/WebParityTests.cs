@@ -26,8 +26,10 @@ namespace Yeobaek.Tests
         [Serializable] private class Command { public string id, value, frames; public int die, option; public bool pierce; }
         [Serializable] private class Snapshot { public int after; public string state; }
 
-        internal static Rules Rules()
-            => JsonUtility.FromJson<Rules>(Resources.Load<TextAsset>("YeobaekRules").text);
+        internal static GameCatalog Catalog()
+            => AssetDatabase.LoadAssetAtPath<GameCatalog>("Assets/Yeobaek/Data/Catalog.asset");
+
+        internal static Rules Rules() => Catalog().CreateRules();
 
         private static T Read<T>(string name)
             => JsonUtility.FromJson<T>(AssetDatabase.LoadAssetAtPath<TextAsset>(Path + name + ".json").text);

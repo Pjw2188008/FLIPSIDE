@@ -1,1 +1,1 @@
-{"name":"Yeobaek.EditMode","references":["Yeobaek.Core"],"includePlatforms":["Editor"],"optionalUnityReferences":["TestAssemblies"],"autoReferenced":false}
+{"name":"Yeobaek.EditMode","references":["Yeobaek.Core","Yeobaek.Runtime","UnityEngine.UI","Unity.TextMeshPro"],"includePlatforms":["Editor"],"optionalUnityReferences":["TestAssemblies"],"autoReferenced":false}

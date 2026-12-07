@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f054c21241d8a114398ce145341630ee, type: 3}
+  m_Name: Page 03
+  m_EditorClassIdentifier: 
+  title: "\uC815\uC608 \uC804\uD22C"
+  subtitle: "\uC9C0\uC6CC\uC9C0\uC9C0 \uC54A\uB294 \uCCA0\uD544"
+  playerStart:
+    side: 0
+    x: 2
+    y: 4
+  front:
+    foes:
+    - enemy: {fileID: 11400000, guid: 2b20904825b70f24fbe3aa37f9bff8da, type: 2}
+      coordinate: {x: 3, y: 2}
+    - enemy: {fileID: 11400000, guid: 91400cc1bb774ab43a2f5aab7252e511, type: 2}
+      coordinate: {x: 0, y: 2}
+    - enemy: {fileID: 11400000, guid: e71d20e8e43a63f488fe6eaab99b6180, type: 2}
+      coordinate: {x: 5, y: 2}
+    terrain:
+    - terrain: {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
+      coordinate: {x: 2, y: 1}
+    - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
+      coordinate: {x: 4, y: 1}
+    - terrain: {fileID: 11400000, guid: 4d4b7de83a0ef954daae2509f7ec7628, type: 2}
+      coordinate: {x: 3, y: 4}
+    - terrain: {fileID: 11400000, guid: 510e08bb4ad1eae458111c820edeef64, type: 2}
+      coordinate: {x: 3, y: 3}
+    - terrain: {fileID: 11400000, guid: 510e08bb4ad1eae458111c820edeef64, type: 2}
+      coordinate: {x: 4, y: 4}
+    - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
+      coordinate: {x: 5, y: 4}
+    - terrain: {fileID: 11400000, guid: 78474647eb6b42c4582375e49752f2ee, type: 2}
+      coordinate: {x: 2, y: 5}
+    - terrain: {fileID: 11400000, guid: 5f7cf20fa058d704c849d21fb2a778bf, type: 2}
+      coordinate: {x: 3, y: 5}
+  back:
+    foes:
+    - enemy: {fileID: 11400000, guid: 1ce43184daf420a4582e75ccb849c4a2, type: 2}
+      coordinate: {x: 5, y: 5}
+    - enemy: {fileID: 11400000, guid: c4297d8b26efc574a8e8637340cc1c3f, type: 2}
+      coordinate: {x: 2, y: 3}
+    - enemy: {fileID: 11400000, guid: 0857e099dab048c489f10494dbae2095, type: 2}
+      coordinate: {x: 0, y: 5}
+    terrain:
+    - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
+      coordinate: {x: 1, y: 2}
+    - terrain: {fileID: 11400000, guid: 4d4b7de83a0ef954daae2509f7ec7628, type: 2}
+      coordinate: {x: 3, y: 4}
+    - terrain: {fileID: 11400000, guid: 510e08bb4ad1eae458111c820edeef64, type: 2}
+      coordinate: {x: 3, y: 3}
+    - terrain: {fileID: 11400000, guid: 510e08bb4ad1eae458111c820edeef64, type: 2}
+      coordinate: {x: 4, y: 4}
+    - terrain: {fileID: 11400000, guid: 78474647eb6b42c4582375e49752f2ee, type: 2}
+      coordinate: {x: 2, y: 5}
+    - terrain: {fileID: 11400000, guid: 5f7cf20fa058d704c849d21fb2a778bf, type: 2}
+      coordinate: {x: 3, y: 5}
+    - terrain: {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
+      coordinate: {x: 5, y: 2}
+  rewards: 0000000001000000

@@ -11,8 +11,8 @@ namespace Yeobaek
             if (e.At != plan.At) return Array.Empty<Cell>();
             var attack = plan.Attack;
             if (e.Boss) return attack.Tiles;
-            string mode = attack.Style == "charge" ? "charge" : e.Type.id == "knight" ? "sweep" :
-                e.Type.id == "tracker" && attack.Style == "pierce" ? "pulse" : "normal";
+            string mode = attack.Style == "charge" ? "charge" : e.Type.Ai == "knight" ? "sweep" :
+                e.Type.Ai == "tracker" && attack.Style == "pierce" ? "pulse" : "normal";
             var legal = new HashSet<Cell>(AttackOptions(e, e.At, mode, attack.Target).SelectMany(a => a.Tiles));
             return attack.Tiles.Where(legal.Contains).ToArray();
         }
@@ -22,7 +22,7 @@ namespace Yeobaek
             if (Phase != Phase.Battle) yield break;
             var queue = Alive.ToArray();
             var allies = new List<Plan>();
-            trackerFallback = new HashSet<int>(queue.Where(e => e.Type.id == "tracker" && EnemyMoves(e, new HashSet<Cell>()).Mode == "pulse").Select(e => e.Id));
+            trackerFallback = new HashSet<int>(queue.Where(e => e.Type.Ai == "tracker" && EnemyMoves(e, new HashSet<Cell>()).Mode == "pulse").Select(e => e.Id));
             Phase = Phase.Enemy;
             Events.Clear();
             Array.Clear(Dice, 0, Dice.Length);

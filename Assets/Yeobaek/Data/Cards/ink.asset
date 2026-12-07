@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce4c60eb8826f0f4bb8175cabb490b7a, type: 3}
+  m_Name: ink
+  m_EditorClassIdentifier: 
+  rules:
+    id: ink
+    name: "\uC789\uD06C \uCDA9\uACA9"
+    type: flip
+    condition: five
+    description: "\uC591\uBA74\uC758 \uC0C1\uD558\uC88C\uC6B0 \uC778\uC811 \uC801\uC5D0\uAC8C
+      \uD53C\uD574 5"
+    distance: 0
+    damage: 5
+    range: 1
+    shield: 0
+    heal: 0
+    finishDamage: 8
+    counterDamage: 4
+    cross: 0
+    usesPerTurn: 1
+    usesPerBattle: 0
+  artwork: {fileID: 21300000, guid: cec2a800d6944f5c86097486662f6e06, type: 3}

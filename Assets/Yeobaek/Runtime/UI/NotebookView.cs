@@ -1,0 +1,432 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Yeobaek
+{
+    public sealed class NotebookView : MonoBehaviour
+    {
+        [Serializable] private class Header
+        {
+            public TMP_Text page, stage, turn, hp, shield, count, position;
+            public Image[] progress;
+            public Slider health;
+            public Button help;
+        }
+        [Serializable] private class Page
+        {
+            public TMP_Text status, mapSide, mapStatus, hint, terrain;
+            public Button front, back, tear;
+            public BattleBoardView main, mini;
+            public Animator animator;
+        }
+        [Serializable] private class Sidebar
+        {
+            public TMP_Text enemyAction, augmentCount, augmentEmpty, log, augmentHint;
+            public Button move, now, after, all, clear, logButton;
+            public Button speedOne, speedTwo, speedFour;
+            public RectTransform enemies, augments;
+            public NotebookItem enemyPrefab, augmentPrefab;
+        }
+        [Serializable] private class Tray
+        {
+            public TMP_Text diceCount, cardCount, turnStatus, description, prediction;
+            public RectTransform dice, cards;
+            public NotebookDie diePrefab;
+            public NotebookItem cardPrefab, slotPrefab;
+            public Button end, cancel, apply, normal, pierce;
+        }
+        [Serializable] private class Dialogs
+        {
+            public GameObject shade;
+            public NotebookDialog title, card, augment, inventory, result, help, log;
+            public ScrollRect logScroll;
+            public Button titleExit, resultLog;
+        }
+
+        [Header("씬 참조")]
+        [SerializeField] private CanvasGroup battlePanel;
+        [SerializeField] private Header header;
+        [SerializeField] private Page page;
+        [SerializeField] private Sidebar sidebar;
+        [SerializeField] private Tray tray;
+        [SerializeField] private Dialogs dialogs;
+        [Header("선택 상태와 카드 색상")]
+        [SerializeField] private Color tabOn, tabOff, tabDone, moveAccent, attackAccent, guardAccent, flipAccent, specialAccent;
+        private NotebookGame game;
+        private readonly List<NotebookDie> dice = new List<NotebookDie>();
+        private readonly List<NotebookItem> cards = new List<NotebookItem>(), slots = new List<NotebookItem>(),
+            enemies = new List<NotebookItem>(), augments = new List<NotebookItem>();
+        private readonly Dictionary<NotebookDialog, List<NotebookItem>> choices = new Dictionary<NotebookDialog, List<NotebookItem>>();
+        private NotebookDialog current;
+        private int shownLogs = -1;
+
+        public void Connect(NotebookGame controller)
+        {
+            game = controller;
+            dice.AddRange(tray.dice.GetComponentsInChildren<NotebookDie>(true));
+            var packedCards = tray.cards.GetComponentsInChildren<NotebookItem>(true);
+            cards.AddRange(packedCards.Where(x => x.name.StartsWith("Card ", StringComparison.Ordinal)));
+            slots.AddRange(packedCards.Where(x => x.name.StartsWith("Slot ", StringComparison.Ordinal)));
+            page.main.Connect(game);
+            page.mini.Connect(game);
+            header.help.onClick.AddListener(() => game.OpenHelp());
+            page.front.onClick.AddListener(() => game.InspectSide(0));
+            page.back.onClick.AddListener(() => game.InspectSide(1));
+            page.tear.onClick.AddListener(game.UseTear);
+            sidebar.move.onClick.AddListener(() => game.ToggleRange(Marker.Move));
+            sidebar.now.onClick.AddListener(() => game.ToggleRange(Marker.Now));
+            sidebar.after.onClick.AddListener(() => game.ToggleRange(Marker.After));
+            sidebar.all.onClick.AddListener(game.ToggleAllDanger);
+            sidebar.clear.onClick.AddListener(game.ClearFocus);
+            sidebar.logButton.onClick.AddListener(game.OpenLog);
+            sidebar.speedOne.onClick.AddListener(() => game.SetSpeed(1));
+            sidebar.speedTwo.onClick.AddListener(() => game.SetSpeed(2));
+            sidebar.speedFour.onClick.AddListener(() => game.SetSpeed(4));
+            tray.end.onClick.AddListener(() => game.RequestEndTurn());
+            tray.cancel.onClick.AddListener(game.CancelSelection);
+            tray.apply.onClick.AddListener(game.ApplySelection);
+            tray.normal.onClick.AddListener(() => game.SetAttackMode(false));
+            tray.pierce.onClick.AddListener(() => game.SetAttackMode(true));
+            dialogs.title.Primary.onClick.AddListener(game.StartRun);
+            dialogs.titleExit.onClick.AddListener(Application.Quit);
+            dialogs.inventory.Primary.onClick.AddListener(game.NextPage);
+            dialogs.result.Primary.onClick.AddListener(game.StartRun);
+            dialogs.result.Secondary.onClick.AddListener(game.ReturnToTitle);
+            dialogs.resultLog.onClick.AddListener(game.OpenLog);
+            dialogs.help.Primary.onClick.AddListener(game.CloseOverlay);
+            dialogs.log.Primary.onClick.AddListener(game.CloseOverlay);
+        }
+
+        public void ResetActors() { page.main.ResetActors(); page.mini.ResetActors(); }
+
+        private static T ItemAt<T>(List<T> list, int index, T prefab, RectTransform parent) where T : MonoBehaviour
+        {
+            while (list.Count <= index) list.Add(Instantiate(prefab, parent, false));
+            var item = list[index];
+            item.gameObject.SetActive(true);
+            return item;
+        }
+
+        private static void HideTail<T>(List<T> list, int count) where T : MonoBehaviour
+        {
+            for (int i = count; i < list.Count; i++) list[i].gameObject.SetActive(false);
+        }
+
+        private void Select(Button button, bool on)
+        {
+            button.targetGraphic.color = on ? tabOn : tabOff;
+        }
+
+        public void Render()
+        {
+            var s = game.Battle;
+            var action = game.Preview;
+            var focus = s.Alive.FirstOrDefault(e => e.Id == game.FocusId) ?? game.HoverEnemy;
+            var target = game.HoverTarget ?? game.SelectedTarget;
+            bool unlocked = game.CanAct;
+            var panel = game.HelpOpen ? dialogs.help : game.LogOpen ? dialogs.log : s.Phase switch
+            {
+                Phase.Title => dialogs.title,
+                Phase.Reward when !game.InputLocked => s.RewardType == "card" ? dialogs.card : dialogs.augment,
+                Phase.Loadout => dialogs.inventory,
+                Phase.Won or Phase.Lost when !game.InputLocked => dialogs.result,
+                _ => null
+            };
+            if (current != panel)
+            {
+                if (current != null) current.gameObject.SetActive(false);
+                current = panel;
+                if (current != null) current.gameObject.SetActive(true);
+                dialogs.shade.SetActive(current != null);
+                shownLogs = -1;
+            }
+            battlePanel.interactable = current == null;
+            battlePanel.blocksRaycasts = current == null;
+            RenderHeader(s);
+            RenderPage(s, unlocked);
+            RenderSidebar(s, focus);
+            RenderTray(s, action, target, unlocked);
+            Canvas.ForceUpdateCanvases();
+            page.main.Render(game, game.ViewedSide, action, target, focus);
+            page.mini.Render(game, 1 - game.ViewedSide, action, target, focus);
+            if (current != null) RenderDialog(s);
+        }
+
+        private void RenderHeader(Battle s)
+        {
+            header.page.text = $"PAGE {s.StageIndex + 1:00} / {s.Rules.stages.Length:00}";
+            header.stage.text = s.Stage.subtitle;
+            header.turn.text = $"{s.Turn:00}";
+            header.hp.text = $"♥ {s.Player.Hp} / {s.Player.Max}";
+            header.shield.text = $"◇ {s.Player.Shield}";
+            header.count.text = $"{s.Alive.Count()}명";
+            header.position.text = Cell.SideName(s.Player.At.side);
+            header.health.SetValueWithoutNotify((float)s.Player.Hp / s.Player.Max);
+            for (int i = 0; i < header.progress.Length; i++)
+                header.progress[i].color = i == s.StageIndex ? tabOn : i < s.StageIndex ? tabDone : tabOff;
+        }
+
+        private void RenderPage(Battle s, bool unlocked)
+        {
+            int side = game.ViewedSide;
+            Select(page.front, side == 0);
+            Select(page.back, side == 1);
+            page.status.text = s.Player.At.side == side ? "캐릭터가 있는 면" : $"열람 중 · 캐릭터는 {Cell.SideName(s.Player.At.side)}";
+            page.mapSide.text = Cell.SideName(1 - side);
+            var mirror = s.Player.At.Reverse;
+            string restriction = s.FlipRestriction;
+            if (restriction.Length == 0)
+                restriction = s.Free(mirror) ? "전환 가능 · 페이지 뒤집기는 3 이상" : "기본 전환 차단";
+            var warning = s.Alive.FirstOrDefault(e => e.Boss);
+            page.mapStatus.text = $"{Cell.SideName(1 - side)} 상세 열람\n{mirror} · {s.FoeAt(mirror)?.Type.name ?? s.Rules.Terrain(s.TerrainAt(mirror))?.name ?? "빈 칸"}\n{restriction}" +
+                (warning != null ? $"\n{s.BossWarning(warning)} · {warning.BossPhase}페이즈" : "");
+            page.hint.text = game.Prompt;
+            page.terrain.text = game.Hovered is Cell q && s.Rules.Terrain(s.TerrainAt(q)) is Terrain terrain
+                ? $"{q} · {terrain.name} · {terrain.description}" : "";
+            page.tear.gameObject.SetActive(s.TerrainAt(s.Player.At) == "tear");
+            page.tear.interactable = unlocked && s.TearError().Length == 0;
+        }
+
+        private void RenderSidebar(Battle s, Enemy focus)
+        {
+            Select(sidebar.move, game.ShowMove);
+            Select(sidebar.now, game.ShowNow);
+            Select(sidebar.after, game.ShowAfter);
+            Select(sidebar.all, game.AllDanger);
+            Select(sidebar.speedOne, game.Speed == 1);
+            Select(sidebar.speedTwo, game.Speed == 2);
+            Select(sidebar.speedFour, game.Speed == 4);
+            sidebar.clear.interactable = game.FocusId >= 0;
+            var frame = game.Frame;
+            sidebar.enemyAction.text = frame?.Enemy != null ? $"{frame.Index}/{frame.Total}  {frame.Enemy.Type.name} · {frame.Action}" :
+                frame?.Action ?? game.MotionMessage;
+            var living = s.Alive.ToArray();
+            for (int i = 0; i < living.Length; i++)
+            {
+                Enemy enemy = living[i];
+                var type = enemy.Type;
+                var row = ItemAt(enemies, i, sidebar.enemyPrefab, sidebar.enemies);
+                string face = enemy.Boss ? "양면" : Cell.SideName(enemy.At.side);
+                string info = enemy.Boss ? $"{s.BossWarning(enemy)} · 약점 {Cell.SideName(s.Turn % 2 == 1 ? 0 : 1)}" :
+                    $"{Pattern(type.pattern)} · 공격 {type.damage} · 이동 {type.movement} · 사거리 {type.range}\n" +
+                    $"이동 후 공격 {(Battle.AttackAfterMove(enemy) ? "가능" : "불가")} · 양면 이동 {(type.CanCross ? "가능" : "불가")} · 관통 {(type.CanPierce ? "가능" : "불가")}";
+                row.Bind(type.name, $"{face} · HP {enemy.Hp}/{enemy.Max} · 보호막 {enemy.Shield}", info);
+                row.ShowState(focus == enemy || frame?.Enemy == enemy, enabled: game.CanAct);
+                row.Clicked = () => game.SelectEnemy(enemy);
+                row.Entered = () => game.HoverEnemyRow(enemy);
+                row.Exited = () => game.ExitEnemyRow(enemy);
+            }
+            HideTail(enemies, living.Length);
+            sidebar.augmentCount.text = $"{s.Augments.Count} / {s.Rules.augmentLimit}";
+            sidebar.augmentEmpty.gameObject.SetActive(s.Augments.Count == 0);
+            sidebar.augmentHint.text = game.AugmentHint;
+            for (int i = 0; i < s.Augments.Count; i++)
+            {
+                var asset = game.Catalog.Augment(s.Augments[i]);
+                var row = ItemAt(augments, i, sidebar.augmentPrefab, sidebar.augments);
+                row.Bind(asset.Rules.name, art: asset.Icon);
+                row.ShowState(game.Flashes.Any(e => e.Kind == "augment" && e.Detail == asset.Rules.id));
+                row.Entered = () => game.HoverAugment(asset.Rules.description);
+                row.Exited = () => game.HoverAugment("");
+            }
+            HideTail(augments, s.Augments.Count);
+            sidebar.log.text = string.Join("\n", s.Logs.Skip(Math.Max(0, s.Logs.Count - 3)));
+        }
+
+        private void RenderTray(Battle s, ActionPreview action, Target target, bool unlocked)
+        {
+            tray.diceCount.text = $"{s.Dice.Count(n => n > 0)} / {s.Dice.Length}";
+            tray.cardCount.text = $"{s.Loadout.Count} / {s.Rules.loadoutLimit}";
+            for (int i = 0; i < s.Dice.Length; i++)
+                ItemAt(dice, i, tray.diePrefab, tray.dice).Bind(i, s.Dice[i], unlocked, game.DieIndex == i,
+                    action?.Options.Any(o => o.Die == i) == true, game.SelectDie);
+            HideTail(dice, s.Dice.Length);
+            for (int i = 0; i < s.Loadout.Count; i++)
+            {
+                string id = s.Loadout[i];
+                var asset = game.Catalog.Card(id);
+                var card = asset.Rules;
+                var item = ItemAt(cards, i, tray.cardPrefab, tray.cards);
+                item.transform.SetSiblingIndex(i);
+                bool used = s.UsedUp(id);
+                item.Bind(card.name, CardType(card), used ? "사용 완료" : card.ConditionName, asset.Artwork, CardAccent(card));
+                bool available = unlocked && game.DieIndex >= 0 && game.CardAvailable(id);
+                item.ShowState(game.SelectedCard == id, used || game.DieIndex >= 0 && !available, unlocked, available);
+                item.Clicked = () => game.SelectCard(id);
+                item.DieDropped = die => game.DropDie(id, die);
+            }
+            HideTail(cards, s.Loadout.Count);
+            int empty = Mathf.Max(0, s.Rules.loadoutLimit - s.Loadout.Count);
+            for (int i = 0; i < empty; i++)
+            {
+                var item = ItemAt(slots, i, tray.slotPrefab, tray.cards);
+                item.transform.SetSiblingIndex(s.Loadout.Count + i);
+                item.Bind("· · ·");
+            }
+            HideTail(slots, empty);
+            tray.turnStatus.text = s.Phase == Phase.Enemy ? "● 적 턴" : "● 플레이어 턴";
+            tray.end.interactable = unlocked;
+            tray.cancel.interactable = unlocked && (game.DieIndex >= 0 || game.SelectedCard != null);
+            bool attack = action?.Card.id == "attack";
+            tray.normal.gameObject.SetActive(attack);
+            tray.pierce.gameObject.SetActive(attack);
+            Select(tray.normal, game.Preview?.Pierce != true);
+            Select(tray.pierce, game.Preview?.Pierce == true);
+            tray.apply.gameObject.SetActive(game.CanApply);
+            tray.description.text = game.DescribeAction(action);
+            tray.prediction.text = game.DescribeTarget(action, target);
+        }
+
+        private void RenderDialog(Battle s)
+        {
+            if (current == dialogs.log)
+            {
+                if (shownLogs == s.Logs.Count) return;
+                current.Detail.text = string.Join("\n", s.Logs);
+                shownLogs = s.Logs.Count;
+                Canvas.ForceUpdateCanvases();
+                dialogs.logScroll.verticalNormalizedPosition = 0;
+            }
+            else if (current == dialogs.card || current == dialogs.augment)
+            {
+                current.Subtitle.text = $"PAGE {s.StageIndex + 1:00} · {s.Stage.name} 완료";
+                var rows = Choices(current);
+                for (int i = 0; i < s.Choices.Count; i++)
+                {
+                    string id = s.Choices[i];
+                    var row = ItemAt(rows, i, current.ItemPrefab, current.Items);
+                    if (current == dialogs.card)
+                    {
+                        var card = game.Catalog.Card(id);
+                        var role = s.StageIndex == 0 ? s.Rules.openingRewards.FirstOrDefault(g => g.cards.Contains(id))?.label : null;
+                        row.Bind(card.Rules.name, role ?? card.Rules.ConditionName, card.Rules.description, card.Artwork, CardAccent(card.Rules));
+                    }
+                    else
+                    {
+                        var augment = game.Catalog.Augment(id);
+                        row.Bind(augment.Rules.name, "패시브 증강", augment.Rules.description, augment.Icon);
+                    }
+                    row.Clicked = () => game.ChooseReward(id);
+                }
+                HideTail(rows, s.Choices.Count);
+            }
+            else if (current == dialogs.inventory)
+            {
+                current.Subtitle.text = $"카드를 클릭해 장착하거나 빼세요.   {s.Loadout.Count} / {s.Rules.loadoutLimit}장 장착";
+                var rows = Choices(current);
+                for (int i = 0; i < s.Collection.Count; i++)
+                {
+                    string id = s.Collection[i];
+                    var card = game.Catalog.Card(id);
+                    var row = ItemAt(rows, i, current.ItemPrefab, current.Items);
+                    bool equipped = s.Loadout.Contains(id);
+                    row.Bind(card.Rules.name, $"{card.Rules.ConditionName} · {(equipped ? "장착" : "보관함")}",
+                        card.Rules.description, card.Artwork, CardAccent(card.Rules));
+                    row.ShowState(equipped, enabled: equipped || s.Loadout.Count < s.Rules.loadoutLimit);
+                    row.Clicked = () => game.ToggleCard(id);
+                }
+                HideTail(rows, s.Collection.Count);
+                string error = s.LoadoutError();
+                current.Detail.text = error.Length == 0 ? "장착 조건 충족" : error;
+                current.Primary.interactable = error.Length == 0;
+            }
+            else if (current == dialogs.result)
+            {
+                var t = s.Stats;
+                TimeSpan time = t.End - t.Start;
+                current.Title.text = s.Phase == Phase.Won ? "공책 클리어" : "전투 패배";
+                current.Subtitle.text = $"PAGE {s.StageIndex + 1:00} · {s.Stage.name}";
+                var values = new[] { $"{(int)time.TotalMinutes}분 {time.Seconds}초", $"{t.Turns}", $"{t.Kills}", $"{t.Dice}",
+                    $"{t.Flips}", $"{t.Shield}", $"{t.Dealt}", $"{t.Taken}" };
+                for (int i = 0; i < current.Stats.Length; i++) current.Stats[i].text = values[i];
+                current.Detail.text =
+                    $"카드 사용 기록  {string.Join(" · ", t.Cards.OrderByDescending(c => c.Value).Select(c => $"{s.Rules.Card(c.Key).name} {c.Value}회"))}\n" +
+                    $"최종 장착 카드  {string.Join(", ", s.Loadout.Select(id => s.Rules.Card(id).name))}\n" +
+                    $"최종 보유 증강  {(s.Augments.Count == 0 ? "없음" : string.Join(", ", s.Augments.Select(id => s.Rules.Augment(id).name)))}\n" +
+                    $"보유 카드  {string.Join(", ", s.Collection.Select(id => s.Rules.Card(id).name))}";
+            }
+        }
+
+        private List<NotebookItem> Choices(NotebookDialog panel)
+        {
+            if (!choices.TryGetValue(panel, out var rows)) { rows = new List<NotebookItem>(); choices.Add(panel, rows); }
+            return rows;
+        }
+
+        private static string Pattern(string type) => type switch
+        {
+            "line" => "직선", "ranged" => "원거리", "eye" => "양면 응시", "area" => "범위",
+            "knight" => "돌진 · 회전", "tracker" => "근접 · 관통", _ => "근접"
+        };
+
+        private static string CardType(Card card) => card.type switch
+        {
+            "move" => "↗ 이동", "attack" => "◆ 공격", "guard" => "◇ 방어", "flip" => "▤ 양면", _ => "★ 특수"
+        };
+
+        private Color CardAccent(Card card) => card.type switch
+        {
+            "move" => moveAccent, "attack" => attackAccent, "guard" => guardAccent, "flip" => flipAccent, _ => specialAccent
+        };
+
+        public void StartAnimation(TurnFrame frame, BattleEvent[] events)
+        {
+            foreach (var board in new[] { page.main, page.mini })
+            {
+                board.ClearEffects();
+                if (frame?.Kind == "attack")
+                {
+                    board.Pulse(frame.Enemy.Id, game.Speed);
+                    AttackEffects(board, frame.Style, frame.From, frame.At, frame.Tiles);
+                }
+                if (frame?.Kind == "guard" && frame.At is Cell guard) board.DrawEffect("guard", guard, null, game.Speed);
+                if (frame?.Kind == "flip" && frame.At is Cell destination) board.DrawEffect("flip", destination, null, game.Speed);
+                foreach (var e in events)
+                {
+                    if (e.Kind == "attack") AttackEffects(board, e.Detail, e.From, e.At, e.Tiles);
+                    else if (e.At is Cell at)
+                    {
+                        string label = e.Kind switch
+                        {
+                            "damage" => $"-{e.Amount}", "heal" => $"+{e.Amount}", "shield" => $"◇ +{e.Amount}",
+                            "absorb" => $"◇ -{e.Amount}", "evade" => "회피", _ => null
+                        };
+                        board.DrawEffect(e.Kind, at, label, game.Speed);
+                    }
+                }
+            }
+            if (events.Any(e => e.Kind == "roll"))
+                foreach (var die in dice.Where(d => d.gameObject.activeSelf)) die.Roll(game.Speed);
+            if (events.Any(e => e.Kind == "flip") && page.animator != null && page.animator.isActiveAndEnabled && page.animator.runtimeAnimatorController != null)
+            {
+                page.animator.speed = game.Speed;
+                page.animator.Play("Pulse", 0, 0);
+            }
+        }
+
+        private void AttackEffects(BattleBoardView board, string style, Cell? from, Cell? at, Cell[] tiles)
+        {
+            if (tiles == null) return;
+            if (style == "projectile" && at.HasValue) board.DrawEffect("projectile", at.Value, null, game.Speed, from);
+            else foreach (var q in tiles) board.DrawEffect(style, q, null, game.Speed);
+        }
+
+        public void Animate(TurnFrame frame, BattleEvent movement, float progress)
+        {
+            foreach (var board in new[] { page.main, page.mini })
+            {
+                if (frame?.Kind == "move" && frame.From is Cell from && frame.At is Cell at)
+                    board.AnimateMove(frame.Enemy.Id, from, new[] { at }, progress);
+                else if (movement?.Kind == "move" && movement.From is Cell start)
+                    board.AnimateMove(-1, start, movement.Tiles, progress);
+                board.AnimateEffects(progress);
+            }
+        }
+
+        public void ClearEffects() { page.main.ClearEffects(); page.mini.ClearEffects(); }
+    }
+}

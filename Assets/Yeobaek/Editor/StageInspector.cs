@@ -1,0 +1,116 @@
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace Yeobaek
+{
+    [CustomEditor(typeof(StageAsset))]
+    internal sealed class StageInspector : Editor
+    {
+        private int side, x = 2, y = 4;
+
+        public override void OnInspectorGUI()
+        {
+            serializedObject.Update();
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("title"), new GUIContent("스테이지 이름"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("subtitle"), new GUIContent("전투 제목"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("rewards"), new GUIContent("보상 순서"));
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("양면 배치", EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox("한 칸을 선택해 수정합니다. 두 면에서 같은 좌표가 함께 강조됩니다. P는 플레이어, E는 적, ■는 지형입니다.", MessageType.Info);
+            bool together = EditorGUIUtility.currentViewWidth >= 425;
+            if (together) EditorGUILayout.BeginHorizontal();
+            DrawFace(0);
+            DrawFace(1);
+            if (together) EditorGUILayout.EndHorizontal();
+            DrawSelection();
+            serializedObject.ApplyModifiedProperties();
+        }
+
+        private void DrawFace(int face)
+        {
+            var layout = serializedObject.FindProperty(face == 0 ? "front" : "back");
+            var start = serializedObject.FindProperty("playerStart");
+            EditorGUILayout.BeginVertical();
+            EditorGUILayout.LabelField(Cell.SideName(face), EditorStyles.miniBoldLabel);
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Label("", GUILayout.Width(15));
+            for (int i = 1; i <= 7; i++) GUILayout.Label(i.ToString(), EditorStyles.centeredGreyMiniLabel, GUILayout.Width(23));
+            EditorGUILayout.EndHorizontal();
+            for (int row = 0; row < 7; row++)
+            {
+                EditorGUILayout.BeginHorizontal();
+                GUILayout.Label((row + 1).ToString(), GUILayout.Width(15));
+                for (int col = 0; col < 7; col++)
+                {
+                    var point = new Vector2Int(col, row);
+                    bool player = start.FindPropertyRelative("side").intValue == face &&
+                        start.FindPropertyRelative("x").intValue == col && start.FindPropertyRelative("y").intValue == row;
+                    var enemy = Entry(layout.FindPropertyRelative("foes"), point, "enemy");
+                    var terrain = Entry(layout.FindPropertyRelative("terrain"), point, "terrain");
+                    var previous = GUI.backgroundColor;
+                    if (col == x && row == y) GUI.backgroundColor = face == side ? new Color(.55f, .70f, 1) : new Color(.82f, .64f, .95f);
+                    string mark = player ? "P" : enemy != null ? "E" : terrain != null ? "■" : "";
+                    string tooltip = player ? "플레이어 시작" : enemy?.name ?? terrain?.name ?? "빈 칸";
+                    if (GUILayout.Button(new GUIContent(mark, tooltip), GUILayout.Width(23), GUILayout.Height(23)))
+                    { side = face; x = col; y = row; GUI.FocusControl(null); }
+                    GUI.backgroundColor = previous;
+                }
+                EditorGUILayout.EndHorizontal();
+            }
+            EditorGUILayout.EndVertical();
+        }
+
+        private void DrawSelection()
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField($"{Cell.SideName(side)} ({x + 1}, {y + 1})", EditorStyles.boldLabel);
+            var coordinate = new Vector2Int(x, y);
+            var layout = serializedObject.FindProperty(side == 0 ? "front" : "back");
+            SetAt<EnemyAsset>("적", layout.FindPropertyRelative("foes"), coordinate, "enemy");
+            SetAt<TerrainAsset>("장애물 / 특수 지형", layout.FindPropertyRelative("terrain"), coordinate, "terrain");
+            if (GUILayout.Button("플레이어 시작 칸으로 지정"))
+            {
+                var start = serializedObject.FindProperty("playerStart");
+                start.FindPropertyRelative("side").intValue = side;
+                start.FindPropertyRelative("x").intValue = x;
+                start.FindPropertyRelative("y").intValue = y;
+            }
+            var startAt = serializedObject.FindProperty("playerStart");
+            string title = Cell.SideName(startAt.FindPropertyRelative("side").intValue);
+            EditorGUILayout.LabelField("플레이어 시작", $"{title} ({startAt.FindPropertyRelative("x").intValue + 1}, {startAt.FindPropertyRelative("y").intValue + 1})");
+            if (EditorGUILayout.Foldout(raw, "배치 목록 직접 편집")) raw = true;
+            else raw = false;
+            if (!raw) return;
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("front"), new GUIContent("앞면"), true);
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("back"), new GUIContent("뒷면"), true);
+        }
+
+        private bool raw;
+        private static int IndexOf(SerializedProperty list, Vector2Int point)
+         {
+            for (int i = 0; i < list.arraySize; i++)
+                if (list.GetArrayElementAtIndex(i).FindPropertyRelative("coordinate").vector2IntValue == point) return i;
+            return -1;
+        }
+
+        private static Object Entry(SerializedProperty list, Vector2Int point, string field)
+        {
+            int i = IndexOf(list, point);
+            return i >= 0 ? list.GetArrayElementAtIndex(i).FindPropertyRelative(field).objectReferenceValue : null;
+        }
+
+        private static void SetAt<T>(string label, SerializedProperty list, Vector2Int point, string field) where T : Object
+        {
+            int i = IndexOf(list, point);
+            var old = i >= 0 ? list.GetArrayElementAtIndex(i).FindPropertyRelative(field).objectReferenceValue : null;
+            var value = EditorGUILayout.ObjectField(label, old, typeof(T), false);
+            if (value == old) return;
+            if (value == null) { list.DeleteArrayElementAtIndex(i); return; }
+            if (i < 0) { i = list.arraySize; list.InsertArrayElementAtIndex(i); }
+            var entry = list.GetArrayElementAtIndex(i);
+            entry.FindPropertyRelative("coordinate").vector2IntValue = point;
+            entry.FindPropertyRelative(field).objectReferenceValue = value;
+        }
+    }
+}

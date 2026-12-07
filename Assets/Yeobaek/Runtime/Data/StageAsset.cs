@@ -1,0 +1,54 @@
+using System;
+using System.Linq;
+using UnityEngine;
+
+namespace Yeobaek
+{
+    [CreateAssetMenu(menuName = "여백 전술/스테이지")]
+    public sealed class StageAsset : ScriptableObject
+    {
+        [Serializable]
+        public sealed class EnemyPlacement
+        {
+            public EnemyAsset enemy;
+            public Vector2Int coordinate;
+        }
+
+        [Serializable]
+        public sealed class TerrainPlacement
+        {
+            public TerrainAsset terrain;
+            public Vector2Int coordinate;
+        }
+
+        [Serializable]
+        public sealed class Face
+        {
+            public EnemyPlacement[] foes = Array.Empty<EnemyPlacement>();
+            public TerrainPlacement[] terrain = Array.Empty<TerrainPlacement>();
+        }
+
+        public enum Reward { Card, Augment }
+
+        [SerializeField] private string title, subtitle;
+        [Tooltip("0 = 앞면, 1 = 뒷면. x와 y는 왼쪽 위 (0, 0) 기준입니다.")]
+        [SerializeField] private Cell playerStart;
+        [SerializeField] private Face front = new Face(), back = new Face();
+        [SerializeField] private Reward[] rewards = Array.Empty<Reward>();
+
+        public Stage ToRules()
+        {
+            return new Stage
+            {
+                name = title, subtitle = subtitle, start = playerStart,
+                foes = new[] { front, back }.SelectMany((face, side) => face.foes
+                    .Where(p => p.enemy != null).Select(p => new Placement { kind = p.enemy.Rules.id, at = At(side, p.coordinate) })).ToArray(),
+                map = new[] { front, back }.SelectMany((face, side) => face.terrain
+                    .Where(p => p.terrain != null).Select(p => new Tile { id = p.terrain.Rules.id, at = At(side, p.coordinate) })).ToArray(),
+                rewards = rewards.Select(r => r == Reward.Card ? "card" : "augment").ToArray()
+            };
+        }
+
+        private static Cell At(int side, Vector2Int coordinate) => new Cell(side, coordinate.x, coordinate.y);
+    }
+}

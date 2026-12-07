@@ -32,7 +32,19 @@ namespace Yeobaek
         private int lastFlip = -100, activeEnemy = -1;
         private Dictionary<int, Cell> reserved;
         private HashSet<int> trackerFallback;
-        private bool healed, first, switched, momentum, bleed, counter;
+        private bool first, switched, momentum, bleed, counter;
+        private readonly Dictionary<string, int> turnUses = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> battleUses = new Dictionary<string, int>();
+
+        public bool UsedUp(string id)
+        {
+            var card = Rules.Card(id);
+            return card.usesPerTurn > 0 && CountUses(turnUses, id) >= card.usesPerTurn ||
+                card.usesPerBattle > 0 && CountUses(battleUses, id) >= card.usesPerBattle;
+        }
+
+        private static int CountUses(Dictionary<string, int> uses, string id)
+            => uses.TryGetValue(id, out int count) ? count : 0;
 
         public Battle(Rules rules, uint? seed = null, Func<int> injectedDie = null)
         {
@@ -83,7 +95,7 @@ namespace Yeobaek
             Phase = Phase.Battle;
             Events.Clear();
             Map.Clear();
-            healed = false;
+            battleUses.Clear();
             lastFlip = -100;
             Player.At = Stage.start;
             Player.Shield = 0;
@@ -103,6 +115,7 @@ namespace Yeobaek
             Turn++;
             Stats.Turns++;
             Used.Clear();
+            turnUses.Clear();
             first = true;
             switched = momentum = bleed = counter = false;
             foreach (var enemy in Alive)

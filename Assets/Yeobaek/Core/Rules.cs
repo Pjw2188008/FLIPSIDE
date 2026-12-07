@@ -31,6 +31,7 @@ namespace Yeobaek
         public int distance, damage, range, shield, heal;
         public int finishDamage = 8, counterDamage = 4;
         public bool cross;
+        public int usesPerTurn = 1, usesPerBattle;
         public string ConditionName => condition switch
         {
             "low" => "2 이하", "even" => "짝수", "odd" => "홀수", "three" => "3 이상",
@@ -47,10 +48,19 @@ namespace Yeobaek
 
     [Serializable] public class Augment { public string id, name, description; public int value; }
     [Serializable] public class Terrain { public string id, name, description, mark; public int value; }
-    [Serializable] public class EnemyType { public string id, name, pattern; public int hp, damage, movement, range, shield, charge, sweep, pulse; }
+    [Serializable]
+    public class EnemyType
+    {
+        public string id, name, pattern, ai;
+        public int hp, damage, movement, range, shield, charge, sweep, pulse;
+        public bool crossMovement, crossAttack;
+        public string Ai => string.IsNullOrEmpty(ai) ? id : ai;
+        public bool CanCross => string.IsNullOrEmpty(ai) ? id is "ghost" or "tracker" : crossMovement;
+        public bool CanPierce => string.IsNullOrEmpty(ai) ? id is "eye" or "tracker" or "keeper" : crossAttack;
+    }
     [Serializable] public class Placement { public string kind; public Cell at; }
     [Serializable] public class Tile { public string id; public Cell at; }
-    [Serializable] public class BossPattern { public string id, name; public int damage; }
+    [Serializable] public class BossPattern { public string id, name, shape; public int damage, radius = 1, center = 3; }
     [Serializable] public class RewardGroup { public string label; public string[] cards; }
     [Serializable] public class Stage { public string name, subtitle; public Cell start; public Placement[] foes; public Tile[] map; public string[] rewards; }
 
@@ -66,6 +76,7 @@ namespace Yeobaek
         public BossPattern[] bossPatterns;
         public RewardGroup[] openingRewards;
         public int bossWeakness, playerHp, dicePerTurn, loadoutLimit, augmentLimit;
+        public int bossPhaseTwoPercent = 50;
 
         public Card Card(string id) => cards.FirstOrDefault(c => c.id == id);
         public Augment Augment(string id) => augments.FirstOrDefault(a => a.id == id);
@@ -88,7 +99,7 @@ namespace Yeobaek
         public int Id, PatternIndex, BossPhase = 1, GuardExpires, LastRetreat = -1;
         public bool Done;
         internal Plan Intent;
-        public bool Boss => Type.id == "keeper";
+        public bool Boss => Type.Ai == "keeper";
     }
 
     public class Statistics

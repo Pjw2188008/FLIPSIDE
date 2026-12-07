@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce4c60eb8826f0f4bb8175cabb490b7a, type: 3}
+  m_Name: shadow
+  m_EditorClassIdentifier: 
+  rules:
+    id: shadow
+    name: "\uADF8\uB9BC\uC790 \uACF5\uACA9"
+    type: flip
+    condition: odd
+    description: "\uC774\uBC88 \uD134 \uC804\uD658 \uC774\uD6C4 \uC778\uC811\uD55C
+      \uC801\uC5D0\uAC8C \uD53C\uD574 8"
+    distance: 0
+    damage: 8
+    range: 1
+    shield: 0
+    heal: 0
+    finishDamage: 8
+    counterDamage: 4
+    cross: 0
+    usesPerTurn: 1
+    usesPerBattle: 0
+  artwork: {fileID: 21300000, guid: cec2a800d6944f5c86097486662f6e06, type: 3}

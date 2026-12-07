@@ -1,1 +1,1 @@
-{"name":"Yeobaek.PlayMode","references":["Yeobaek.Core","Yeobaek.Runtime"],"optionalUnityReferences":["TestAssemblies"],"autoReferenced":false}
+{"name":"Yeobaek.PlayMode","references":["Yeobaek.Core","Yeobaek.Runtime","UnityEngine.UI","Unity.TextMeshPro"],"optionalUnityReferences":["TestAssemblies"],"autoReferenced":false}

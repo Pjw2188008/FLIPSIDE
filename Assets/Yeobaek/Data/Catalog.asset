@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 961751c5c90b86a4b848089efaef824d, type: 3}
+  m_Name: Catalog
+  m_EditorClassIdentifier: 
+  cards:
+  - {fileID: 11400000, guid: 0626df1927aa01a438cc99da1f1f9862, type: 2}
+  - {fileID: 11400000, guid: c6a92dac5b20cb6418f3bbae36bd4f69, type: 2}
+  - {fileID: 11400000, guid: 5f4de480a64f2b74ea566672ccd8d9c1, type: 2}
+  - {fileID: 11400000, guid: 9e62bb0a5a791264a94829cf1efebee7, type: 2}
+  - {fileID: 11400000, guid: 28ee24e8aa0253249a318a8667b5dfd0, type: 2}
+  - {fileID: 11400000, guid: 44c9c77c522717e4ea0742b16aefe29f, type: 2}
+  - {fileID: 11400000, guid: 57c95d5624f7bee4a8851ea9e0f60549, type: 2}
+  - {fileID: 11400000, guid: 9b95d99b88520224188a7d0f89d621d5, type: 2}
+  - {fileID: 11400000, guid: eb1f2379b1a292b42b956402a11e74cc, type: 2}
+  - {fileID: 11400000, guid: dc0e128340bd5bb4caeebbb46755225f, type: 2}
+  - {fileID: 11400000, guid: 56fe961992338da46badb723554f6f10, type: 2}
+  - {fileID: 11400000, guid: ebb0d72c190137f4fbcb6b6f7f79876b, type: 2}
+  - {fileID: 11400000, guid: 0235174425604804794f54258fbf6a77, type: 2}
+  - {fileID: 11400000, guid: 15b76d24dd7854d4793876ed7cb47312, type: 2}
+  - {fileID: 11400000, guid: b481b747aee1fef4fb6d7fef9890d7b1, type: 2}
+  - {fileID: 11400000, guid: 2ac0e2d0bb4696e47aaa80958fea40c0, type: 2}
+  - {fileID: 11400000, guid: 03656e5b608da6a4eb0d52626462c13c, type: 2}
+  - {fileID: 11400000, guid: 7bc89cddc7982fd42a8161a68b7c13cd, type: 2}
+  - {fileID: 11400000, guid: 4b8b66403e12626498cde1991a70343b, type: 2}
+  - {fileID: 11400000, guid: 2cc513cc2cffc374cbad3f896d270154, type: 2}
+  - {fileID: 11400000, guid: e4902688b03f4f74fb9692d2b3c8b299, type: 2}
+  - {fileID: 11400000, guid: 524e154073e94854ba9100ed750c81c2, type: 2}
+  - {fileID: 11400000, guid: bdb7bfda83e819f40a65170b40ec4a21, type: 2}
+  - {fileID: 11400000, guid: 61462359c505b6f47b39de6053fe3cb7, type: 2}
+  - {fileID: 11400000, guid: 33c13cc5d7800324a8165459a6b3078d, type: 2}
+  - {fileID: 11400000, guid: e71e8911c7cb89b48ad4b912247a4e2a, type: 2}
+  - {fileID: 11400000, guid: c7a14e7fbb64e5a44acf0253c3da44a8, type: 2}
+  - {fileID: 11400000, guid: e9b801c7403cdec429c3e6632bc7ed3a, type: 2}
+  - {fileID: 11400000, guid: d61e9b6683de85743b74465e063f962d, type: 2}
+  - {fileID: 11400000, guid: 7bc785ef04c93d04383c04a31aa2470e, type: 2}
+  augments:
+  - {fileID: 11400000, guid: e23db2f9697e28e4fbe08c2f2ff0d340, type: 2}
+  - {fileID: 11400000, guid: 12223b00768a19d47b74c611a584e411, type: 2}
+  - {fileID: 11400000, guid: 20630491cd73c1244b83cdb09a742d0e, type: 2}
+  - {fileID: 11400000, guid: a18d9a80ed6f4b44eaa437e527754d3b, type: 2}
+  - {fileID: 11400000, guid: c39a6cbc8133c6a46af15f79bd52a599, type: 2}
+  - {fileID: 11400000, guid: eea3b6c085a5c80489883511929e5360, type: 2}
+  - {fileID: 11400000, guid: ba62714ede88c0c4cba235ebc7ec09c2, type: 2}
+  - {fileID: 11400000, guid: 45b8b0c1db7c2d9419bef50043a81bf2, type: 2}
+  - {fileID: 11400000, guid: 06dadc345db892340aba068b230d68c7, type: 2}
+  - {fileID: 11400000, guid: 5e529c1f6b5766246b537d1f0b43dd8a, type: 2}
+  - {fileID: 11400000, guid: ec91b6f5b319a56468aa9f0f519a4aec, type: 2}
+  - {fileID: 11400000, guid: 8d2364ef4e16a6743bd53e5798affdcf, type: 2}
+  - {fileID: 11400000, guid: d289b337ee2b82249b9d13112ce5d9d5, type: 2}
+  - {fileID: 11400000, guid: c849308c8e1979d4999c86d163c6851a, type: 2}
+  - {fileID: 11400000, guid: ecfc824d9a98e0d44832de785d952116, type: 2}
+  - {fileID: 11400000, guid: aea82f38027b78d4ea7dd3505112e2ec, type: 2}
+  - {fileID: 11400000, guid: 99c91abb001f2e147911687fe13d12d4, type: 2}
+  - {fileID: 11400000, guid: 7ed1a3b8a9a8e2e4da5a62244647afa9, type: 2}
+  - {fileID: 11400000, guid: 2a25b5532a904a64a9d1f61e5476d2cb, type: 2}
+  - {fileID: 11400000, guid: 11f29f4ab0443944aa0e3a37e9b1f6d4, type: 2}
+  enemies:
+  - {fileID: 11400000, guid: 0857e099dab048c489f10494dbae2095, type: 2}
+  - {fileID: 11400000, guid: 91400cc1bb774ab43a2f5aab7252e511, type: 2}
+  - {fileID: 11400000, guid: e71d20e8e43a63f488fe6eaab99b6180, type: 2}
+  - {fileID: 11400000, guid: 1ce43184daf420a4582e75ccb849c4a2, type: 2}
+  - {fileID: 11400000, guid: c4297d8b26efc574a8e8637340cc1c3f, type: 2}
+  - {fileID: 11400000, guid: 1513c2ae6e94a8c41a95a9216600978d, type: 2}
+  - {fileID: 11400000, guid: 2b20904825b70f24fbe3aa37f9bff8da, type: 2}
+  - {fileID: 11400000, guid: d56e2d4cb9cb80d48ba0cad64e6a0e74, type: 2}
+  terrain:
+  - {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
+  - {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
+  - {fileID: 11400000, guid: 78474647eb6b42c4582375e49752f2ee, type: 2}
+  - {fileID: 11400000, guid: 510e08bb4ad1eae458111c820edeef64, type: 2}
+  - {fileID: 11400000, guid: 5f7cf20fa058d704c849d21fb2a778bf, type: 2}
+  - {fileID: 11400000, guid: 4d4b7de83a0ef954daae2509f7ec7628, type: 2}
+  stages:
+  - {fileID: 11400000, guid: 25dc7a839cadec54eb109222d6481f27, type: 2}
+  - {fileID: 11400000, guid: 212532db153b68941bcc9a541045c8f4, type: 2}
+  - {fileID: 11400000, guid: d1277f2475b395f47b61c04567658318, type: 2}
+  - {fileID: 11400000, guid: 0e42916059ab9154bbf768c504f59c04, type: 2}
+  boss: {fileID: 11400000, guid: e290cda157033664ba87ca8f0c70b890, type: 2}
+  starterCards:
+  - {fileID: 11400000, guid: 0626df1927aa01a438cc99da1f1f9862, type: 2}
+  - {fileID: 11400000, guid: 57c95d5624f7bee4a8851ea9e0f60549, type: 2}
+  - {fileID: 11400000, guid: b481b747aee1fef4fb6d7fef9890d7b1, type: 2}
+  - {fileID: 11400000, guid: 2cc513cc2cffc374cbad3f896d270154, type: 2}
+  openingRewards:
+  - label: "\uB0AE\uC740 \uB208\uAE08 \uD65C\uC6A9"
+    cards:
+    - step
+    - poke
+    - quickGuard
+    - escape
+  - label: "\uB2E4\uC218 \uACF5\uACA9"
+    cards:
+    - slash
+    - spin
+    - ink
+  - label: "\uC591\uBA74 \uC804\uC220"
+    cards:
+    - pierce
+    - sideLeap
+    - shadow
+    - swap
+  playerHp: 30
+  dicePerTurn: 3
+  loadoutLimit: 6
+  augmentLimit: 5

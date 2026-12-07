@@ -1,0 +1,39 @@
+using System.Linq;
+using UnityEngine;
+
+namespace Yeobaek
+{
+    [CreateAssetMenu(menuName = "여백 전술/게임 데이터 모음")]
+    public sealed class GameCatalog : ScriptableObject
+    {
+        [SerializeField] private CardAsset[] cards;
+        [SerializeField] private AugmentAsset[] augments;
+        [SerializeField] private EnemyAsset[] enemies;
+        [SerializeField] private TerrainAsset[] terrain;
+        [SerializeField] private StageAsset[] stages;
+        [SerializeField] private BossAsset boss;
+        [SerializeField] private CardAsset[] starterCards;
+        [SerializeField] private RewardGroup[] openingRewards;
+        [Min(1)] [SerializeField] private int playerHp = 30, dicePerTurn = 3, loadoutLimit = 6, augmentLimit = 5;
+
+        public CardAsset Card(string id) => cards.FirstOrDefault(x => x.Rules.id == id);
+        public AugmentAsset Augment(string id) => augments.FirstOrDefault(x => x.Rules.id == id);
+        public TerrainAsset Terrain(string id) => terrain.FirstOrDefault(x => x.Rules.id == id);
+        public EnemyAsset Enemy(string id) => boss.Enemy.Rules.id == id ? boss.Enemy : enemies.FirstOrDefault(x => x.Rules.id == id);
+
+        public Rules CreateRules()
+        {
+            var rules = new Rules
+            {
+                cards = cards.Select(x => x.Rules).ToArray(), augments = augments.Select(x => x.Rules).ToArray(),
+                enemies = enemies.Append(boss.Enemy).Select(x => x.Rules).ToArray(), terrain = terrain.Select(x => x.Rules).ToArray(),
+                stages = stages.Select(x => x.ToRules()).ToArray(), starter = starterCards.Select(x => x.Rules.id).ToArray(),
+                openingRewards = openingRewards, playerHp = playerHp, dicePerTurn = dicePerTurn,
+                loadoutLimit = loadoutLimit, augmentLimit = augmentLimit
+            };
+            boss.Configure(rules);
+            // The engine owns its copy. It never mutates an authored asset or another run.
+            return JsonUtility.FromJson<Rules>(JsonUtility.ToJson(rules));
+        }
+    }
+}

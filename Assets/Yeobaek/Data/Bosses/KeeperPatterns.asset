@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17bd9fd3145f86e4f97fc705acc6d3b9, type: 3}
+  m_Name: KeeperPatterns
+  m_EditorClassIdentifier: 
+  enemy: {fileID: 11400000, guid: 0426a585e7c0ef34da48988b12332cb1, type: 2}
+  patterns:
+  - id: row
+    name: "\uAC00\uB85C \uCC22\uAE30"
+    shape: row
+    damage: 6
+    radius: 1
+    center: 3
+  - id: crossLines
+    name: "\uC5C7\uAC08\uB9B0 \uC904"
+    shape: crossLines
+    damage: 7
+    radius: 1
+    center: 3
+  - id: column
+    name: "\uC138\uB85C \uC808\uB2E8"
+    shape: column
+    damage: 6
+    radius: 1
+    center: 3
+  - id: press
+    name: "\uC774\uBA74 \uC555\uCC29"
+    shape: press
+    damage: 8
+    radius: 1
+    center: 3
+  - id: collapse
+    name: "\uACF5\uCC45 \uBD95\uAD34"
+    shape: collapse
+    damage: 10
+    radius: 1
+    center: 3
+  phaseOne:
+  - row
+  - crossLines
+  - column
+  - press
+  phaseTwo:
+  - collapse
+  - crossLines
+  - row
+  - press
+  - column
+  phaseTwoPercent: 50
+  weakness: 3

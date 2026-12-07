@@ -156,8 +156,8 @@ namespace Yeobaek
             if (preview.Pierce) preview.Range.AddRange(Cross(at.Reverse));
             if (Phase != Phase.Battle || card == null || !Loadout.Contains(id)) return Fail("장착된 카드를 선택하세요.");
             if (card.cross && FlipRestriction.Length > 0) return Fail(FlipRestriction);
-            if (Used.Contains(id)) return Fail("이번 턴에 이미 사용했습니다.");
-            if (id == "heal" && healed) return Fail("이미 이 전투에서 응급처치를 사용했습니다.");
+            if (card.usesPerTurn > 0 && CountUses(turnUses, id) >= card.usesPerTurn) return Fail("이번 턴 사용 한도에 도달했습니다.");
+            if (card.usesPerBattle > 0 && CountUses(battleUses, id) >= card.usesPerBattle) return Fail($"이미 이 전투에서 {card.name} 사용 한도에 도달했습니다.");
             if (die == 0) return Fail("미사용 주사위를 선택하세요.");
             if (!card.Accepts(die)) return Fail($"필요 눈금 · {card.ConditionName}");
             preview.Free = card.cross && Has("lightPage");
@@ -225,6 +225,8 @@ namespace Yeobaek
             int die = preview.Die;
             Events.Clear();
             Used.Add(id);
+            turnUses[id] = CountUses(turnUses, id) + 1;
+            battleUses[id] = CountUses(battleUses, id) + 1;
             Stats.Cards[id] = Stats.Cards.TryGetValue(id, out int count) ? count + 1 : 1;
             if (preview.Free) Aug("lightPage", "주사위 유지");
             else { Dice[index] = 0; Stats.Dice++; }
@@ -265,7 +267,7 @@ namespace Yeobaek
                 if (Has("movingGuard")) { Aug("movingGuard", $"보호막 +{Value("movingGuard")}"); GainShield(Value("movingGuard")); }
                 if (Has("momentum")) { momentum = true; Aug("momentum", $"다음 공격 피해 +{Value("momentum")}"); }
             }
-            else if (id == "heal") { healed = true; Heal(card.heal); }
+            else if (id == "heal") Heal(card.heal);
             else if (id == "reroll") { Dice[index] = Roll(); Log($"재굴림 결과 {Dice[index]}."); Emit("roll"); }
             else if (id is "raise" or "invert")
             {

@@ -20,8 +20,8 @@ namespace Yeobaek
             public Cell[] Cross = Array.Empty<Cell>();
         }
 
-        public static bool AttackAfterMove(Enemy e) => e.Type.id is not ("eye" or "keeper");
-        private static bool Piercing(Enemy e) => e.Type.id is "eye" or "tracker" or "keeper";
+        public static bool AttackAfterMove(Enemy e) => e.Type.Ai is not ("eye" or "keeper");
+        private static bool Piercing(Enemy e) => e.Type.CanPierce;
         private bool EnemyCell(Enemy e, Cell at, HashSet<Cell> held) => Free(at, e) && !held.Contains(at);
 
         private static Plan MakePlan(Cell origin, Cell[] path = null, Attack attack = null, int guard = 0, string movement = "접근")
@@ -34,9 +34,12 @@ namespace Yeobaek
                 Target = target ?? (tiles.Length > 0 ? tiles[0] : (Cell?)null) };
         }
 
+        private static double CrossOrder(Cell center, Cell q)
+            => (Math.Atan2(q.x - center.x, center.y - q.y) + 2 * Math.PI) % (2 * Math.PI);
+
         private Attack BossAttack(Enemy e)
         {
-            int phase = e.Hp <= e.Max / 2 ? 2 : 1;
+            int phase = e.Hp * 100 <= e.Max * Rules.bossPhaseTwoPercent ? 2 : 1;
             if (phase != e.BossPhase)
             {
                 e.BossPhase = phase;
@@ -49,19 +52,19 @@ namespace Yeobaek
             var pattern = Rules.bossPatterns.First(p => p.id == id);
             var at = Player.At;
             var both = Cells(0).Concat(Cells(1));
-            var range = id switch
+            var range = (string.IsNullOrEmpty(pattern.shape) ? id : pattern.shape) switch
             {
                 "row" => Cells(at.side).Where(q => q.y == at.y),
                 "column" => Cells(at.side).Where(q => q.x == at.x),
                 "crossLines" => both.Where(q => q.side == 0 ? q.y == at.y : q.x == at.x),
-                "press" => Cross(at).Concat(Cross(at.Reverse)),
-                _ => both.Where(q => q.x == 3 || q.y == 3)
+                "press" => both.Where(q => q.Distance(at) <= pattern.radius).OrderBy(q => q.side == at.side ? 0 : 1).ThenBy(q => q.Distance(at)).ThenBy(q => CrossOrder(at, q)),
+                _ => both.Where(q => q.x == pattern.center || q.y == pattern.center)
             };
             var tiles = range.ToArray();
             return MakeAttack(pattern.name, pattern.damage, tiles, tiles.Select(q => q.side).Distinct().Count() > 1 ? "pierce" : "boss", at);
         }
 
-        public string BossWarning(Enemy e) => e.Boss ? e.Intent?.Attack?.Name : null;
+        public string BossWarning(Enemy e) => e?.Boss == true ? e.Intent?.Attack?.Name : null;
 
         private List<Charge> Charges(Enemy e, HashSet<Cell> held)
         {
@@ -94,7 +97,7 @@ namespace Yeobaek
             else if (mode == "pulse") yield return MakeAttack("관통 충격", type.pulse, Cross(from.Reverse), "pierce", from.Reverse);
             else if (type.pattern == "eye")
                 yield return MakeAttack("관통 응시", type.damage, (target.HasValue ? new[] { target.Value } : Cells(0).Concat(Cells(1)))
-                    .Where(q => from.Distance(q) <= type.range), "pierce");
+                    .Where(q => from.Distance(q) <= type.range && (type.CanPierce || q.side == from.side)), "pierce");
             else if (type.pattern == "line")
             {
                 foreach (var direction in Directions)
@@ -108,13 +111,13 @@ namespace Yeobaek
                     .Where(q => q.side == from.side && from.Distance(q) > 0 && from.Distance(q) <= type.range && !Blocked(q) && ClearRay(from, q)), "projectile");
             else if (type.pattern == "area")
                 yield return MakeAttack("강타", type.damage, Around(from).Where(q => !Blocked(q)), "area", from);
-            else yield return MakeAttack(type.id == "tracker" ? "그림자 베기" : "인접 공격", type.damage, Adjacent(from).Where(q => !Blocked(q)), "melee");
+            else yield return MakeAttack(type.Ai == "tracker" ? "그림자 베기" : "인접 공격", type.damage, Adjacent(from).Where(q => !Blocked(q)), "melee");
         }
 
         private Attack Aim(Enemy e, Cell from, Cell at)
         {
             var attack = AttackOptions(e, from, target: at).FirstOrDefault(a => a.Tiles.Contains(at));
-            if (attack != null && (attack.Style is "melee" or "projectile" || e.Type.id == "eye"))
+            if (attack != null && (attack.Style is "melee" or "projectile" || e.Type.Ai == "eye"))
             {
                 attack.Tiles = new[] { at };
                 attack.Target = at;
@@ -125,15 +128,15 @@ namespace Yeobaek
         private Mobility EnemyMoves(Enemy e, HashSet<Cell> held)
         {
             var result = new Mobility();
-            if (e.Type.id == "knight")
+            if (e.Type.Ai == "knight")
             {
                 result.Mode = ((Turn - 1) % 3) switch { 0 => "charge", 1 => "guard", _ => "sweep" };
                 if (result.Mode == "charge") result.Charge = Charges(e, held);
                 return result;
             }
-            if (e.Type.id == "tracker" && Turn % 3 == 0) { result.Mode = "pulse"; return result; }
+            if (e.Type.Ai == "tracker" && e.Type.CanPierce && Turn % 3 == 0) { result.Mode = "pulse"; return result; }
             var steps = Points(e.At, e.Type.movement, e, held);
-            if (e.Type.id is not ("ghost" or "tracker") || Player.At.side == e.At.side)
+            if (!e.Type.CanCross || Player.At.side == e.At.side)
             {
                 result.Walk = steps;
                 return result;
@@ -145,7 +148,7 @@ namespace Yeobaek
             var cost = Distances(e, goals, held);
             result.Walk = steps.Where(s => cost(s.At) < cost(e.At))
                 .OrderBy(s => cost(s.At)).ThenBy(s => s.At.Distance(Player.At)).ToList();
-            if (result.Walk.Count == 0 && e.Type.id == "tracker" && (Phase != Phase.Enemy || trackerFallback.Contains(e.Id)))
+            if (result.Walk.Count == 0 && e.Type.Ai == "tracker" && e.Type.CanPierce && (Phase != Phase.Enemy || trackerFallback.Contains(e.Id)))
                 result.Mode = "pulse";
             return result;
         }
@@ -236,7 +239,7 @@ namespace Yeobaek
                     return moves.Cross.Length > 0 ? MakePlan(at, moves.Cross, movement: "이면 추적") :
                         MakePlan(at, moves.Walk.FirstOrDefault()?.Path, movement: "전환 지점 확보");
             }
-            if (e.Type.id == "eye") return MakePlan(at, attack: Aim(e, at, hero));
+            if (e.Type.Ai == "eye") return MakePlan(at, attack: Aim(e, at, hero));
             if (at.side != hero.side) return Patrol(e, moves.Walk);
 
             var current = Aim(e, at, hero);

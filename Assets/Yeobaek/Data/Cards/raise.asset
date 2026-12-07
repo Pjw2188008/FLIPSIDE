@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce4c60eb8826f0f4bb8175cabb490b7a, type: 3}
+  m_Name: raise
+  m_EditorClassIdentifier: 
+  rules:
+    id: raise
+    name: "\uC22B\uC790 \uC218\uC815"
+    type: special
+    condition: low
+    description: "\uB2E4\uB978 \uBBF8\uC0AC\uC6A9 \uC8FC\uC0AC\uC704\uC758 \uB208\uAE08
+      +2"
+    distance: 0
+    damage: 0
+    range: 0
+    shield: 0
+    heal: 0
+    finishDamage: 8
+    counterDamage: 4
+    cross: 0
+    usesPerTurn: 1
+    usesPerBattle: 0
+  artwork: {fileID: 21300000, guid: 39b9bcbf1b374c5281bc63584ac431bf, type: 3}

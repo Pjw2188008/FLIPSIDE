@@ -1,1 +1,1 @@
-{"name":"Yeobaek.Runtime","rootNamespace":"Yeobaek","references":["Yeobaek.Core"],"autoReferenced":true}
+{"name":"Yeobaek.Runtime","rootNamespace":"Yeobaek","references":["Yeobaek.Core","UnityEngine.UI","Unity.TextMeshPro","Unity.InputSystem"],"autoReferenced":true}

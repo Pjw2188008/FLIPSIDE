@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7db9cd66168320478abb7f0259789ff, type: 3}
+  m_Name: lightPage
+  m_EditorClassIdentifier: 
+  rules:
+    id: lightPage
+    name: "\uAC00\uBCBC\uC6B4 \uC885\uC774"
+    description: "\uCE74\uB4DC \uAE30\uBC18 \uC591\uBA74 \uC804\uD658 \uC2DC \uC8FC\uC0AC\uC704
+      \uC720\uC9C0 \xB7 \uC804\uD658 \uC81C\uD55C \uC801\uC6A9"
+    value: 0
+  trigger: "\uCE74\uB4DC \uAE30\uBC18 \uC591\uBA74 \uC804\uD658 \uC2DC \uC8FC\uC0AC\uC704
+    \uC720\uC9C0 \xB7 \uC804\uD658 \uC81C\uD55C \uC801\uC6A9"
+  icon: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}

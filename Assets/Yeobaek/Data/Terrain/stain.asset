@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8530ee24f16b674da5a80e4613243ee, type: 3}
+  m_Name: stain
+  m_EditorClassIdentifier: 
+  rules:
+    id: stain
+    name: "\uC789\uD06C \uBC88\uC9D0"
+    description: "\uC591\uBA74 \uB300\uC751 \uC88C\uD45C\uC5D0 \uB0A8\uC2B5\uB2C8\uB2E4.
+      \uD134 \uC815\uC0B0 \uC2DC \uC774 \uCE78\uC758 \uC720\uB2DB\uC5D0 \uD53C\uD574
+      2\uB97C \uC90D\uB2C8\uB2E4."
+    mark: "\u25CF"
+    value: 2
+  prefab: {fileID: 7653791517481663523, guid: dff6fe8f4cb01a04695a30ebfaa42e49, type: 3}
