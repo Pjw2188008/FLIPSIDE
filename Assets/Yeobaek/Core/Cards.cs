@@ -160,10 +160,28 @@ namespace Yeobaek
 
         public int FreeMoveDistance => Math.Max(0, Rules.tactics.freeMoveDistance + Value(AugmentEffect.MoveDistance));
 
+        private static readonly (DieCondition kind, int face)[] StarterConditions =
+        {
+            (DieCondition.AtMost, 2), (DieCondition.Even, 0), (DieCondition.AtLeast, 4), (DieCondition.Odd, 0)
+        };
+
+        public (DieCondition kind, int face) BoostCondition(Card card)
+        {
+            var authored = (kind: card.boostCondition, face: card.boostFace);
+            if (!Rules.tactics.rotateStarterConditions || Stats.Turns <= 1 || !Rules.starter.Contains(card.id))
+                return authored;
+            int start = Array.FindIndex(StarterConditions, rule => rule.kind == authored.kind &&
+                (rule.kind is DieCondition.Even or DieCondition.Odd || rule.face == authored.face));
+            return StarterConditions[(start + Stats.Turns - 1) % StarterConditions.Length];
+        }
+
+        public bool IsBoosted(Card card, int die, bool pierce = false)
+            => card.BoostedBy(die, BoostCondition(card), pierce);
+
         public ActionPreview CardEffects(Card card, int die, bool pierce = false, bool freeMove = false, bool freeFlip = false)
         {
             if (freeMove || freeFlip) die = 0;
-            bool boosted = card.BoostedBy(die, pierce);
+            bool boosted = IsBoosted(card, die, pierce);
             int Boost(EffectBonus kind) => boosted && card.boostEffect == kind ? card.boostValue : 0;
             int damageBonus = pierce
                 ? (boosted ? card.pierceDamageBoost == DamageBoost.DieFace ? die : card.pierceBoost : 0)

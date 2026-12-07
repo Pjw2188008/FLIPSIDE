@@ -13,6 +13,7 @@ namespace Yeobaek
         [SerializeField] private Image artwork, selection, categoryMarker;
         [SerializeField] private CanvasGroup contents;
         [SerializeField] private Animator animator;
+        [SerializeField] private EffectTiles effects;
         public Action Clicked, Entered, Exited;
         public Action<int> DieDropped;
 
@@ -21,11 +22,13 @@ namespace Yeobaek
             if (button != null) button.onClick.AddListener(() => Clicked?.Invoke());
         }
 
-        public void Bind(string name, string kind = "", string description = "", Sprite art = null, Color? accent = null)
+        public void Bind(string name, string kind = "", string description = "", Sprite art = null, Color? accent = null,
+            string[] stats = null)
         {
             title.text = name;
             if (category != null) category.text = kind;
             if (detail != null) detail.text = description;
+            if (effects != null) effects.Bind(stats);
             if (artwork != null)
             {
                 artwork.sprite = art;

@@ -57,6 +57,8 @@ namespace Yeobaek.Tests
             yield return new WaitUntil(() => !game.InputLocked);
             Assert.That(game.Battle.Turn, Is.EqualTo(2));
             Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Battle));
+            var attack = GameObject.Find("Card 2").GetComponentsInChildren<TMP_Text>();
+            Assert.That(attack.Any(label => label.text.Contains(GameLanguage.Text("짝수"))), Is.True);
             LogAssert.NoUnexpectedReceived();
         }
 

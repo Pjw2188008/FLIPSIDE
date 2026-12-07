@@ -21,7 +21,7 @@ namespace Yeobaek.Tests
         [Serializable] private class Command { public string id, value; public int die, option; public bool pierce, free; }
 
         [Test]
-        public void AuthoredCampaignClearsEveryPageAndTheBossWithSeed42()
+        public void AuthoredCampaignClearsEveryPageAndTheBossWithRotatingConditions()
         {
             var fixture = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Yeobaek/Tests/EditMode/TacticalStarterReplay.json");
             var run = JsonUtility.FromJson<Run>(fixture.text);

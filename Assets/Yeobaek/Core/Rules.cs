@@ -44,12 +44,15 @@ namespace Yeobaek
         public int usesPerTurn = 1, usesPerBattle;
         public bool Cross => action == CardAction.Flip;
 
-        public bool BoostedBy(int die, bool pierce = false) => die >= 1 && die <= 6 && (pierce ? pierceDamageBoost == DamageBoost.DieFace || pierceBoost > 0 :
-            boostEffect == EffectBonus.Damage && damageBoost == DamageBoost.DieFace || boostValue > 0) && (boostCondition switch
+        public bool BoostedBy(int die, bool pierce = false) => BoostedBy(die, (boostCondition, boostFace), pierce);
+
+        internal bool BoostedBy(int die, (DieCondition kind, int face) condition, bool pierce)
+            => die >= 1 && die <= 6 && (pierce ? pierceDamageBoost == DamageBoost.DieFace || pierceBoost > 0 :
+            boostEffect == EffectBonus.Damage && damageBoost == DamageBoost.DieFace || boostValue > 0) && (condition.kind switch
         {
-            DieCondition.AtLeast => die >= boostFace,
-            DieCondition.AtMost => die <= boostFace,
-            DieCondition.Exact => die == boostFace,
+            DieCondition.AtLeast => die >= condition.face,
+            DieCondition.AtMost => die <= condition.face,
+            DieCondition.Exact => die == condition.face,
             DieCondition.Odd => die % 2 == 1,
             DieCondition.Even => die % 2 == 0,
             _ => true
@@ -91,6 +94,7 @@ namespace Yeobaek
     [Serializable]
     public class TacticalRules
     {
+        public bool rotateStarterConditions = true;
         public bool freeMove = true;
         public int freeMoveDistance = 2;
         public bool dieAdjustment = true;

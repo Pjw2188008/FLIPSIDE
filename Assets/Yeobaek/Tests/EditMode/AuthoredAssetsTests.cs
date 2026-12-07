@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -84,6 +85,71 @@ namespace Yeobaek.Tests
                 scroll.FindProperty("rules.boostValue").intValue = originalBoost;
                 scroll.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.ClearDirty(card);
+            }
+        }
+
+        [Test]
+        public void SelectionStatsFitTheirTilesAndSeparateTheDamageBonus()
+        {
+            var battle = new Battle(AuthoredBattle.Catalog().CreateRules());
+            foreach (var card in battle.Rules.cards)
+                Assert.That(CombatText.CardTiles(battle, card).Length, Is.InRange(1, 4), card.id);
+            foreach (var augment in battle.Rules.augments)
+                Assert.That(CombatText.AugmentTiles(augment, battle.Rules).Length, Is.InRange(1, 4), augment.id);
+
+            var attack = battle.Rules.Card("attack");
+            var action = battle.CardEffects(attack, 1);
+            Assert.That(CombatText.CardTiles(battle, attack, action), Does.Contain($"{GameLanguage.Text("피해")} 3 + 1"));
+
+            foreach (string path in new[] { "Cards/CardReward", "Cards/InventoryCard", "UI/AugmentReward" })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Yeobaek/Prefabs/{path}.prefab");
+                var tiles = prefab.GetComponentInChildren<EffectTiles>(true);
+                Assert.That(tiles, Is.Not.Null, path);
+                var values = new SerializedObject(tiles).FindProperty("values");
+                Assert.That(values.arraySize, Is.EqualTo(4), path);
+                for (int i = 0; i < values.arraySize; i++)
+                    Assert.That(values.GetArrayElementAtIndex(i).objectReferenceValue, Is.Not.Null, path);
+            }
+        }
+
+        [Test]
+        public void SelectionDescriptionsFitInKoreanAndEnglish()
+        {
+            var rules = AuthoredBattle.Catalog().CreateRules();
+            string preference = PlayerPrefs.GetString(GameLanguage.PreferenceKey);
+            try
+            {
+                foreach (string language in new[] { "ko", "en" })
+                {
+                    PlayerPrefs.SetString(GameLanguage.PreferenceKey, language);
+                    GameLanguage.Load();
+                    foreach (string path in new[] { "Cards/CardReward", "Cards/InventoryCard", "UI/AugmentReward" })
+                    {
+                        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Yeobaek/Prefabs/{path}.prefab");
+                        var item = new SerializedObject(prefab.GetComponent<NotebookItem>());
+                        var label = (TMP_Text)item.FindProperty("detail").objectReferenceValue;
+                        Assert.That(label.gameObject.activeSelf, Is.True, path);
+                        var text = path == "UI/AugmentReward"
+                            ? rules.augments.Select(CombatText.AugmentDescription)
+                            : rules.cards.Select(card => GameLanguage.Text(card.description));
+                        foreach (string description in text)
+                        {
+                            Assert.That(description, Is.Not.Empty, path);
+                            if (language == "en")
+                                Assert.That(description.Any(c => c >= '\uAC00' && c <= '\uD7A3'), Is.False, description);
+                            var rect = label.rectTransform.rect;
+                            float height = label.GetPreferredValues(description, rect.width, float.PositiveInfinity).y;
+                            Assert.That(height, Is.LessThanOrEqualTo(rect.height), description);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                if (preference.Length == 0) PlayerPrefs.DeleteKey(GameLanguage.PreferenceKey);
+                else PlayerPrefs.SetString(GameLanguage.PreferenceKey, preference);
+                GameLanguage.Load();
             }
         }
 

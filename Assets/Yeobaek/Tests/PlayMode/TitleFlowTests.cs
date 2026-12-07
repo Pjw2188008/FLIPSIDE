@@ -300,7 +300,8 @@ namespace Yeobaek.Tests
                 Assert.That(GameObject.Find("AdjustMinus").GetComponent<Button>().IsInteractable(), Is.False);
                 Click("Card 3");
                 Assert.That(game.Preview.Shield, Is.EqualTo(3));
-                Assert.That(game.DescribeAction(game.Preview), Does.Contain("+3"));
+                var effects = GameObject.Find("TrayEffectTiles").GetComponentsInChildren<TMP_Text>();
+                Assert.That(effects.Any(label => label.text == $"{GameLanguage.Text("보호막")} 3"), Is.True);
             }
             finally
             {

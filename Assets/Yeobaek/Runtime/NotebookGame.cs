@@ -156,6 +156,7 @@ namespace Yeobaek
             if (!tutorial && PlayerPrefs.GetInt(FirstBattleGuide.CompletedKey, 0) == 1) { StartCampaign(); return; }
 
             var rules = catalog.CreateRules();
+            rules.tactics.rotateStarterConditions = false;
             var practice = practiceStage.ToRules();
             guide.Begin(practice.start, rules.tactics);
             rules.stages = new[] { practice };
@@ -313,10 +314,10 @@ namespace Yeobaek
             id == "attack" && Battle.Describe(id, DieIndex, true).Reason.Length == 0);
 
         public bool CardBoosted(string id) => Battle.DraftPending
-            ? Battle.Rules.Card(id).BoostedBy(DraftFace)
+            ? Battle.IsBoosted(Battle.Rules.Card(id), DraftFace)
             : DieIndex >= 0 && CardAvailable(id) &&
             !(id == SelectedCard && (FreeFlipSelected || FreeMoveSelected)) &&
-            Battle.Rules.Card(id).BoostedBy(Battle.Dice[DieIndex], id == SelectedCard && piercing) &&
+            Battle.IsBoosted(Battle.Rules.Card(id), Battle.Dice[DieIndex], id == SelectedCard && piercing) &&
             (Battle.Describe(id, DieIndex).Reason.Length == 0 ||
                 id == "attack" && Battle.Describe(id, DieIndex, true).Reason.Length == 0);
 
@@ -671,65 +672,57 @@ namespace Yeobaek
             }
         }
 
-        public string DescribeAction(ActionPreview action)
+        public string[] ActionTiles(ActionPreview action, Target target)
         {
-            if (Battle.ChoosingReroll) return GameLanguage.Text("다시 쓰기 · 돌려받을 눈금을 고르세요.");
-            if (action != null) return CombatText.Result(action);
-            if (HoveredCard != null)
+            if (Battle.ChoosingReroll || InputLocked) return Array.Empty<string>();
+            if (target?.Die >= 0)
             {
-                var card = Battle.Rules.Card(HoveredCard);
-                int die = Battle.DraftPending ? DraftFace : DieIndex < 0 ? 0 : Battle.Dice[DieIndex];
-                return CombatText.Result(Battle.CardEffects(card, die));
+                var selected = new[] { target }.Concat(action.Options.Where(o => extraDice.Contains(o.Die)));
+                return selected.Select(o => GameLanguage.Format("주사위 {0} → {1}", Battle.Dice[o.Die], o.Value)).ToArray();
             }
-            if (Battle.DraftPending) return InPractice
-                ? GameLanguage.Text("연습용 주사위는 왼쪽부터 세 개를 선택하세요.")
-                : "";
-            if (feedback != null) return feedback();
-            if (InputLocked) return GameLanguage.Text(Frame?.Action ?? "전투 정산 중");
-            if (Battle.Phase == Phase.Title) return "";
-            if (DieIndex < 0) return GameLanguage.Text("카드를 살펴보거나 주사위를 선택하세요.");
-            return GameLanguage.Format("주사위 {0} 선택됨 · 강조된 카드는 강화됩니다.", Battle.Dice[DieIndex]);
+
+            var card = action?.Card ?? Battle.Rules.Card(HoveredCard);
+            if (card == null) return Array.Empty<string>();
+            if (action == null)
+            {
+                int die = Battle.DraftPending ? DraftFace : DieIndex < 0 ? 0 : Battle.Dice[DieIndex];
+                action = Battle.CardEffects(card, die);
+            }
+            var hit = target?.Hits?.FirstOrDefault(h => h.At == Hovered) ?? target?.Hits?.FirstOrDefault();
+            return CombatText.CardTiles(Battle, card, action, hit, (target?.Hits?.Count ?? 0) - 1);
         }
 
-        public string DescribeTarget(ActionPreview a, Target target)
+        public string DescribeAction(ActionPreview action)
+        {
+            if (Battle.ChoosingReroll) return GameLanguage.Text("돌려받을 눈금을 고르세요.");
+            if (Battle.DraftPending && InPractice)
+                return GameLanguage.Text("연습용 주사위는 왼쪽부터 세 개를 선택하세요.");
+            if (action == null && feedback != null) return feedback();
+            return "";
+        }
+
+        public string DescribeTarget(ActionPreview action, Target target)
         {
             if (Battle.DraftPending || Battle.ChoosingReroll) return "";
-            if (a == null)
+            if (action == null)
             {
                 if (HoveredCard != null && DieIndex >= 0 && !CardAvailable(HoveredCard))
                     return GameLanguage.RuleMessage(Battle.Describe(HoveredCard, DieIndex).Reason);
                 return Battle.TerrainAt(Battle.Player.At) == "tear" ? GameLanguage.RuleMessage(Battle.TearError()) : "";
             }
-            if (a.Reason.Length > 0) return GameLanguage.RuleMessage(a.Reason);
-            if (GuideStep == FirstBattleGuide.Step.Pierce && !a.Pierce) return GameLanguage.Text("양면 관통을 선택하세요.");
-            if (target == null) return feedback?.Invoke() ?? GameLanguage.Text(a.Options.Any(o => o.Die >= 0) ? "바꿀 주사위를 누르세요." :
-                CanApply ? "행동 실행을 누르세요." : "테두리가 표시된 칸을 누르세요.");
-            if (target.Hits?.Count > 0)
+            if (action.Reason.Length > 0) return GameLanguage.RuleMessage(action.Reason);
+            if (GuideStep == FirstBattleGuide.Step.Pierce && !action.Pierce) return GameLanguage.Text("양면 관통을 선택하세요.");
+            if (target == null)
+                return feedback?.Invoke() ?? (action.Options.Any(o => o.Die >= 0) ? GameLanguage.Text("바꿀 주사위를 누르세요.") : "");
+            if (target.Die >= 0 && action.ExtraTargets > extraDice.Count)
+                return GameLanguage.Text("추가 대상 선택 가능");
+            if (target.At is Cell at)
             {
-                // Every affected tile shows damage on the board. The tray shows detailed HP for the hovered enemy.
-                var hit = target.Hits.FirstOrDefault(h => h.At == Hovered) ?? target.Hits[0];
-                string name = GameLanguage.Text(hit.Enemy.Type.name);
-                string hp = GameLanguage.Format("체력 {0} → {1}", hit.Enemy.Hp, hit.Enemy.Hp - hit.Lost);
-                string damage = GameLanguage.Format("피해 {0}", hit.Total);
-                string shield = hit.Absorbed > 0 ? " · " +
-                    GameLanguage.Format("보호막 {0} → {1}", hit.Enemy.Shield, hit.Enemy.Shield - hit.Absorbed) : "";
-                int augmentDamage = hit.Bonuses.Sum(b => b.value);
-                string bonuses = (augmentDamage > 0 ? " · " + GameLanguage.Format("증강 +{0}", augmentDamage) : "") +
-                    (hit.Weakness > 0 ? " · " + GameLanguage.Format("약점 +{0}", hit.Weakness) : "");
-                string others = target.Hits.Count > 1 ? " · " + GameLanguage.Format("외 {0}명", target.Hits.Count - 1) : "";
-                return $"{name} · {hp} · {damage}{shield}{bonuses}{others}";
+                if (Battle.TerrainAt(at) == "stain")
+                    return GameLanguage.Format("턴 정산 피해 {0}", Battle.Rules.Terrain("stain").value);
+                if (action.Card.Cross && Battle.Alive.Any(e => Battle.EnemyRanges(e).After.Contains(at)))
+                    return GameLanguage.Text("도착할 면에 위험 지역 존재");
             }
-            if (target.Die >= 0)
-            {
-                var selected = new[] { target }.Concat(a.Options.Where(o => extraDice.Contains(o.Die)));
-                string prediction = string.Join(" · ", selected.Select(o =>
-                    GameLanguage.Format("주사위 {0} → {1}", Battle.Dice[o.Die], o.Value)));
-                return a.ExtraTargets > 0 ? prediction + " · " + GameLanguage.Text("추가 대상 선택 가능") : prediction;
-            }
-            if (target.At is Cell q)
-                return GameLanguage.Position(q) + (target.Path != null ? " · " + GameLanguage.Format("이동 {0}칸", target.Path.Length) : "") +
-                    (Battle.TerrainAt(q) == "stain" ? " · " + GameLanguage.Format("턴 정산 피해 {0}", Battle.Rules.Terrain("stain").value) : "") +
-                    (a.Card.Cross && Battle.Alive.Any(e => Battle.EnemyRanges(e).After.Contains(q)) ? " · " + GameLanguage.Text("도착할 면에 위험 지역 존재") : "");
             return "";
         }
     }

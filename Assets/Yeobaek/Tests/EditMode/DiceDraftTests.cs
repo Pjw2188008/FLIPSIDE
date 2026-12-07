@@ -47,6 +47,32 @@ namespace Yeobaek.Tests
         }
 
         [Test]
+        public void StarterConditionsRotateAtTurnStartAndRewardConditionsStayAuthored()
+        {
+            var battle = new Battle(AuthoredBattle.Rules(), 42, () => 1);
+            battle.StartStage();
+            var attack = battle.Rules.Card("attack");
+            var reward = battle.Rules.Card("heavy");
+            battle.Loadout.Add(reward.id);
+            var starters = battle.Rules.starter.Select(battle.Rules.Card).ToArray();
+            var first = starters.Select(battle.BoostCondition).ToArray();
+
+            Assert.That(battle.CardEffects(attack, 1).Damage, Is.EqualTo(4));
+            Assert.That(battle.ConfirmDice(new[] { 0, 1, 2 }), Is.True);
+            Assert.That(starters.Select(battle.BoostCondition), Is.EqualTo(first));
+            Assert.That(battle.EndTurn(), Is.True);
+
+            Assert.That(battle.DraftPending, Is.True);
+            Assert.That(starters.Select((card, i) => battle.BoostCondition(card) != first[i]).All(changed => changed), Is.True);
+            Assert.That(battle.BoostCondition(reward), Is.EqualTo((reward.boostCondition, reward.boostFace)));
+            Assert.That(battle.CardEffects(attack, 1).Damage, Is.EqualTo(3));
+            Assert.That(battle.CardEffects(attack, 4).Damage, Is.EqualTo(7));
+            Assert.That(battle.CardEffects(attack, 4, pierce: true).Damage, Is.EqualTo(6));
+            Assert.That(battle.CardEffects(reward, 5).Damage, Is.EqualTo(9));
+            Assert.That(attack.boostCondition, Is.EqualTo(DieCondition.AtMost));
+        }
+
+        [Test]
         public void InspectorRollAndKeepBonusesAreIndependent()
         {
             var rules = AuthoredBattle.Rules();

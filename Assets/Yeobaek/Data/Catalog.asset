@@ -117,6 +117,7 @@ MonoBehaviour:
   loadoutLimit: 6
   augmentLimit: 5
   tactics:
+    rotateStarterConditions: 1
     freeMove: 1
     freeMoveDistance: 2
     dieAdjustment: 1
