@@ -40,17 +40,30 @@ namespace Yeobaek
             EditorGUILayout.PropertyField(serializedObject.FindProperty("artwork"), new GUIContent("카드 이미지"));
             ContentFields.Choose(rules.FindPropertyRelative("type"), "카드 유형",
                 new[] { "move", "attack", "guard", "flip", "special" }, new[] { "이동", "공격", "방어", "양면", "특수" });
-            ContentFields.Choose(rules.FindPropertyRelative("condition"), "주사위 조건",
-                new[] { "any", "low", "even", "odd", "three", "four", "five", "six" },
-                new[] { "모든 숫자", "2 이하", "짝수", "홀수", "3 이상", "4 이상", "5 이상", "6" });
-            ContentFields.Show(rules, "damage", "기본 피해 (-1은 눈금)");
-            ContentFields.Show(rules, "distance", "이동 거리 (-1은 눈금)");
-            ContentFields.Show(rules, "range", "공격 사거리");
-            ContentFields.Show(rules, "shield", "보호막 (-1은 눈금)");
-            ContentFields.Show(rules, "heal", "회복");
-            if (rules.FindPropertyRelative("id").stringValue == "finish") ContentFields.Show(rules, "finishDamage", "체력 절반 이하 피해");
-            if (rules.FindPropertyRelative("id").stringValue == "counter") ContentFields.Show(rules, "counterDamage", "반격 피해");
-            ContentFields.Show(rules, "cross", "실제 양면 전환");
+            ContentFields.Show(rules, "action", "기본 효과 유형");
+            ContentFields.Show(rules, "distance", "기본 이동 거리");
+            ContentFields.Show(rules, "range", "기본 사거리");
+            ContentFields.Show(rules, "damage", "기본 피해");
+            ContentFields.Show(rules, "shield", "기본 보호막");
+            ContentFields.Show(rules, "heal", "기본 회복");
+            ContentFields.Show(rules, "push", "기본 밀치기 거리");
+            ContentFields.Show(rules, "counterDamage", "기본 반격 피해");
+            ContentFields.Show(rules, "adjust", "기본 눈금 수정량");
+            ContentFields.Show(rules, "lowHpBonus", "대상 체력 절반 이하 추가 피해");
+            ContentFields.Show(rules, "afterFlipBonus", "전환한 턴 추가 피해");
+            if (rules.FindPropertyRelative("id").stringValue == "attack")
+            {
+                ContentFields.Show(rules, "pierceDamage", "양면 관통 기본 피해");
+                ContentFields.Show(rules, "pierceDamageBoost", "양면 관통 강화 방식");
+                ContentFields.Show(rules, "pierceBoost", "양면 관통 고정 강화 피해");
+            }
+            EditorGUILayout.Space();
+            ContentFields.Show(rules, "boostCondition", "강화 조건 유형");
+            ContentFields.Show(rules, "boostFace", "강화 조건 숫자");
+            ContentFields.Show(rules, "boostEffect", "강화 효과 유형");
+            if (rules.FindPropertyRelative("boostEffect").enumValueIndex == (int)EffectBonus.Damage)
+                ContentFields.Show(rules, "damageBoost", "피해 강화 방식");
+            ContentFields.Show(rules, "boostValue", "고정 강화 효과 수치");
             ContentFields.Show(rules, "usesPerTurn", "턴당 사용 횟수 (0은 무제한)");
             ContentFields.Show(rules, "usesPerBattle", "전투당 사용 횟수 (0은 무제한)");
             serializedObject.ApplyModifiedProperties();
@@ -66,7 +79,8 @@ namespace Yeobaek
             var rules = serializedObject.FindProperty("rules");
             ContentFields.Identity(rules);
             ContentFields.Show(rules, "description", "게임에 표시할 설명");
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("trigger"), new GUIContent("효과와 발동 조건 메모"));
+            ContentFields.Show(rules, "effect", "효과와 발동 조건 유형");
+            ContentFields.Show(rules, "threshold", "조건 눈금·체력 비율·턴 간격");
             ContentFields.Show(rules, "value", "효과 수치");
             EditorGUILayout.PropertyField(serializedObject.FindProperty("icon"), new GUIContent("증강 아이콘"));
             serializedObject.ApplyModifiedProperties();

@@ -15,8 +15,8 @@ MonoBehaviour:
   rules:
     id: movingGuard
     name: "\uC774\uB3D9 \uBC29\uC5B4"
-    description: "\uC774\uB3D9 \uCE74\uB4DC \uC0AC\uC6A9 \uC2DC \uBCF4\uD638\uB9C9
-      2"
+    description: "\uC774\uB3D9 \uCE74\uB4DC \uC0AC\uC6A9 \uC2DC \uBCF4\uD638\uB9C9 2"
+    effect: 11
     value: 2
-  trigger: "\uC774\uB3D9 \uCE74\uB4DC \uC0AC\uC6A9 \uC2DC \uBCF4\uD638\uB9C9 2"
+    threshold: 0
   icon: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}

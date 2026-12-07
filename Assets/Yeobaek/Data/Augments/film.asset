@@ -16,6 +16,7 @@ MonoBehaviour:
     id: film
     name: "\uBCF4\uD638 \uD544\uB984"
     description: "\uBC29\uC5B4 \uCE74\uB4DC \uBCF4\uD638\uB9C9 +2"
+    effect: 6
     value: 2
-  trigger: "\uBC29\uC5B4 \uCE74\uB4DC \uBCF4\uD638\uB9C9 +2"
+    threshold: 0
   icon: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}

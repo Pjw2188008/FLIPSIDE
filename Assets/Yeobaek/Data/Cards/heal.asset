@@ -16,16 +16,24 @@ MonoBehaviour:
     id: heal
     name: "\uC751\uAE09\uCC98\uCE58"
     type: guard
-    condition: three
-    description: "\uCCB4\uB825 3 \uD68C\uBCF5 \xB7 \uC804\uD22C\uB2F9 1\uD68C"
+    description: "\uC804\uD22C\uB2F9 \uD55C \uBC88 \uCCB4\uB825\uC744 \uD68C\uBCF5\uD569\uB2C8\uB2E4."
+    action: 4
+    boostCondition: 1
+    boostFace: 3
+    boostEffect: 3
+    boostValue: 2
     distance: 0
     damage: 0
     range: 0
     shield: 0
-    heal: 3
-    finishDamage: 8
-    counterDamage: 4
-    cross: 0
+    heal: 2
+    push: 0
+    counterDamage: 0
+    adjust: 0
+    pierceDamage: 0
+    pierceBoost: 0
+    lowHpBonus: 0
+    afterFlipBonus: 0
     usesPerTurn: 1
     usesPerBattle: 1
   artwork: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}

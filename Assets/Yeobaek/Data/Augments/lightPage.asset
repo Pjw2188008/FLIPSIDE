@@ -15,9 +15,8 @@ MonoBehaviour:
   rules:
     id: lightPage
     name: "\uAC00\uBCBC\uC6B4 \uC885\uC774"
-    description: "\uCE74\uB4DC \uAE30\uBC18 \uC591\uBA74 \uC804\uD658 \uC2DC \uC8FC\uC0AC\uC704
-      \uC720\uC9C0 \xB7 \uC804\uD658 \uC81C\uD55C \uC801\uC6A9"
-    value: 0
-  trigger: "\uCE74\uB4DC \uAE30\uBC18 \uC591\uBA74 \uC804\uD658 \uC2DC \uC8FC\uC0AC\uC704
-    \uC720\uC9C0 \xB7 \uC804\uD658 \uC81C\uD55C \uC801\uC6A9"
+    description: "\uD134\uB9C8\uB2E4 \uCCAB \uCE74\uB4DC \uC591\uBA74 \uC804\uD658\uC744 \uBB34\uB8CC\uB85C \uC120\uD0DD \uAC00\uB2A5"
+    effect: 13
+    value: 1
+    threshold: 0
   icon: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}

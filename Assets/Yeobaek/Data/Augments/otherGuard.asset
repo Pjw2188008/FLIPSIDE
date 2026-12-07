@@ -16,6 +16,7 @@ MonoBehaviour:
     id: otherGuard
     name: "\uC774\uBA74 \uBCF4\uD638"
     description: "\uC804\uD658 \uC2DC \uBCF4\uD638\uB9C9 3"
+    effect: 15
     value: 3
-  trigger: "\uC804\uD658 \uC2DC \uBCF4\uD638\uB9C9 3"
+    threshold: 0
   icon: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}

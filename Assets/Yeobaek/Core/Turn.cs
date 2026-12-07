@@ -19,7 +19,7 @@ namespace Yeobaek
 
         public IEnumerable<TurnFrame> EnemyTurn()
         {
-            if (Phase != Phase.Battle) yield break;
+            if (!CanPlay) yield break;
             var queue = Alive.ToArray();
             var allies = new List<Plan>();
             trackerFallback = new HashSet<int>(queue.Where(e => e.Type.Ai == "tracker" && EnemyMoves(e, new HashSet<Cell>()).Mode == "pulse").Select(e => e.Id));
@@ -95,10 +95,10 @@ namespace Yeobaek
                         if (hit)
                         {
                             HurtPlayer(attack.Damage, $"{enemy.Type.name}의 {attack.Name}");
-                            if (Player.Hp > 0 && counter && (enemy.At.side == Player.At.side || enemy.Boss) && enemy.At.Distance(Player.At) == 1)
+                            if (Player.Hp > 0 && counterDamage > 0 && (enemy.At.side == Player.At.side || enemy.Boss) && enemy.At.Distance(Player.At) == 1)
                             {
-                                counter = false;
-                                HurtEnemy(enemy, Rules.Card("counter").counterDamage, new Cell(Player.At.side, enemy.At.x, enemy.At.y), "반격");
+                                HurtEnemy(enemy, counterDamage, new Cell(Player.At.side, enemy.At.x, enemy.At.y), "반격");
+                                counterDamage = 0;
                             }
                             yield return Frame("impact", "피해 정산", Player.At);
                             Events.Clear();
@@ -151,7 +151,7 @@ namespace Yeobaek
 
         public bool EndTurn()
         {
-            if (Phase != Phase.Battle) return false;
+            if (!CanPlay) return false;
             foreach (var frame in EnemyTurn()) { }
             return true;
         }

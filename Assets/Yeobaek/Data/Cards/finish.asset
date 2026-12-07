@@ -16,17 +16,25 @@ MonoBehaviour:
     id: finish
     name: "\uB9C8\uBB34\uB9AC"
     type: attack
-    condition: three
-    description: "\uC778\uC811\uD55C \uC801\uC5D0\uAC8C \uD53C\uD574 5, \uCCB4\uB825
-      \uC808\uBC18 \uC774\uD558\uC774\uBA74 8"
+    description: "\uCCB4\uB825\uC774 \uC808\uBC18 \uC774\uD558\uC778 \uC801\uC5D0\uAC8C \uCD94\uAC00 \uD53C\uD574\uB97C \uC90D\uB2C8\uB2E4."
+    action: 1
+    boostCondition: 1
+    boostFace: 3
+    boostEffect: 1
+    boostValue: 0
+    damageBoost: 1
     distance: 0
-    damage: 5
+    damage: 4
     range: 1
     shield: 0
     heal: 0
-    finishDamage: 8
-    counterDamage: 4
-    cross: 0
+    push: 0
+    counterDamage: 0
+    adjust: 0
+    pierceDamage: 0
+    pierceBoost: 0
+    lowHpBonus: 2
+    afterFlipBonus: 0
     usesPerTurn: 1
     usesPerBattle: 0
   artwork: {fileID: 21300000, guid: e8fd1d57b22c4b8389eba730e895ebaf, type: 3}

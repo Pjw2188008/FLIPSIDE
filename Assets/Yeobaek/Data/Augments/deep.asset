@@ -15,7 +15,8 @@ MonoBehaviour:
   rules:
     id: deep
     name: "\uAE4A\uC740 \uD544\uC555"
-    description: "\uBC18\uB300 \uBA74\uC758 \uC801\uC5D0\uAC8C \uD53C\uD574 +3"
-    value: 3
-  trigger: "\uBC18\uB300 \uBA74\uC758 \uC801\uC5D0\uAC8C \uD53C\uD574 +3"
+    description: "\uBC18\uB300 \uBA74\uC758 \uC801\uC5D0\uAC8C \uD53C\uD574 +2"
+    effect: 16
+    value: 2
+    threshold: 0
   icon: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}

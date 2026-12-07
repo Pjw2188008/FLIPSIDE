@@ -914,7 +914,7 @@
     },
     {
       "ko": "전환 후 이번 턴 다음 공격 피해 +3",
-      "en": "After flipping, your next attack this turn deals +3 damage."
+      "en": "Your next attack this turn after flipping deals +3 damage."
     },
     {
       "ko": "추가 기회",
@@ -994,7 +994,7 @@
     },
     {
       "ko": "이동 후 이번 턴 다음 공격 피해 +2",
-      "en": "After moving, your next attack this turn deals +2 damage."
+      "en": "Your next attack this turn after moving deals +2 damage."
     },
     {
       "ko": "이동 방어",
@@ -1002,7 +1002,7 @@
     },
     {
       "ko": "이동 카드 사용 시 보호막 2",
-      "en": "Gain 2 shield when you use a move card."
+      "en": "Gain 2 shield when using a move card."
     },
     {
       "ko": "날카로운 펜촉",
@@ -1066,7 +1066,7 @@
     },
     {
       "ko": "최대 체력 및 현재 체력 +10",
-      "en": "Gain 10 max HP and 10 current HP."
+      "en": "Gain 10 max HP and current HP."
     },
     {
       "ko": "양면의 관리자",
@@ -1555,6 +1555,414 @@
     {
       "ko": "완료",
       "en": "Used"
+    },
+    {
+      "ko": "빈 칸까지 경로를 따라 이동합니다.",
+      "en": "Move along open tiles."
+    },
+    {
+      "ko": "낮은 눈금일수록 발걸음이 길어집니다.",
+      "en": "A low roll lets you move farther."
+    },
+    {
+      "ko": "막히지 않은 직선으로 이동합니다.",
+      "en": "Move in a straight line along open tiles."
+    },
+    {
+      "ko": "장애물을 넘어 빈 칸에 착지합니다.",
+      "en": "Jump over obstacles and land on an open tile."
+    },
+    {
+      "ko": "이동하고 보호막을 얻습니다.",
+      "en": "Move and gain shield."
+    },
+    {
+      "ko": "같은 면의 적에게 인접한 빈 칸으로 이동합니다.",
+      "en": "Move to an open tile next to an enemy on this side."
+    },
+    {
+      "ko": "인접 공격이나 반대 면의 양면 관통을 선택합니다.",
+      "en": "Choose an adjacent attack or Pierce on the other side."
+    },
+    {
+      "ko": "인접한 적에게 강타를 가합니다.",
+      "en": "Strike an adjacent enemy."
+    },
+    {
+      "ko": "인접한 적을 찌릅니다.",
+      "en": "Thrust at an adjacent enemy."
+    },
+    {
+      "ko": "사거리 안의 적에게 연필을 던집니다.",
+      "en": "Throw a pencil at an enemy within range."
+    },
+    {
+      "ko": "선택한 방향의 직선상에 있는 적을 모두 벱니다.",
+      "en": "Hit every enemy along the chosen line."
+    },
+    {
+      "ko": "주변 여덟 칸의 적을 모두 벱니다.",
+      "en": "Hit enemies in the eight surrounding tiles."
+    },
+    {
+      "ko": "인접한 적에게 피해를 주고 갈 수 있는 만큼 밀칩니다.",
+      "en": "Damage and push an adjacent enemy along open tiles."
+    },
+    {
+      "ko": "체력이 절반 이하인 적에게 추가 피해를 줍니다.",
+      "en": "Deal extra damage when the target has half HP or less."
+    },
+    {
+      "ko": "기본 보호막을 얻습니다.",
+      "en": "Gain basic shield."
+    },
+    {
+      "ko": "낮은 눈금으로 보호막을 강화합니다.",
+      "en": "Gain more shield with a low roll."
+    },
+    {
+      "ko": "높은 눈금으로 보호막을 강화합니다.",
+      "en": "Gain more shield with a high roll."
+    },
+    {
+      "ko": "이번 턴 처음 맞는 인접 공격에 반격합니다.",
+      "en": "Counter the first adjacent attack that hits you this turn."
+    },
+    {
+      "ko": "전투당 한 번 체력을 회복합니다.",
+      "en": "Restore HP once per battle."
+    },
+    {
+      "ko": "반대 면의 대응 칸으로 이동합니다.",
+      "en": "Move to the matching tile on the other side."
+    },
+    {
+      "ko": "양면을 전환하고 보호막을 얻습니다.",
+      "en": "Flip and gain shield."
+    },
+    {
+      "ko": "반대 면의 대응 칸이나 인접 빈 칸으로 이동합니다.",
+      "en": "Flip to the matching tile or one of its open neighbors."
+    },
+    {
+      "ko": "반대 면 대응 칸의 적을 공격합니다.",
+      "en": "Attack the enemy on the matching tile across the page."
+    },
+    {
+      "ko": "양쪽 면의 상하좌우 인접 적에게 피해를 줍니다.",
+      "en": "Hit orthogonally adjacent enemies on both sides."
+    },
+    {
+      "ko": "반대 면 대응 칸의 적과 자리를 바꿉니다.",
+      "en": "Swap with the enemy on the matching tile across the page."
+    },
+    {
+      "ko": "이번 턴 뒤집었다면 추가 피해를 줍니다.",
+      "en": "Deal extra damage if you flipped this turn."
+    },
+    {
+      "ko": "이 카드에 사용한 주사위를 다시 굴려 돌려받습니다.",
+      "en": "Reroll the die spent on this card and return it to the tray."
+    },
+    {
+      "ko": "다른 미사용 주사위의 숫자를 높입니다.",
+      "en": "Increase another unused die."
+    },
+    {
+      "ko": "다른 미사용 주사위의 눈금을 7에서 뺀 값으로 바꿉니다.",
+      "en": "Set another unused die to seven minus its current face."
+    },
+    {
+      "ko": "사거리 안의 파괴 가능한 장애물을 지웁니다.",
+      "en": "Erase a breakable obstacle within range."
+    },
+    {
+      "ko": "공격 카드 피해 +1",
+      "en": "Attack cards deal +1 damage."
+    },
+    {
+      "ko": "주사위 6을 사용한 공격 피해 +2",
+      "en": "Attacks using a 6 deal +2 damage."
+    },
+    {
+      "ko": "매 턴 최초 공격 카드 피해 +2",
+      "en": "The first attack card each turn deals +2 damage."
+    },
+    {
+      "ko": "체력이 절반 이하인 적에게 피해 +2",
+      "en": "Deal +2 damage to enemies at half HP or less."
+    },
+    {
+      "ko": "주사위 1~2를 사용한 기본 이동 거리 +2",
+      "en": "Basic Move gains +2 range with a 1 or 2."
+    },
+    {
+      "ko": "턴마다 첫 카드 양면 전환을 무료로 선택 가능",
+      "en": "You may take the first card flip each turn for free."
+    },
+    {
+      "ko": "반대 면의 적에게 피해 +2",
+      "en": "Deal +2 damage to enemies on the other side."
+    },
+    {
+      "ko": "매 턴 주사위 1 하나를 선택해 2로 변경 가능",
+      "en": "You may change one 1 to a 2 each turn."
+    },
+    {
+      "ko": "매 턴 주사위 5 하나를 선택해 6으로 변경 가능",
+      "en": "You may change one 5 to a 6 each turn."
+    },
+    {
+      "ko": "매 전투 3턴마다 주사위 1개 추가",
+      "en": "Gain 1 extra die every third turn of each battle."
+    },
+    {
+      "ko": "현재 카드 행동을 실행할 수 없습니다.",
+      "en": "Card actions are unavailable right now."
+    },
+    {
+      "ko": "무료 전환을 사용할 수 없습니다.",
+      "en": "Free Flip is unavailable."
+    },
+    {
+      "ko": "무료 전환",
+      "en": "Free Flip"
+    },
+    {
+      "ko": "주사위 전환",
+      "en": "Dice Flip"
+    },
+    {
+      "ko": "무료 {0}칸",
+      "en": "Free {0} tiles"
+    },
+    {
+      "ko": "{0} 이상",
+      "en": "{0}+"
+    },
+    {
+      "ko": "{0} 이하",
+      "en": "{0} or less"
+    },
+    {
+      "ko": "정확히 {0}",
+      "en": "Exactly {0}"
+    },
+    {
+      "ko": "기본 · {0}",
+      "en": "Base · {0}"
+    },
+    {
+      "ko": "◆ {0} · 강화 {1}",
+      "en": "◆ {0} · Boost {1}"
+    },
+    {
+      "ko": "◆ 강화 적용",
+      "en": "◆ Boosted"
+    },
+    {
+      "ko": "자리 교환",
+      "en": "Swap"
+    },
+    {
+      "ko": "재굴림",
+      "en": "Reroll"
+    },
+    {
+      "ko": "다른 눈금 반전",
+      "en": "Invert another die"
+    },
+    {
+      "ko": "다른 눈금 +{0}",
+      "en": "Other die +{0}"
+    },
+    {
+      "ko": "지우기 사거리 {0}",
+      "en": "Erase range {0}"
+    },
+    {
+      "ko": "회복 {0}",
+      "en": "Heal {0}"
+    },
+    {
+      "ko": "반격 {0}",
+      "en": "Counter {0}"
+    },
+    {
+      "ko": "밀치기 {0}칸",
+      "en": "Push {0} tiles"
+    },
+    {
+      "ko": "피해 +{0}",
+      "en": "Damage +{0}"
+    },
+    {
+      "ko": "이동 +{0}칸",
+      "en": "Move +{0} tiles"
+    },
+    {
+      "ko": "회복 +{0}",
+      "en": "Heal +{0}"
+    },
+    {
+      "ko": "밀치기 +{0}칸",
+      "en": "Push +{0} tiles"
+    },
+    {
+      "ko": "반격 +{0}",
+      "en": "Counter +{0}"
+    },
+    {
+      "ko": "굴림 +{0}회 · 하나 선택",
+      "en": "+{0} roll(s) · keep one"
+    },
+    {
+      "ko": "수정량 +{0}",
+      "en": "Adjustment +{0}"
+    },
+    {
+      "ko": "선택 대상 +{0}",
+      "en": "Targets +{0}"
+    },
+    {
+      "ko": "사거리 +{0}",
+      "en": "Range +{0}"
+    },
+    {
+      "ko": "굴림 {0}회",
+      "en": "Roll {0} time(s)"
+    },
+    {
+      "ko": "다시 쓰기 · 돌려받을 눈금을 고르세요.",
+      "en": "Rewrite · Choose the roll to keep."
+    },
+    {
+      "ko": "카드를 살펴보거나 주사위를 선택하세요.",
+      "en": "Inspect a card or select a die."
+    },
+    {
+      "ko": "주사위 {0} 선택됨 · 강조된 카드는 강화됩니다.",
+      "en": "Die {0} selected · Highlighted cards get a boost."
+    },
+    {
+      "ko": "추가 대상 선택 가능",
+      "en": "You can select another target"
+    },
+    {
+      "ko": "이동·공격·양면 전환 카드를 각각 한 장 이상 장착하세요.",
+      "en": "Equip a move card, an attack card and a flip card."
+    },
+    {
+      "ko": "공격 카드 피해 +{0}",
+      "en": "Attack card damage +{0}"
+    },
+    {
+      "ko": "주사위 {0} 사용 시 피해 +{1}",
+      "en": "Damage +{1} when using a {0}"
+    },
+    {
+      "ko": "매 턴 첫 공격 피해 +{0}",
+      "en": "First attack each turn deals +{0} damage"
+    },
+    {
+      "ko": "체력 {0}% 이하인 적에게 피해 +{1}",
+      "en": "Damage +{1} against targets at {0}% HP or lower"
+    },
+    {
+      "ko": "최대 체력 및 현재 체력 +{0}",
+      "en": "Max HP and current HP +{0}"
+    },
+    {
+      "ko": "방어 카드 보호막 +{0}",
+      "en": "Guard card shield +{0}"
+    },
+    {
+      "ko": "매 턴 시작 시 보호막 {0}",
+      "en": "Gain {0} shield at the start of each turn"
+    },
+    {
+      "ko": "전투 승리 시 체력 {0} 회복",
+      "en": "Heal {0} HP after winning a battle"
+    },
+    {
+      "ko": "이동 카드 거리 +{0}",
+      "en": "Move card range +{0}"
+    },
+    {
+      "ko": "기본 이동에 {0} 이하 사용 시 거리 +{1}",
+      "en": "Basic Move range +{1} using a {0} or lower"
+    },
+    {
+      "ko": "이동 카드 사용 시 보호막 {0}",
+      "en": "Gain {0} shield when using a move card"
+    },
+    {
+      "ko": "이동 후 이번 턴 다음 공격 피해 +{0}",
+      "en": "After moving, your next attack this turn deals +{0} damage"
+    },
+    {
+      "ko": "전환 후 이번 턴 다음 공격 피해 +{0}",
+      "en": "After flipping, your next attack this turn deals +{0} damage"
+    },
+    {
+      "ko": "전환 시 보호막 {0}",
+      "en": "Gain {0} shield when flipping"
+    },
+    {
+      "ko": "반대 면의 적에게 피해 +{0}",
+      "en": "Damage +{0} to targets on the other side"
+    },
+    {
+      "ko": "매 턴 주사위 {0} 하나를 {1}(으)로 변경 가능",
+      "en": "You may change one {0} to {1} each turn"
+    },
+    {
+      "ko": "전투 첫 턴 주사위 {0}개 추가",
+      "en": "Gain {0} extra dice on the first turn of each battle"
+    },
+    {
+      "ko": "전투에서 {0}턴마다 주사위 {1}개 추가",
+      "en": "Gain {1} extra dice every {0} turns"
+    },
+    {
+      "ko": "6이 나온 주사위로\n기본 방어를 실행하세요.\n\n짝수에서는 보호막이\n6으로 강화됩니다.",
+      "en": "Use the die showing 6\nwith Basic Guard.\n\nAn even die boosts\nyour shield to 6."
+    },
+    {
+      "ko": "1. 주사위 하나를 고르면 강화되는 카드에 ◆가 켜집니다. 모든 눈금으로 카드의 기본 효과를 사용할 수 있어요.\n\n2. 카드와 대상 칸을 고른 뒤 행동 실행을 누르세요. 주사위를 카드로 끌어도 됩니다. 기본 이동은 주사위 없이 사용할 수 있어요.\n\n3. 주사위 보정으로 미사용 눈금 하나를 ±1 바꿀 수 있어요. 남은 주사위가 있어도 턴을 끝낼 수 있습니다.\n\n작은 지도는 반대 면을 보여 줍니다. 실제로 이동하려면 전환 카드를 쓰세요. 기본 공격의 양면 관통은 반대 면 대응 칸과 주변 네 칸을 공격할 수 있습니다.",
+      "en": "1. Pick a die to see which cards get a boost. Every roll can pay for a card's base effect.\n\n2. Pick a card and a target, then select Confirm. You can drag dice onto cards. Basic Move can be used without a die.\n\n3. Adjust one unused die by ±1 each turn. You can end a turn with dice left.\n\nThe small map previews the other side. Use a flip card to move there. Basic Attack's Pierce can target the matching tile and its four neighbors on the other side."
+    },
+    {
+      "ko": "이번 턴 주사위를 먼저 확정하세요.",
+      "en": "Confirm this turn's dice first."
+    },
+    {
+      "ko": "연습용 주사위는 왼쪽부터 세 개를 선택하세요.",
+      "en": "For practice, select the first three dice from the left."
+    },
+    {
+      "ko": "주사위를 살펴보고 이번 턴에 쓸 것을 확정하세요.",
+      "en": "Inspect the dice, then confirm the ones you want to use."
+    },
+    {
+      "ko": "선택 {0} / {1}",
+      "en": "Selected {0} / {1}"
+    },
+    {
+      "ko": "선택 확정",
+      "en": "Confirm Dice"
+    },
+    {
+      "ko": "사용한 눈금만큼 추가 피해",
+      "en": "Extra damage equal to the die face"
+    },
+    {
+      "ko": "전투 첫 턴 · 굴림 +{0}, 선택 +{1}",
+      "en": "First turn · Roll +{0}, Keep +{1}"
+    },
+    {
+      "ko": "{0}턴마다 · 굴림 +{1}, 선택 +{2}",
+      "en": "Every {0} turns · Roll +{1}, Keep +{2}"
     }
   ]
 }

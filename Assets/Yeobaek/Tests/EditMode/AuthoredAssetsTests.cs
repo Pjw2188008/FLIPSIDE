@@ -13,7 +13,7 @@ namespace Yeobaek.Tests
         [Test]
         public void InspectorTacticsSettingsReachNewBattles()
         {
-            var catalog = Object.Instantiate(WebParityTests.Catalog());
+            var catalog = Object.Instantiate(AuthoredBattle.Catalog());
             try
             {
                 var inspector = new SerializedObject(catalog);
@@ -21,17 +21,16 @@ namespace Yeobaek.Tests
                 var settings = inspector.FindProperty("tactics");
                 settings.FindPropertyRelative("freeMove").boolValue = false;
                 settings.FindPropertyRelative("dieAdjustment").boolValue = false;
-                settings.FindPropertyRelative("guardByDie").GetArrayElementAtIndex(0).intValue = 8;
-                settings.FindPropertyRelative("flipMinimumDie").intValue = 4;
                 inspector.ApplyModifiedPropertiesWithoutUndo();
 
                 var battle = new Battle(catalog.CreateRules(), 42, () => 1);
                 battle.StartStage();
+                Assert.That(battle.RolledDice.Count, Is.EqualTo(5));
+                Assert.That(battle.ConfirmDice(new[] { 0, 1, 2, 3 }), Is.True);
                 Assert.That(battle.Dice.Length, Is.EqualTo(4));
                 Assert.That(battle.AdjustmentsLeft, Is.Zero);
                 Assert.That(battle.Describe("move", -1, freeMove: true).Reason, Is.Not.Empty);
-                Assert.That(battle.Describe("guard", 0).Shield, Is.EqualTo(8));
-                Assert.That(battle.ConditionName(battle.Rules.Card("flip")), Is.EqualTo("4 이상"));
+                Assert.That(battle.Describe("guard", 0).Shield, Is.EqualTo(3));
             }
             finally { Object.DestroyImmediate(catalog); }
         }
@@ -39,7 +38,7 @@ namespace Yeobaek.Tests
         [Test]
         public void AuthoredCatalogContainsIndependentEditableAssetsAndRuntimeCopies()
         {
-            var data = WebParityTests.Catalog().CreateRules();
+            var data = AuthoredBattle.Catalog().CreateRules();
             Assert.That(data.cards.Length, Is.EqualTo(30));
             Assert.That(data.augments.Length, Is.EqualTo(20));
             Assert.That(data.enemies.Length, Is.EqualTo(9));
@@ -49,7 +48,7 @@ namespace Yeobaek.Tests
                 Assert.That(stage.map.Any(x => x.at.side == 0), Is.True);
                 Assert.That(stage.map.Any(x => x.at.side == 1), Is.True);
             }
-            var catalog = WebParityTests.Catalog();
+            var catalog = AuthoredBattle.Catalog();
             var boss = catalog.Enemy("keeper");
             Assert.That(catalog.Card("attack").Artwork, Is.Not.Null);
             Assert.That(catalog.Augment("opening").Icon, Is.Not.Null);
@@ -59,12 +58,20 @@ namespace Yeobaek.Tests
             var scroll = new SerializedObject(card);
             var damage = scroll.FindProperty("rules.damage");
             int original = damage.intValue;
+            var boost = scroll.FindProperty("rules.boostValue");
+            int originalBoost = boost.intValue;
             try
             {
                 damage.intValue = original + 5;
+                boost.intValue = originalBoost + 2;
                 scroll.ApplyModifiedPropertiesWithoutUndo();
                 var copy = catalog.CreateRules();
                 Assert.That(copy.Card("heavy").damage, Is.EqualTo(original + 5));
+                var battle = new Battle(copy);
+                Assert.That(battle.CardEffects(copy.Card("heavy"), 1).Damage, Is.EqualTo(original + 5));
+                Assert.That(battle.CardEffects(copy.Card("heavy"), 6).Damage, Is.EqualTo(original + 11));
+                copy.Card("heavy").damageBoost = DamageBoost.Fixed;
+                Assert.That(battle.CardEffects(copy.Card("heavy"), 6).Damage, Is.EqualTo(original + 5 + originalBoost + 2));
                 copy.Card("heavy").damage = 0;
                 Assert.That(card.Rules.damage, Is.EqualTo(original + 5));
                 data.Enemy("keeper").hp = 0;
@@ -74,6 +81,7 @@ namespace Yeobaek.Tests
             {
                 scroll.Update();
                 scroll.FindProperty("rules.damage").intValue = original;
+                scroll.FindProperty("rules.boostValue").intValue = originalBoost;
                 scroll.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.ClearDirty(card);
             }
@@ -91,11 +99,17 @@ namespace Yeobaek.Tests
                 var root = scene.GetRootGameObjects().Single(r => r.name == "Canvas");
                 Assert.That(root.GetComponent<CanvasScaler>(), Is.Not.Null);
                 Assert.That(root.GetComponentsInChildren<BoardCellView>(true).Length, Is.EqualTo(98));
-                Assert.That(root.GetComponentsInChildren<NotebookDie>(true).Length, Is.EqualTo(3));
+                Assert.That(root.GetComponentsInChildren<NotebookDie>(true).Count(die => die.GetComponentInParent<DiceDraftToken>(true) == null), Is.EqualTo(3));
                 var items = root.GetComponentsInChildren<NotebookItem>(true);
                 Assert.That(items.Length, Is.EqualTo(6));
                 foreach (var instance in items.Select(x => x.gameObject))
                     Assert.That(PrefabUtility.IsPartOfPrefabInstance(instance), Is.True);
+                var draftPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Yeobaek/Prefabs/UI/DiceDraftPanel.prefab");
+                Assert.That(draftPrefab.GetComponent<DiceDraftView>(), Is.Not.Null);
+                Assert.That(draftPrefab.GetComponentsInChildren<DiceDraftToken>(true).Length, Is.EqualTo(6));
+                Assert.That(draftPrefab.GetComponentsInChildren<NotebookDie>(true).Length, Is.EqualTo(6));
+                var draft = root.GetComponentInChildren<DiceDraftView>(true);
+                Assert.That(PrefabUtility.IsPartOfPrefabInstance(draft), Is.True);
                 var sceneBoard = root.GetComponentsInChildren<BattleBoardView>(true).First();
                 Assert.That(sceneBoard.GetComponentInChildren<GridLayoutGroup>(), Is.Not.Null);
                 Assert.That(root.GetComponentsInChildren<ScrollRect>(true).Length, Is.GreaterThanOrEqualTo(2));

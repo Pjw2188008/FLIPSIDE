@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -57,20 +58,47 @@ namespace Yeobaek
         public string AugmentHint { get; private set; }
         public TurnFrame Frame { get; private set; }
         public BattleEvent[] Flashes { get; private set; } = Array.Empty<BattleEvent>();
-        public bool CanAct => !InputLocked && !HelpOpen && !PauseOpen && !SettingsOpen && Battle.Phase == Phase.Battle;
-        public bool CanInspectEnemy => CanAct && (!InPractice || GuideStep is FirstBattleGuide.Step.Threat or FirstBattleGuide.Step.Ready);
+        private bool CanInteractBattle => !InputLocked && !HelpOpen && !PauseOpen && !SettingsOpen && Battle.Phase == Phase.Battle;
+        public bool CanAct => CanInteractBattle && Battle.CanPlay;
+        public bool CanChooseDice => CanInteractBattle && Battle.DraftPending;
+        public bool CanConfirmDice => CanChooseDice && draftSelection.Count == Battle.DiceToKeep &&
+            (!InPractice || draftSelection.SetEquals(new[] { 0, 1, 2 }));
+        public int DraftSelectedCount => draftSelection.Count;
+        public bool IsDraftSelected(int i) => draftSelection.Contains(i);
+        private readonly HashSet<int> draftSelection = new HashSet<int>();
+        private int hoveredDraft = -1;
+        private int inspectedDraft = -1;
+        private int DraftFace
+        {
+            get
+            {
+                int i = hoveredDraft >= 0 ? hoveredDraft : inspectedDraft;
+                return i >= 0 && i < Battle.RolledDice.Count ? Battle.RolledDice[i] : 0;
+            }
+        }
+        public bool CanResolveReroll => CanInteractBattle && Battle.ChoosingReroll;
+        public bool HasAugmentShifts => Battle.HasEffect(AugmentEffect.LuckShift) || Battle.HasEffect(AugmentEffect.GoldShift);
+        public bool CanInspectEnemy => CanInteractBattle && !Battle.ChoosingReroll && (Battle.DraftPending || !InPractice || GuideStep is FirstBattleGuide.Step.Threat or FirstBattleGuide.Step.Ready);
         public bool CanEndTurn => CanAct && (!InPractice || GuideStep == FirstBattleGuide.Step.EndTurn);
 
         public bool FreeMoveSelected { get; private set; }
+        public bool FreeFlipSelected { get; private set; }
+        public string HoveredCard { get; private set; }
         public bool AdjustOpen { get; private set; }
-        public bool CanOpenAdjustment => CanAct && Battle.Rules.tactics.AdjustmentLimit > 0 &&
+        public bool CanOpenAdjustment => CanAct && (Battle.Rules.tactics.AdjustmentLimit > 0 || HasAugmentShifts) &&
             (!InPractice || GuideStep == FirstBattleGuide.Step.Adjust);
         public bool CanAdjust(int direction) => CanOpenAdjustment && AdjustOpen && Battle.CanAdjustDie(DieIndex, direction) &&
             (!InPractice || DieIndex == 1 && direction == 1);
         public bool CanChooseFreeMove => CanAct && AllowsCard("move") &&
             Battle.Describe("move", -1, freeMove: true).Reason.Length == 0;
 
-        public ActionPreview Preview => SelectedCard == null ? null : Battle.Describe(SelectedCard, DieIndex, piercing, FreeMoveSelected);
+        public bool CanChooseFreeFlip(string id) => CanAct && AllowsCard(id) &&
+            Battle.CanFreeFlip && Battle.Describe(id, -1, freeFlip: true).Reason.Length == 0;
+        private readonly HashSet<int> extraDice = new HashSet<int>();
+        public bool IsDieTarget(int index) => SelectedTarget?.Die == index || extraDice.Contains(index);
+
+        public ActionPreview Preview => SelectedCard == null ? null :
+            Battle.Describe(SelectedCard, DieIndex, piercing, FreeMoveSelected, FreeFlipSelected);
         public Target SelectedTarget => GetOption(Preview, option);
         public Target HoverTarget => Hovered is Cell at && at.side == ViewedSide && Preview is ActionPreview a ? GetOption(a, a.Match(at)) : null;
         public bool CanApply => CanAct && Preview is ActionPreview a && a.Reason.Length == 0 &&
@@ -133,7 +161,7 @@ namespace Yeobaek
             rules.stages = new[] { practice };
             Battle = new Battle(rules, 42);
             Battle.StartStage();
-            Battle.InjectDice(4, guide.AdjustmentPractice ? 1 : 2, 3);
+            Battle.InjectPracticeDraft(3, 4, guide.AdjustmentPractice ? 1 : 2, 6, 5, 5);
             audioPlayer.SetMenuMusic(false);
             EnterBattle();
         }
@@ -195,11 +223,57 @@ namespace Yeobaek
 
         public void InspectSide(int side)
         {
-            if (!CanAct || side is not (0 or 1)) return;
+            if (!CanInteractBattle || Battle.ChoosingReroll || side is not (0 or 1)) return;
             ViewedSide = side;
-            guide.Inspected(side);
+            if (!Battle.DraftPending) guide.Inspected(side);
             Hovered = null;
             Refresh();
+        }
+
+        public void ToggleDraftDie(int index)
+        {
+            if (!CanChooseDice || index < 0 || index >= Battle.RolledDice.Count) return;
+            inspectedDraft = index;
+            if (!draftSelection.Remove(index) && draftSelection.Count < Battle.DiceToKeep)
+                draftSelection.Add(index);
+            PlayClick();
+            Refresh();
+        }
+
+        public void HoverDraftDie(int index)
+        {
+            if (!CanChooseDice || hoveredDraft == index) return;
+            hoveredDraft = index;
+            Refresh();
+        }
+
+        public void ConfirmDraftDice()
+        {
+            if (CanConfirmDice) StartCoroutine(ConfirmDraftMotion());
+        }
+
+        private IEnumerator ConfirmDraftMotion()
+        {
+            InputLocked = true;
+            PlayClick();
+            view.DiscardDice();
+            float time = .18f;
+            while (time > 0)
+            {
+                yield return null;
+                if (!PauseOpen && !SettingsOpen && !HelpOpen) time -= Time.unscaledDeltaTime;
+            }
+            Battle.ConfirmDice(draftSelection);
+            if (InPractice) ViewedSide = Battle.Player.At.side;
+            ClearDraft();
+            InputLocked = false;
+            Refresh();
+        }
+
+        private void ClearDraft()
+        {
+            draftSelection.Clear();
+            hoveredDraft = inspectedDraft = -1;
         }
 
         public void SelectDie(int index)
@@ -207,14 +281,24 @@ namespace Yeobaek
             if (!CanAct || index < 0 || index >= Battle.Dice.Length || Battle.Dice[index] == 0 || !AllowsDie(Battle.Dice[index])) return;
             PlayClick();
             int diceTarget = Preview?.Options.FindIndex(o => o.Die == index) ?? -1;
-            if (diceTarget >= 0) option = diceTarget;
+            if (diceTarget >= 0)
+            {
+                var action = Preview;
+                if (action.ExtraTargets > 0 && option >= 0)
+                {
+                    if (option == diceTarget) { option = -1; extraDice.Clear(); }
+                    else if (!extraDice.Remove(index) && extraDice.Count < action.ExtraTargets) extraDice.Add(index);
+                }
+                else option = diceTarget;
+            }
             else
             {
                 DieIndex = DieIndex == index ? -1 : index;
-                if (DieIndex >= 0 && !InPractice) FreeMoveSelected = false;
+                if (DieIndex >= 0 && !InPractice) FreeMoveSelected = FreeFlipSelected = false;
+                extraDice.Clear();
                 option = -1;
                 feedback = null;
-                if (Preview is ActionPreview a && (a.Pierce || a.Card.cross || a.Card.id == "pierce") &&
+                if (Preview is ActionPreview a && (a.Pierce || a.Card.Cross || a.Card.id == "pierce") &&
                     (a.Options.Count > 0 || a.Blocked.Count > 0)) ViewedSide = Battle.Player.At.Reverse.side;
             }
             Refresh();
@@ -225,7 +309,53 @@ namespace Yeobaek
         public bool AllowsTarget(ActionPreview action, Target target) => guide.AllowsAction(action, target);
 
         public bool CardAvailable(string id) => AllowsCard(id) && (Battle.Describe(id, DieIndex).Reason.Length == 0 ||
-            id == "move" && CanChooseFreeMove || id == "attack" && Battle.Describe(id, DieIndex, true).Reason.Length == 0);
+            id == "move" && CanChooseFreeMove || Battle.Rules.Card(id).Cross && CanChooseFreeFlip(id) ||
+            id == "attack" && Battle.Describe(id, DieIndex, true).Reason.Length == 0);
+
+        public bool CardBoosted(string id) => Battle.DraftPending
+            ? Battle.Rules.Card(id).BoostedBy(DraftFace)
+            : DieIndex >= 0 && CardAvailable(id) &&
+            !(id == SelectedCard && (FreeFlipSelected || FreeMoveSelected)) &&
+            Battle.Rules.Card(id).BoostedBy(Battle.Dice[DieIndex], id == SelectedCard && piercing) &&
+            (Battle.Describe(id, DieIndex).Reason.Length == 0 ||
+                id == "attack" && Battle.Describe(id, DieIndex, true).Reason.Length == 0);
+
+        public void HoverCard(string id)
+        {
+            if (HoveredCard == id) return;
+            HoveredCard = id;
+            Refresh();
+        }
+
+        public bool CanShift(AugmentEffect effect) => CanOpenAdjustment && AdjustOpen && !InPractice && Battle.CanShiftDie(effect, DieIndex);
+
+        public void ShiftSelectedDie(AugmentEffect effect)
+        {
+            if (!CanShift(effect) || !Battle.ShiftDie(effect, DieIndex)) return;
+            PlayClick();
+            option = -1;
+            extraDice.Clear();
+            feedback = null;
+            Refresh();
+        }
+
+        public void ChooseReroll(int choice)
+        {
+            if (!CanResolveReroll || !Battle.ChooseReroll(choice)) return;
+            PlayClick();
+            StartCoroutine(PlayerMotion());
+        }
+
+        public void SetFlipMode(bool free)
+        {
+            if (!CanAct || SelectedCard == null || !Battle.Rules.Card(SelectedCard).Cross ||
+                free && !CanChooseFreeFlip(SelectedCard)) return;
+            PlayClick();
+            FreeFlipSelected = free;
+            option = -1;
+            feedback = null;
+            InspectSide(Battle.Player.At.Reverse.side);
+        }
 
         public void ToggleAdjustment()
         {
@@ -241,6 +371,7 @@ namespace Yeobaek
             PlayClick();
             option = -1;
             feedback = null;
+            extraDice.Clear();
             guide.Adjusted();
             if (InPractice) AdjustOpen = false;
             Refresh();
@@ -259,18 +390,20 @@ namespace Yeobaek
 
         public void SelectCard(string id)
         {
+            if (CanChooseDice && Battle.Loadout.Contains(id)) { HoverCard(id); return; }
             if (!CanAct || !AllowsCard(id) || !Battle.Loadout.Contains(id) ||
                 InPractice && DieIndex < 0 && !(id == "move" && guide.FreeMovePractice)) return;
             PlayClick();
             if (SelectedCard == id)
             {
                 SelectedCard = null;
-                FreeMoveSelected = piercing = false;
+                FreeMoveSelected = FreeFlipSelected = piercing = false;
             }
             else
             {
                 SelectedCard = id;
                 FreeMoveSelected = id == "move" && CanChooseFreeMove && (DieIndex < 0 || InPractice && guide.FreeMovePractice);
+                FreeFlipSelected = DieIndex < 0 && Battle.Rules.Card(id).Cross && CanChooseFreeFlip(id);
                 piercing = false;
                 var a = Preview;
                 if (id == "attack" && a.Reason.Length > 0 && Battle.Describe(id, DieIndex, true).Reason.Length == 0)
@@ -278,12 +411,13 @@ namespace Yeobaek
                     piercing = true;
                     ViewedSide = Battle.Player.At.Reverse.side;
                 }
-                else if ((a.Card.cross || id == "pierce") && (a.Options.Count > 0 || a.Blocked.Count > 0))
+                else if ((a.Card.Cross || id == "pierce") && (a.Options.Count > 0 || a.Blocked.Count > 0))
                     ViewedSide = Battle.Player.At.Reverse.side;
                 else if (id != "ink") ViewedSide = Battle.Player.At.side;
             }
             Hovered = null;
             option = -1;
+            extraDice.Clear();
             feedback = null;
             Refresh();
         }
@@ -306,7 +440,7 @@ namespace Yeobaek
 
         public void ClickCell(Cell at)
         {
-            if (!CanAct) return;
+            if (!CanAct && !CanChooseDice) return;
             var preview = Preview;
             if (preview != null)
             {
@@ -328,7 +462,7 @@ namespace Yeobaek
 
         public void HoverCell(Cell at)
         {
-            if (!CanAct) return;
+            if (!CanAct && !CanChooseDice) return;
             Hovered = at;
             Refresh();
         }
@@ -348,7 +482,7 @@ namespace Yeobaek
             FocusId = enemy.Id;
             if (Threat is ThreatMode.Off or ThreatMode.All) Threat = ThreatMode.Attack;
             if (!enemy.Boss) ViewedSide = enemy.At.side;
-            if (enemy.At.side == Battle.Player.At.side) guide.InspectedEnemy();
+            if (!Battle.DraftPending && enemy.At.side == Battle.Player.At.side) guide.InspectedEnemy();
         }
 
         public void HoverAugment(string description) { if (AugmentHint != description) { AugmentHint = description; Refresh(); } }
@@ -370,15 +504,17 @@ namespace Yeobaek
         public void CancelSelection() { if (CanAct) { ClearSelection(); Refresh(); } }
         private void ClearSelection()
         {
+            ClearDraft();
             DieIndex = option = -1;
-            SelectedCard = null;
+            SelectedCard = HoveredCard = null;
             feedback = null;
-            FreeMoveSelected = AdjustOpen = piercing = false;
+            extraDice.Clear();
+            FreeMoveSelected = FreeFlipSelected = AdjustOpen = piercing = false;
         }
 
         public void ApplySelection()
         {
-            if (!CanApply || !Battle.Use(SelectedCard, DieIndex, Mathf.Max(option, 0), piercing, FreeMoveSelected)) return;
+            if (!CanApply || !Battle.Use(SelectedCard, DieIndex, Mathf.Max(option, 0), piercing, FreeMoveSelected, FreeFlipSelected, extraDice)) return;
             guide.ActionExecuted();
             if (Battle.Events.Any(e => e.Kind == "flip")) ViewedSide = Battle.Player.At.side;
             ClearSelection();
@@ -485,7 +621,7 @@ namespace Yeobaek
             Frame = null;
             if (GuideStep == FirstBattleGuide.Step.EndTurn && Battle.Phase == Phase.Battle)
             {
-                Battle.InjectDice(4, guide.FlipDie, 2);
+                Battle.InjectPracticeDraft(3, 4, guide.FlipDie, 2, 5, 5);
                 guide.TurnFinished();
             }
             Flashes = Battle.Events.ToArray();
@@ -535,36 +671,35 @@ namespace Yeobaek
             }
         }
 
-        public string DescribeAction(ActionPreview a)
+        public string DescribeAction(ActionPreview action)
         {
-            if (a == null)
+            if (Battle.ChoosingReroll) return GameLanguage.Text("다시 쓰기 · 돌려받을 눈금을 고르세요.");
+            if (action != null) return CombatText.Result(action);
+            if (HoveredCard != null)
             {
-                if (feedback != null) return feedback();
-                if (InputLocked) return GameLanguage.Text(Frame?.Action ?? "전투 정산 중");
-                if (Battle.Phase == Phase.Title) return "";
-                if (!Battle.Dice.Any(x => x > 0)) return GameLanguage.Text(CanChooseFreeMove ?
-                    "주사위를 다 썼어요. 무료 이동을 사용하거나 턴을 종료하세요." : "주사위를 다 썼어요. 턴 종료를 누르면 적이 움직여요.");
-                return DieIndex < 0 ? GameLanguage.Text(CanChooseFreeMove ? "무료 이동을 사용하거나 주사위를 선택하세요." : "먼저 주사위 하나를 눌러 보세요.") :
-                    GameLanguage.Format("주사위 {0} 선택됨 · 테두리가 강조된 카드를 고르세요.", Battle.Dice[DieIndex]);
+                var card = Battle.Rules.Card(HoveredCard);
+                int die = Battle.DraftPending ? DraftFace : DieIndex < 0 ? 0 : Battle.Dice[DieIndex];
+                return CombatText.Result(Battle.CardEffects(card, die));
             }
-            string label = GameLanguage.Text(a.Card.name);
-            if (a.FreeMove)
-                return label + " · " + GameLanguage.Text("무료 이동") +
-                    (a.MaxDistance > 0 ? " · " + GameLanguage.Format("최대 {0}칸", a.MaxDistance) : "");
-            if (a.Die == 0) return label + " · " + GameLanguage.Text(a.Card.description);
-            string effect = a.Card.id == "attack"
-                ? GameLanguage.Format("일반 피해 {0} · 관통 피해 {1}", Battle.Rules.tactics.Damage(a.Card, a.Die), Math.Max(1, a.Die / 2))
-                : GameLanguage.Text(a.Card.id == "guard" ? "기본 방어" : a.Card.description);
-            return $"{label} · {GameLanguage.Text(Battle.ConditionName(a.Card))} · " +
-                GameLanguage.Format("눈금 {0}", a.Die) + " · " + effect +
-                (a.MaxDistance > 0 ? " · " + GameLanguage.Format("최대 {0}칸", a.MaxDistance) : "") +
-                (a.Shield > 0 || a.Card.id == "guard" && a.Reason.Length == 0 ? " · " + GameLanguage.Format("보호막 +{0}", a.Shield) : "") +
-                (a.Free ? " · " + GameLanguage.Text("주사위 유지") : "");
+            if (Battle.DraftPending) return InPractice
+                ? GameLanguage.Text("연습용 주사위는 왼쪽부터 세 개를 선택하세요.")
+                : "";
+            if (feedback != null) return feedback();
+            if (InputLocked) return GameLanguage.Text(Frame?.Action ?? "전투 정산 중");
+            if (Battle.Phase == Phase.Title) return "";
+            if (DieIndex < 0) return GameLanguage.Text("카드를 살펴보거나 주사위를 선택하세요.");
+            return GameLanguage.Format("주사위 {0} 선택됨 · 강조된 카드는 강화됩니다.", Battle.Dice[DieIndex]);
         }
 
         public string DescribeTarget(ActionPreview a, Target target)
         {
-            if (a == null) return Battle.TerrainAt(Battle.Player.At) == "tear" ? GameLanguage.RuleMessage(Battle.TearError()) : "";
+            if (Battle.DraftPending || Battle.ChoosingReroll) return "";
+            if (a == null)
+            {
+                if (HoveredCard != null && DieIndex >= 0 && !CardAvailable(HoveredCard))
+                    return GameLanguage.RuleMessage(Battle.Describe(HoveredCard, DieIndex).Reason);
+                return Battle.TerrainAt(Battle.Player.At) == "tear" ? GameLanguage.RuleMessage(Battle.TearError()) : "";
+            }
             if (a.Reason.Length > 0) return GameLanguage.RuleMessage(a.Reason);
             if (GuideStep == FirstBattleGuide.Step.Pierce && !a.Pierce) return GameLanguage.Text("양면 관통을 선택하세요.");
             if (target == null) return feedback?.Invoke() ?? GameLanguage.Text(a.Options.Any(o => o.Die >= 0) ? "바꿀 주사위를 누르세요." :
@@ -576,11 +711,17 @@ namespace Yeobaek
                     " · " + GameLanguage.Format("피해 {0}", h.Total) +
                     (h.Weakness > 0 ? " · " + GameLanguage.Format("약점 +{0}", h.Weakness) : "") +
                     (h.Bonuses.Count > 0 ? " · " + string.Join(", ", h.Bonuses.Select(b => $"{GameLanguage.Text(Battle.Rules.Augment(b.id).name)} +{b.value}")) : "")));
-            if (target.Die >= 0) return GameLanguage.Format("주사위 {0} → {1}", Battle.Dice[target.Die], target.Value);
+            if (target.Die >= 0)
+            {
+                var selected = new[] { target }.Concat(a.Options.Where(o => extraDice.Contains(o.Die)));
+                string prediction = string.Join(" · ", selected.Select(o =>
+                    GameLanguage.Format("주사위 {0} → {1}", Battle.Dice[o.Die], o.Value)));
+                return a.ExtraTargets > 0 ? prediction + " · " + GameLanguage.Text("추가 대상 선택 가능") : prediction;
+            }
             if (target.At is Cell q)
                 return GameLanguage.Position(q) + (target.Path != null ? " · " + GameLanguage.Format("이동 {0}칸", target.Path.Length) : "") +
                     (Battle.TerrainAt(q) == "stain" ? " · " + GameLanguage.Format("턴 정산 피해 {0}", Battle.Rules.Terrain("stain").value) : "") +
-                    (a.Card.cross && Battle.Alive.Any(e => Battle.EnemyRanges(e).After.Contains(q)) ? " · " + GameLanguage.Text("도착할 면에 위험 지역 존재") : "");
+                    (a.Card.Cross && Battle.Alive.Any(e => Battle.EnemyRanges(e).After.Contains(q)) ? " · " + GameLanguage.Text("도착할 면에 위험 지역 존재") : "");
             return "";
         }
     }

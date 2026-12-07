@@ -15,7 +15,8 @@ MonoBehaviour:
   rules:
     id: nib
     name: "\uB0A0\uCE74\uB85C\uC6B4 \uD39C\uCD09"
-    description: "\uACF5\uACA9 \uCE74\uB4DC \uD53C\uD574 +2"
-    value: 2
-  trigger: "\uACF5\uACA9 \uCE74\uB4DC \uD53C\uD574 +2"
+    description: "\uACF5\uACA9 \uCE74\uB4DC \uD53C\uD574 +1"
+    effect: 1
+    value: 1
+    threshold: 0
   icon: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}

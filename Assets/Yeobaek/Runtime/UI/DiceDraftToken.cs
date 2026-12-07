@@ -1,0 +1,49 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Yeobaek
+{
+    public sealed class DiceDraftToken : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
+    {
+        [SerializeField] private Button button;
+        [SerializeField] private NotebookDie face;
+        [SerializeField] private CanvasGroup group;
+        private NotebookGame game;
+        private int index;
+
+        private void Awake() => button.onClick.AddListener(() => game.ToggleDraftDie(index));
+        private void OnDisable() => group.alpha = 1;
+
+        public void Bind(NotebookGame controller, int position, int value, bool selected)
+        {
+            game = controller;
+            index = position;
+            face.Bind(position, value, enabled: false, active: selected, target: false, select: null);
+            button.interactable = game.CanChooseDice;
+        }
+
+        public void Settle(bool kept)
+        {
+            button.interactable = false;
+            if (!kept) StartCoroutine(Fade());
+        }
+
+        private IEnumerator Fade()
+        {
+            const float duration = .16f;
+            for (float remaining = duration; remaining > 0; remaining -= Time.unscaledDeltaTime)
+            {
+                group.alpha = remaining / duration;
+                yield return null;
+            }
+            group.alpha = 0;
+        }
+
+        public void OnPointerEnter(PointerEventData _) => game?.HoverDraftDie(index);
+        public void OnPointerExit(PointerEventData _) => game?.HoverDraftDie(-1);
+        public void OnSelect(BaseEventData _) => game?.HoverDraftDie(index);
+        public void OnDeselect(BaseEventData _) => game?.HoverDraftDie(-1);
+    }
+}

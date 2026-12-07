@@ -16,17 +16,24 @@ MonoBehaviour:
     id: erase
     name: "\uC9C0\uC6B0\uAE30"
     type: special
-    condition: three
-    description: "\uC0AC\uAC70\uB9AC 2 \uB0B4 \uD30C\uAD34 \uAC00\uB2A5 \uC7A5\uC560\uBB3C
-      \uC81C\uAC70"
+    description: "\uC0AC\uAC70\uB9AC \uC548\uC758 \uD30C\uAD34 \uAC00\uB2A5\uD55C \uC7A5\uC560\uBB3C\uC744 \uC9C0\uC6C1\uB2C8\uB2E4."
+    action: 8
+    boostCondition: 1
+    boostFace: 3
+    boostEffect: 9
+    boostValue: 1
     distance: 0
     damage: 0
     range: 2
     shield: 0
     heal: 0
-    finishDamage: 8
-    counterDamage: 4
-    cross: 0
+    push: 0
+    counterDamage: 0
+    adjust: 0
+    pierceDamage: 0
+    pierceBoost: 0
+    lowHpBonus: 0
+    afterFlipBonus: 0
     usesPerTurn: 1
     usesPerBattle: 0
   artwork: {fileID: 21300000, guid: 39b9bcbf1b374c5281bc63584ac431bf, type: 3}

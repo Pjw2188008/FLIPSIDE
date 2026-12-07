@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -46,6 +47,8 @@ namespace Yeobaek.Tests
             game.InspectSide(1);
             Assert.That(game.ViewedSide, Is.EqualTo(1));
             Assert.That(game.Battle.Player.At, Is.EqualTo(position));
+            Assert.That(game.RequestEndTurn(), Is.False);
+            yield return KeepFirst(game);
             Assert.That(game.RequestEndTurn(), Is.True);
             Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Enemy));
             Assert.That(game.RequestEndTurn(), Is.False);
@@ -69,6 +72,7 @@ namespace Yeobaek.Tests
                 game.SetSpeed(speed);
                 game.StartRun();
                 yield return new WaitUntil(() => !game.InputLocked);
+                yield return KeepFirst(game);
                 var s = game.Battle;
                 Assert.That(s.Use("attack", 1, pierce: true), Is.True);
                 Assert.That(s.Use("guard", 0), Is.True);
@@ -102,6 +106,7 @@ namespace Yeobaek.Tests
             var back = GameObject.Find("BackTab").GetComponent<Button>();
             var activeColor = front.targetGraphic.color;
             Assert.That(back.targetGraphic.color, Is.Not.EqualTo(activeColor));
+            yield return KeepFirst(game);
             Click(GameObject.Find("Die 2"));
             Click(GameObject.Find("Card 2"));
             Assert.That(back.targetGraphic.color, Is.EqualTo(activeColor));
@@ -111,7 +116,7 @@ namespace Yeobaek.Tests
             Click(board.Find("Tiles/Cell 4,5").gameObject);
             Click(GameObject.Find("ApplyAction"));
             yield return new WaitUntil(() => !game.InputLocked);
-            Assert.That(game.Battle.FoeAt(new Cell(1, 3, 4)).Hp, Is.EqualTo(5));
+            Assert.That(game.Battle.FoeAt(new Cell(1, 3, 4)).Hp, Is.EqualTo(3));
             Assert.That(game.Battle.Dice[1], Is.Zero);
             Assert.That(game.Battle.Stats.Dice, Is.EqualTo(1));
 
@@ -120,9 +125,72 @@ namespace Yeobaek.Tests
             Assert.That(game.SelectedCard, Is.EqualTo("guard"));
             Click(GameObject.Find("ApplyAction"));
             yield return new WaitUntil(() => !game.InputLocked);
-            Assert.That(game.Battle.Player.Shield, Is.EqualTo(3));
+            Assert.That(game.Battle.Player.Shield, Is.EqualTo(6));
             Assert.That(game.Battle.Stats.Dice, Is.EqualTo(2));
             Assert.That((board.anchoredPosition, board.sizeDelta), Is.EqualTo((editedPosition, editedSize)));
+        }
+
+        [UnityTest]
+        public IEnumerator DraftAllowsInspectionAndChangingSelectionsBeforeConfirmation()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            game.SetSpeed(4);
+            game.StartRun();
+            yield return new WaitUntil(() => !game.InputLocked);
+            Assert.That(game.Battle.RolledDice.Count, Is.EqualTo(5));
+            Assert.That(game.CanAct, Is.False);
+            var confirm = GameObject.Find("ConfirmDraft").GetComponent<Button>();
+            Assert.That(confirm.interactable, Is.False);
+            game.Battle.InjectPracticeDraft(4, 2, 5, 2, 6, 5, 1);
+            game.RefreshLanguage();
+            Canvas.ForceUpdateCanvases();
+            var viewport = (RectTransform)GameObject.Find("CandidatesScroll").GetComponent<ScrollRect>().viewport;
+            var counter = GameObject.Find("DraftCount").GetComponent<TMP_Text>();
+            StringAssert.EndsWith("0 / 4", counter.text);
+            for (int i = 0; i < game.Battle.RolledDice.Count; i++)
+            {
+                var token = GameObject.Find($"Draft Die {i + 1}");
+                var face = token.GetComponentInChildren<NotebookDie>();
+                Assert.That(face.GetComponentsInChildren<Image>().Count(image => image.name.StartsWith("Pip ") && image.enabled),
+                    Is.EqualTo(game.Battle.RolledDice[i]));
+                var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(viewport, token.transform);
+                Assert.That(bounds.min.x, Is.GreaterThanOrEqualTo(viewport.rect.xMin - 0.5f));
+                Assert.That(bounds.max.x, Is.LessThanOrEqualTo(viewport.rect.xMax + 0.5f));
+            }
+            game.InspectSide(1);
+            Assert.That(game.ViewedSide, Is.EqualTo(1));
+            Assert.That(game.Battle.Player.At.side, Is.Zero);
+            var enemy = game.Battle.Alive.First();
+            game.SelectEnemy(enemy);
+            Assert.That(game.FocusId, Is.EqualTo(enemy.Id));
+            Click(GameObject.Find("Draft Die 1"));
+            StringAssert.EndsWith("1 / 4", counter.text);
+            Assert.That(GameObject.Find("Draft Die 1").GetComponentsInChildren<Image>().Single(image => image.name == "Selected").enabled, Is.True);
+            Click(GameObject.Find("Draft Die 3"));
+            Click(GameObject.Find("Draft Die 4"));
+            Click(GameObject.Find("Draft Die 5"));
+            Assert.That(confirm.interactable, Is.True);
+            StringAssert.EndsWith("4 / 4", counter.text);
+            Click(GameObject.Find("Draft Die 6"));
+            Assert.That(game.IsDraftSelected(5), Is.False);
+            Click(GameObject.Find("Draft Die 4"));
+            Assert.That(confirm.interactable, Is.False);
+            Click(GameObject.Find("Draft Die 6"));
+            Click(confirm.gameObject);
+            Assert.That(game.InputLocked, Is.True);
+            yield return new WaitUntil(() => !game.InputLocked);
+            Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 2, 2, 5, 1 }));
+            Assert.That(game.CanAct, Is.True);
+            Assert.That(GameObject.Find("ConfirmDraft"), Is.Null);
+        }
+
+        private static IEnumerator KeepFirst(NotebookGame game)
+        {
+            for (int i = 0; i < game.Battle.DiceToKeep; i++) game.ToggleDraftDie(i);
+            game.ConfirmDraftDice();
+            yield return new WaitUntil(() => !game.InputLocked);
+            Assert.That(game.Battle.DraftPending, Is.False);
         }
 
         private static void Click(GameObject target)

@@ -16,17 +16,25 @@ MonoBehaviour:
     id: shadow
     name: "\uADF8\uB9BC\uC790 \uACF5\uACA9"
     type: flip
-    condition: odd
-    description: "\uC774\uBC88 \uD134 \uC804\uD658 \uC774\uD6C4 \uC778\uC811\uD55C
-      \uC801\uC5D0\uAC8C \uD53C\uD574 8"
+    description: "\uC774\uBC88 \uD134 \uB4A4\uC9D1\uC5C8\uB2E4\uBA74 \uCD94\uAC00 \uD53C\uD574\uB97C \uC90D\uB2C8\uB2E4."
+    action: 1
+    boostCondition: 4
+    boostFace: 0
+    boostEffect: 1
+    boostValue: 0
+    damageBoost: 1
     distance: 0
-    damage: 8
+    damage: 3
     range: 1
     shield: 0
     heal: 0
-    finishDamage: 8
-    counterDamage: 4
-    cross: 0
+    push: 0
+    counterDamage: 0
+    adjust: 0
+    pierceDamage: 0
+    pierceBoost: 0
+    lowHpBonus: 0
+    afterFlipBonus: 2
     usesPerTurn: 1
     usesPerBattle: 0
   artwork: {fileID: 21300000, guid: cec2a800d6944f5c86097486662f6e06, type: 3}

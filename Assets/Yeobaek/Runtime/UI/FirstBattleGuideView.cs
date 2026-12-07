@@ -22,13 +22,13 @@ namespace Yeobaek
             finish.onClick.AddListener(() => finishGuide());
         }
 
-        public void Render(FirstBattleGuide guide, bool canContinue)
+        public void Render(FirstBattleGuide guide, bool canContinue, bool showExercise)
         {
             var step = guide.Current;
             int index = (int)step - 1;
-            bool shown = index >= 0 && index < pages.Length;
+            bool shown = showExercise && index >= 0 && index < pages.Length;
             gameObject.SetActive(shown);
-            bool freeMove = step == FirstBattleGuide.Step.Move && guide.FreeMovePractice;
+            bool freeMove = shown && step == FirstBattleGuide.Step.Move && guide.FreeMovePractice;
             var highlight = shown && index < focusFrames.Length ? focusFrames[index] : null;
             foreach (var frame in focusFrames)
                 if (frame != null) frame.SetActive(!freeMove && frame == highlight);

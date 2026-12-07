@@ -16,16 +16,24 @@ MonoBehaviour:
     id: step
     name: "\uC9E7\uC740 \uBC1C\uAC78\uC74C"
     type: move
-    condition: low
-    description: "\uCD5C\uB300 3\uCE78 \uC774\uB3D9"
+    description: "\uB0AE\uC740 \uB208\uAE08\uC77C\uC218\uB85D \uBC1C\uAC78\uC74C\uC774 \uAE38\uC5B4\uC9D1\uB2C8\uB2E4."
+    action: 0
+    boostCondition: 2
+    boostFace: 2
+    boostEffect: 0
+    boostValue: 1
     distance: 3
     damage: 0
     range: 0
     shield: 0
     heal: 0
-    finishDamage: 8
-    counterDamage: 4
-    cross: 0
+    push: 0
+    counterDamage: 0
+    adjust: 0
+    pierceDamage: 0
+    pierceBoost: 0
+    lowHpBonus: 0
+    afterFlipBonus: 0
     usesPerTurn: 1
     usesPerBattle: 0
   artwork: {fileID: 21300000, guid: 15f5fc0b04e24764b11a5013f64863e8, type: 3}

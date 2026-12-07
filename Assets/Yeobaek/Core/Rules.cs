@@ -23,30 +23,54 @@ namespace Yeobaek
         public override string ToString() => $"{SideName(side)} ({x + 1}, {y + 1})";
     }
 
+    public enum CardAction { Move, Attack, Guard, Flip, Heal, Reroll, Adjust, Invert, Erase }
+    public enum DieCondition { Any, AtLeast, AtMost, Exact, Odd, Even }
+    public enum DamageBoost { Fixed, DieFace }
+    public enum EffectBonus { Distance, Damage, Shield, Heal, Push, Counter, ExtraRoll, Adjust, ExtraTarget, Range }
+
     [Serializable]
     public class Card
     {
-        public string id, name, type, condition, description;
-        // Negative values use the selected die.
-        public int distance, damage, range, shield, heal;
-        public int finishDamage = 8, counterDamage = 4;
-        public bool cross;
+        public string id, name, type, description;
+        public CardAction action;
+        public DieCondition boostCondition;
+        public int boostFace;
+        public EffectBonus boostEffect;
+        public int boostValue;
+        public DamageBoost damageBoost;
+        public int distance, damage, range, shield, heal, push, counterDamage, adjust;
+        public int pierceDamage, pierceBoost, lowHpBonus, afterFlipBonus;
+        public DamageBoost pierceDamageBoost;
         public int usesPerTurn = 1, usesPerBattle;
-        public string ConditionName => condition switch
+        public bool Cross => action == CardAction.Flip;
+
+        public bool BoostedBy(int die, bool pierce = false) => die >= 1 && die <= 6 && (pierce ? pierceDamageBoost == DamageBoost.DieFace || pierceBoost > 0 :
+            boostEffect == EffectBonus.Damage && damageBoost == DamageBoost.DieFace || boostValue > 0) && (boostCondition switch
         {
-            "low" => "2 이하", "even" => "짝수", "odd" => "홀수", "three" => "3 이상",
-            "four" => "4 이상", "five" => "5 이상", "six" => "6", _ => "모든 숫자"
-        };
-        public bool Accepts(int die) => condition switch
-        {
-            "low" => die <= 2, "even" => die % 2 == 0, "odd" => die % 2 == 1,
-            "three" => die >= 3, "four" => die >= 4, "five" => die >= 5, "six" => die == 6,
+            DieCondition.AtLeast => die >= boostFace,
+            DieCondition.AtMost => die <= boostFace,
+            DieCondition.Exact => die == boostFace,
+            DieCondition.Odd => die % 2 == 1,
+            DieCondition.Even => die % 2 == 0,
             _ => true
-        };
-        public static int Amount(int value, int die) => value < 0 ? die : value;
+        });
     }
 
-    [Serializable] public class Augment { public string id, name, description; public int value; }
+    public enum AugmentEffect
+    {
+        None, AttackDamage, HighDieDamage, FirstAttack, LowHpDamage, MaxHealth, GuardShield, StartShield,
+        VictoryHeal, MoveDistance, LowDieMove, MoveShield, AfterMoveDamage, FreeFlip, AfterFlipDamage,
+        FlipShield, CrossDamage, LuckShift, GoldShift, FirstTurnDie, PeriodicDie
+    }
+
+    [Serializable]
+    public class Augment
+    {
+        public string id, name, description;
+        public AugmentEffect effect;
+        public int value, threshold;
+    }
+
     [Serializable] public class Terrain { public string id, name, description, mark; public int value; }
     [Serializable]
     public class EnemyType
@@ -71,21 +95,10 @@ namespace Yeobaek
         public int freeMoveDistance = 2;
         public bool dieAdjustment = true;
         public int adjustmentsPerTurn = 1, adjustmentStep = 1;
-        public bool useAttackTable = true, useGuardTable = true;
-        public int[] attackByDie = { 3, 3, 4, 4, 5, 5 };
-        public int[] guardByDie = { 3, 3, 4, 4, 5, 5 };
-        public int flipMinimumDie = 1, flipsPerTurn = 1, flipCooldown = 1;
+        public int flipsPerTurn = 1, flipCooldown = 1;
 
-        public int FlipMinimum => Math.Max(1, Math.Min(6, flipMinimumDie));
         public int AdjustmentLimit => dieAdjustment ? Math.Max(0, adjustmentsPerTurn) : 0;
         public int AdjustmentStep => Math.Max(1, Math.Min(5, adjustmentStep));
-        public int Damage(Card card, int die) => card.id == "attack" && useAttackTable
-            ? FromTable(attackByDie, die, card.damage) : Card.Amount(card.damage, die);
-        public int Shield(Card card, int die) => card.id == "guard" && useGuardTable
-            ? FromTable(guardByDie, die, card.shield) : Card.Amount(card.shield, die);
-
-        private static int FromTable(int[] table, int die, int original)
-            => table != null && die >= 1 && die <= table.Length ? Math.Max(0, table[die - 1]) : Card.Amount(original, die);
     }
 
     [Serializable]
@@ -101,6 +114,7 @@ namespace Yeobaek
         public BossPattern[] bossPatterns;
         public RewardGroup[] openingRewards;
         public int bossWeakness, playerHp, dicePerTurn, loadoutLimit, augmentLimit;
+        public int diceRollCount = 5, extraDiceRolled = 1, extraDiceKept = 1;
         public int bossPhaseTwoPercent = 50;
 
         public Card Card(string id) => cards.FirstOrDefault(c => c.id == id);
@@ -163,8 +177,9 @@ namespace Yeobaek
     public class ActionPreview
     {
         public Card Card;
-        public int Die, MaxDistance, Shield, Heal;
-        public bool Pierce, Free, FreeMove;
+        public int Die, MaxDistance, Shield, CardShield, Heal, Damage, Push, Counter, RangeLimit, Rolls, ExtraTargets;
+        public bool Pierce, Boosted, FreeMove, FreeFlip;
+        public bool Free => FreeMove || FreeFlip;
         public string Reason = "";
         public readonly List<Target> Options = new List<Target>();
         public readonly List<Cell> Range = new List<Cell>(), Blocked = new List<Cell>();
@@ -179,7 +194,7 @@ namespace Yeobaek
     {
         public Enemy Enemy;
         public Cell At;
-        public int Base, Weakness, Total, Absorbed, Lost;
+        public int Base, CardBonus, SituationBonus, Weakness, Total, Absorbed, Lost;
         public bool Kill => Lost >= Enemy.Hp;
         public readonly List<(string id, int value)> Bonuses = new List<(string, int)>();
     }

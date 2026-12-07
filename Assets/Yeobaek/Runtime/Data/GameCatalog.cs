@@ -16,6 +16,9 @@ namespace Yeobaek
         [SerializeField] private RewardGroup[] openingRewards;
         [Min(1)] [SerializeField] private int playerHp = 30, dicePerTurn = 3, loadoutLimit = 6, augmentLimit = 5;
 
+        [Min(1)] [SerializeField] private int diceRollCount = 5;
+        [Min(0)] [SerializeField] private int extraDiceRolled = 1, extraDiceKept = 1;
+
         [SerializeField] private TacticalRules tactics = new TacticalRules();
 
         public CardAsset Card(string id) => cards.FirstOrDefault(x => x.Rules.id == id);
@@ -32,6 +35,7 @@ namespace Yeobaek
                 enemies = enemies.Append(boss.Enemy).Select(x => x.Rules).ToArray(), terrain = terrain.Select(x => x.Rules).ToArray(),
                 stages = stages.Select(x => x.ToRules()).ToArray(), starter = starterCards.Select(x => x.Rules.id).ToArray(),
                 openingRewards = openingRewards, playerHp = playerHp, dicePerTurn = dicePerTurn,
+                diceRollCount = diceRollCount, extraDiceRolled = extraDiceRolled, extraDiceKept = extraDiceKept,
                 loadoutLimit = loadoutLimit, augmentLimit = augmentLimit
             };
             boss.Configure(rules);

@@ -11,7 +11,7 @@ namespace Yeobaek.Tests
 
         private Battle Fixture(string card = null, int die = 6)
         {
-            var s = new Battle(WebParityTests.Rules(), 42);
+            var s = new Battle(AuthoredBattle.Rules(), 42);
             s.StartStage();
             s.Map.Clear();
             s.Enemies.RemoveRange(2, 2);
@@ -23,6 +23,9 @@ namespace Yeobaek.Tests
             if (card != null && !s.Loadout.Contains(card)) s.Loadout.Add(card);
             return s;
         }
+
+        private static void KeepFirst(Battle battle)
+            => Assert.That(battle.ConfirmDice(Enumerable.Range(0, battle.DiceToKeep)), Is.True);
 
         private static Target Use(Battle s, string id, Func<Target, bool> match = null, int die = 0, bool pierce = false)
         {
@@ -36,12 +39,12 @@ namespace Yeobaek.Tests
             return option;
         }
 
-        [TestCase("move", 4, 4)]
-        [TestCase("step", 2, 3)]
-        [TestCase("rush", 4, 4)]
+        [TestCase("move", 4, 5)]
+        [TestCase("step", 2, 4)]
+        [TestCase("rush", 4, 5)]
         [TestCase("leap", 3, 3)]
         [TestCase("dodge", 3, 2)]
-        [TestCase("pursue", 4, 4)]
+        [TestCase("pursue", 4, 5)]
         public void MoveCardsUseSharedTargetAndPath(string id, int die, int distance)
         {
             var s = Fixture(id, die);
@@ -54,20 +57,20 @@ namespace Yeobaek.Tests
             Assert.That(s.Player.At, Is.EqualTo(option.At));
             Assert.That(before.Distance(s.Player.At), Is.LessThanOrEqualTo(distance));
             Assert.That(s.Dice[0], Is.Zero);
-            Assert.That(s.Player.Shield, Is.EqualTo(id == "dodge" ? 2 : 0));
+            Assert.That(s.Player.Shield, Is.EqualTo(id == "dodge" ? 4 : 0));
             if (id == "pursue") Assert.That(s.Player.At.Distance(s.Enemies[0].At), Is.EqualTo(1));
         }
 
-        [TestCase("attack", 6, 5)]
-        [TestCase("heavy", 5, 10)]
-        [TestCase("poke", 2, 4)]
-        [TestCase("throw", 4, 4)]
-        [TestCase("slash", 2, 4)]
-        [TestCase("spin", 4, 5)]
+        [TestCase("attack", 6, 3)]
+        [TestCase("heavy", 5, 9)]
+        [TestCase("poke", 2, 3)]
+        [TestCase("throw", 4, 6)]
+        [TestCase("slash", 2, 5)]
+        [TestCase("spin", 4, 7)]
         [TestCase("push", 3, 3)]
-        [TestCase("finish", 3, 8)]
+        [TestCase("finish", 3, 9)]
         [TestCase("pierce", 4, 8)]
-        [TestCase("ink", 5, 5)]
+        [TestCase("ink", 5, 8)]
         [TestCase("shadow", 3, 8)]
         public void AttackCardsApplyPreviewDamage(string id, int die, int damage)
         {
@@ -77,7 +80,7 @@ namespace Yeobaek.Tests
             if (id == "finish") enemy.Hp = 12;
             if (id == "shadow")
             {
-                Assert.That(s.Describe(id, 0).Reason, Does.Contain("먼저"));
+                Assert.That(s.Describe(id, 0).Damage, Is.EqualTo(6));
                 Use(s, "flip", die: 2);
                 enemy.At = enemy.At.Reverse;
             }
@@ -89,10 +92,10 @@ namespace Yeobaek.Tests
             if (id == "push") Assert.That(enemy.At.x, Is.EqualTo(4));
         }
 
-        [TestCase("guard", 6, 5)]
-        [TestCase("quickGuard", 2, 4)]
-        [TestCase("wall", 5, 10)]
-        [TestCase("counter", 2, 3)]
+        [TestCase("guard", 6, 6)]
+        [TestCase("quickGuard", 2, 6)]
+        [TestCase("wall", 5, 9)]
+        [TestCase("counter", 2, 2)]
         [TestCase("heal", 3, 0)]
         public void GuardCardsRespectShieldCounterAndBattleLimit(string id, int die, int shield)
         {
@@ -102,7 +105,7 @@ namespace Yeobaek.Tests
             Assert.That(s.Player.Shield, Is.EqualTo(shield));
             if (id == "heal")
             {
-                Assert.That(s.Player.Hp, Is.EqualTo(29));
+                Assert.That(s.Player.Hp, Is.EqualTo(30));
                 s.EndTurn();
                 s.InjectDice(3, 1, 6);
                 Assert.That(s.Describe(id, 0).Reason, Does.Contain("응급처치"));
@@ -110,13 +113,13 @@ namespace Yeobaek.Tests
             if (id == "counter")
             {
                 s.EndTurn();
-                Assert.That(s.Enemies[0].Hp, Is.EqualTo(20));
+                Assert.That(s.Enemies[0].Hp, Is.EqualTo(18));
             }
         }
 
         [TestCase("flip", 4, 0)]
-        [TestCase("escape", 2, 3)]
-        [TestCase("sideLeap", 2, 0)]
+        [TestCase("escape", 2, 2)]
+        [TestCase("sideLeap", 2, 3)]
         [TestCase("swap", 6, 0)]
         public void PageCardsTransferCoordinatesAndShareRestriction(string id, int die, int shield)
         {
@@ -131,8 +134,10 @@ namespace Yeobaek.Tests
             if (id == "swap") Assert.That(s.Enemies[1].At, Is.EqualTo(origin));
             Assert.That(s.FlipRestriction, Is.Not.Empty);
             s.EndTurn();
+            KeepFirst(s);
             Assert.That(s.FlipRestriction, Is.Not.Empty);
             s.EndTurn();
+            KeepFirst(s);
             Assert.That(s.FlipRestriction, Is.Empty);
         }
 
@@ -151,13 +156,13 @@ namespace Yeobaek.Tests
             if (id == "erase") Assert.That(s.Map, Is.Empty);
         }
 
-        [TestCase("nib", 6, 2)]
-        [TestCase("pressure", 6, 3)]
-        [TestCase("opening", 5, 3)]
-        [TestCase("execute", 5, 3)]
+        [TestCase("nib", 6, 1)]
+        [TestCase("pressure", 6, 2)]
+        [TestCase("opening", 5, 2)]
+        [TestCase("execute", 5, 2)]
         [TestCase("momentum", 5, 2)]
         [TestCase("bleed", 5, 3)]
-        [TestCase("deep", 5, 3)]
+        [TestCase("deep", 5, 2)]
         public void DamageAugmentsChangePreviewAndResolution(string id, int die, int bonus)
         {
             string card = id == "deep" ? "pierce" : "attack";
@@ -182,9 +187,9 @@ namespace Yeobaek.Tests
             Assert.That(before - enemy.Hp, Is.EqualTo(hit.Lost));
         }
 
-        [TestCase("lightStep", 2, 0)]
-        [TestCase("stride", 3, 0)]
-        [TestCase("movingGuard", 1, 2)]
+        [TestCase("lightStep", 4, 0)]
+        [TestCase("stride", 5, 0)]
+        [TestCase("movingGuard", 3, 2)]
         public void MoveAugments(string id, int distance, int shield)
         {
             var s = Fixture(die: 1);
@@ -200,7 +205,8 @@ namespace Yeobaek.Tests
         {
             var s = Fixture(die: 3);
             s.SetAugment(id, true);
-            Use(s, "flip");
+            if (id == "lightPage") Assert.That(s.Use("flip", -1, freeFlip: true), Is.True);
+            else Use(s, "flip");
             Assert.That(s.Dice[0], Is.EqualTo(remaining));
             Assert.That(s.Player.Shield, Is.EqualTo(shield));
             Assert.That(s.Use("flip", 2), Is.False);
@@ -208,27 +214,39 @@ namespace Yeobaek.Tests
 
         [TestCase("safe", 3, 2)]
         [TestCase("chance", 4, 0)]
-        [TestCase("extra", 4, 0)]
+        [TestCase("extra", 3, 0)]
         public void StartAugments(string id, int dice, int shield)
         {
-            var s = new Battle(WebParityTests.Rules(), 42);
+            var s = new Battle(AuthoredBattle.Rules(), 42);
             s.SetAugment(id, true);
             s.StartStage();
-            Assert.That(s.Dice.Length, Is.EqualTo(dice));
+            Assert.That(s.RolledDice.Count, Is.EqualTo(dice + 2));
+            Assert.That(s.DiceToKeep, Is.EqualTo(dice));
             Assert.That(s.Player.Shield, Is.EqualTo(shield));
+            KeepFirst(s);
             s.EndTurn();
-            Assert.That(s.Dice.Length, Is.EqualTo(id == "chance" ? 3 : dice));
+            Assert.That(s.RolledDice.Count, Is.EqualTo(5));
+            KeepFirst(s);
+            s.EndTurn();
+            Assert.That(s.RolledDice.Count, Is.EqualTo(id == "extra" ? 6 : 5));
+            Assert.That(s.DiceToKeep, Is.EqualTo(id == "extra" ? 4 : 3));
         }
 
         [TestCase("luck", 1, 2)]
         [TestCase("gold", 5, 6)]
-        public void DiceAugmentsAlterOnlyFirstMatchingDie(string id, int from, int to)
+        public void DiceAugmentsChangeOnlyTheSelectedMatchingDie(string id, int from, int to)
         {
-            var values = new Queue<int>(new[] { from, from, 4 });
-            var s = new Battle(WebParityTests.Rules(), 42, values.Dequeue);
+            var values = new Queue<int>(new[] { from, from, 4, 2, 3 });
+            var s = new Battle(AuthoredBattle.Rules(), 42, values.Dequeue);
             s.SetAugment(id, true);
             s.StartStage();
-            Assert.That(s.Dice, Is.EqualTo(new[] { to, from, 4 }));
+            KeepFirst(s);
+            Assert.That(s.Dice, Is.EqualTo(new[] { from, from, 4 }));
+            var effect = id == "luck" ? AugmentEffect.LuckShift : AugmentEffect.GoldShift;
+            Assert.That(s.ShiftDie(effect, 1), Is.True);
+            Assert.That(s.Dice, Is.EqualTo(new[] { from, to, 4 }));
+            Assert.That(s.ShiftDie(effect, 0), Is.False);
+            Assert.That(s.AdjustmentsLeft, Is.EqualTo(1));
         }
 
         [Test]
@@ -241,7 +259,7 @@ namespace Yeobaek.Tests
             Assert.That((s.Player.Max, s.Player.Hp), Is.EqualTo((30, 30)));
             s.SetAugment("film", true);
             Use(s, "guard");
-            Assert.That(s.Player.Shield, Is.EqualTo(7));
+            Assert.That(s.Player.Shield, Is.EqualTo(5));
             s.SetAugment("recovery", true);
             s.Player.Hp = 12;
             s.Enemies[0].Hp = 1;
@@ -251,9 +269,9 @@ namespace Yeobaek.Tests
             Assert.That(s.Phase, Is.EqualTo(Phase.Reward));
         }
 
-        [TestCase(0, 1, 1)]
+        [TestCase(0, 1, 3)]
         [TestCase(1, 5, 2)]
-        [TestCase(0, 6, 3)]
+        [TestCase(0, 6, 2)]
         public void BasicPiercingUsesBothFacesAndSharesUsage(int side, int die, int damage)
         {
             var s = Fixture(die: die);
@@ -263,7 +281,7 @@ namespace Yeobaek.Tests
             s.Enemies[1].At = At(side, 4, 3);
             s.Map[at.Reverse] = "wall";
             var option = Use(s, "attack", pierce: true);
-            Assert.That(option.Hits.Single().Base, Is.EqualTo(damage));
+            Assert.That(option.Hits.Single().Total, Is.EqualTo(damage));
             Assert.That(s.Player.At, Is.EqualTo(at));
             Assert.That(s.Use("attack", 2), Is.False);
         }
@@ -272,7 +290,7 @@ namespace Yeobaek.Tests
         public void InvalidActionsDoNotConsumeDiceAndFreeTearSharesCooldown()
         {
             var s = Fixture("heavy", 2);
-            Assert.That(s.Use("heavy", 0), Is.False);
+            Assert.That(s.Describe("heavy", 0).Damage, Is.EqualTo(4));
             Assert.That(s.Describe("flip", 0).Reason, Is.Empty);
             s.Map[s.Player.At.Reverse] = "wall";
             Assert.That(s.Use("flip", 2), Is.False);
@@ -285,34 +303,37 @@ namespace Yeobaek.Tests
             Assert.That(s.Dice, Is.EqualTo(new[] { 2, 1, 6 }));
         }
 
-        [TestCase(1, 3, 1)]
-        [TestCase(2, 3, 1)]
-        [TestCase(3, 4, 1)]
-        [TestCase(4, 4, 2)]
-        [TestCase(5, 5, 2)]
-        [TestCase(6, 5, 3)]
-        public void BasicEffectsAndFlipAcceptEveryFace(int face, int expected, int pierced)
+        [TestCase(1, 4, 3, 3)]
+        [TestCase(2, 5, 6, 4)]
+        [TestCase(3, 3, 3, 2)]
+        [TestCase(4, 3, 6, 2)]
+        [TestCase(5, 3, 3, 2)]
+        [TestCase(6, 3, 6, 2)]
+        public void BasicEffectsAndFlipAcceptEveryFace(int face, int expected, int shield, int pierced)
         {
             var s = Fixture(die: face);
             s.InjectDice(face, face, face);
             s.Enemies[1].At = s.Player.At.Reverse.Offset(0, 1);
-            Assert.That(s.Describe("attack", 0, pierce: true).Options.Single().Hits.Single().Base, Is.EqualTo(pierced));
-            Assert.That(Use(s, "attack").Hits.Single().Base, Is.EqualTo(expected));
-            Assert.That(s.Describe("guard", 1).Shield, Is.EqualTo(expected));
+            Assert.That(s.Describe("attack", 0, pierce: true).Options.Single().Hits.Single().Total, Is.EqualTo(pierced));
+            Assert.That(Use(s, "attack").Hits.Single().Total, Is.EqualTo(expected));
+            Assert.That(s.Describe("guard", 1).Shield, Is.EqualTo(shield));
             Use(s, "guard", die: 1);
-            Assert.That(s.Player.Shield, Is.EqualTo(expected));
+            Assert.That(s.Player.Shield, Is.EqualTo(shield));
             Use(s, "flip", die: 2);
             Assert.That(s.FlipRestriction, Is.EqualTo("이번 턴 양면 전환 완료"));
             s.EndTurn();
+            KeepFirst(s);
             Assert.That(s.FlipRestriction, Is.EqualTo("이전 턴에 전환하여 현재 사용 불가"));
             s.EndTurn();
+            KeepFirst(s);
             Assert.That(s.FlipRestriction, Is.Empty);
         }
 
         [TestCase(1, 1, 1)]
-        [TestCase(1, 1, 2)]
-        [TestCase(2, 3, 4)]
-        [TestCase(4, 5, 6)]
+        [TestCase(2, 2, 2)]
+        [TestCase(3, 3, 3)]
+        [TestCase(1, 3, 5)]
+        [TestCase(2, 4, 6)]
         [TestCase(6, 6, 6)]
         public void FreeMovePreservesDiceAndAllowsAttackAndGuard(int a, int b, int c)
         {
@@ -347,7 +368,7 @@ namespace Yeobaek.Tests
             foreach (string id in new[] { "stride", "lightStep", "movingGuard", "momentum" }) s.SetAugment(id, true);
             var free = s.Describe("move", 0, freeMove: true);
             Assert.That(free.MaxDistance, Is.EqualTo(3));
-            Assert.That(s.Describe("move", 0).MaxDistance, Is.EqualTo(4));
+            Assert.That(s.Describe("move", 0).MaxDistance, Is.EqualTo(6));
             Assert.That(s.Use("move", 0, free.Match(s.Player.At.Offset(1, 1)), freeMove: true), Is.True);
             Assert.That(s.Dice[0], Is.EqualTo(1));
             Assert.That(s.Player.Shield, Is.EqualTo(2));
@@ -368,9 +389,9 @@ namespace Yeobaek.Tests
             Assert.That(s.AdjustDie(0, -1), Is.False);
             Assert.That(s.AdjustDie(2, 1), Is.False);
             Assert.That(s.AdjustmentsLeft, Is.EqualTo(1));
-            Assert.That(s.Describe("heavy", 1).Reason, Is.Not.Empty);
+            Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(4));
             Assert.That(s.AdjustDie(1, 1), Is.True);
-            Assert.That(s.Describe("heavy", 1).Reason, Is.Empty);
+            Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(9));
             Assert.That(s.Dice, Is.EqualTo(new[] { 1, 5, 6 }));
             Assert.That(s.AdjustDie(1, -1), Is.False);
             Assert.That(s.AdjustmentsLeft, Is.Zero);
@@ -388,22 +409,22 @@ namespace Yeobaek.Tests
             Assert.That(s.AdjustDie(2, 1), Is.True);
             s.Enemies[0].At = s.Player.At.Offset(1, 0);
             var hit = s.Describe("attack", 2).Options.First().Hits.First();
-            Assert.That(hit.Base, Is.EqualTo(5));
-            Assert.That(hit.Bonuses, Does.Contain(("pressure", 3)));
+            Assert.That(hit.Base, Is.EqualTo(3));
+            Assert.That(hit.Bonuses, Does.Contain(("pressure", 2)));
             s.StartStage();
             Assert.That(s.AdjustmentsLeft, Is.EqualTo(1));
             Assert.That(s.UsedUp("move"), Is.False);
         }
 
         [Test]
-        public void AdjustmentDownUnlocksLowRollsAndRemainsSeparateFromCardEffects()
+        public void AdjustmentDownBoostsLowRollsAndRemainsSeparateFromCardEffects()
         {
             var battle = Fixture("step", 3);
             battle.Loadout.Add("raise");
             battle.InjectDice(3, 4, 2);
-            Assert.That(battle.Describe("step", 0).Reason, Is.Not.Empty);
+            Assert.That(battle.Describe("step", 0).MaxDistance, Is.EqualTo(3));
             Assert.That(battle.AdjustDie(0, -1), Is.True);
-            Assert.That(battle.Describe("step", 0).Reason, Is.Empty);
+            Assert.That(battle.Describe("step", 0).MaxDistance, Is.EqualTo(4));
             var preview = battle.Describe("raise", 2);
             Assert.That(preview.Reason, Is.Empty);
             int target = preview.Options.FindIndex(option => option.Die == 0);
@@ -413,28 +434,27 @@ namespace Yeobaek.Tests
         }
 
         [Test]
-        public void TacticalSettingsAlterActualRulesAndCanRestoreOriginalEffects()
+        public void TacticalSettingsAlterActualRules()
         {
-            var rules = WebParityTests.Rules();
+            var rules = AuthoredBattle.Rules();
             rules.dicePerTurn = 4;
             rules.tactics.freeMoveDistance = 1;
             rules.tactics.adjustmentsPerTurn = 2;
             rules.tactics.adjustmentStep = 2;
-            rules.tactics.attackByDie[0] = 8;
-            rules.tactics.guardByDie[0] = 7;
-            rules.tactics.flipMinimumDie = 3;
+            rules.Card("attack").damage = 8;
+            rules.Card("guard").shield = 7;
             rules.tactics.flipsPerTurn = 2;
             rules.tactics.flipCooldown = 2;
             var s = new Battle(rules, 42, () => 1);
             s.StartStage();
+            KeepFirst(s);
             Assert.That(s.Dice.Length, Is.EqualTo(4));
             Assert.That(s.FreeMoveDistance, Is.EqualTo(1));
             Assert.That(s.AdjustmentsLeft, Is.EqualTo(2));
             Assert.That(s.AdjustDie(0, 1), Is.True);
             Assert.That(s.Dice[0], Is.EqualTo(3));
             Assert.That(s.Describe("guard", 1).Shield, Is.EqualTo(7));
-            Assert.That(rules.tactics.Damage(rules.Card("attack"), 1), Is.EqualTo(8));
-            Assert.That(s.Describe("flip", 1).Reason, Does.Contain("3 이상"));
+            Assert.That(s.CardEffects(rules.Card("attack"), 1).Damage, Is.EqualTo(9));
             s.Map.Remove(s.Player.At.Reverse);
             s.Map[s.Player.At.Reverse] = "tear";
             Use(s, "flip");
@@ -442,18 +462,15 @@ namespace Yeobaek.Tests
             Assert.That(s.Tear(), Is.True);
             Assert.That(s.FlipRestriction, Is.Not.Empty);
             s.EndTurn();
+            KeepFirst(s);
             Assert.That(s.FlipRestriction, Is.Not.Empty);
             s.EndTurn();
+            KeepFirst(s);
             Assert.That(s.FlipRestriction, Is.Not.Empty);
             s.EndTurn();
+            KeepFirst(s);
             Assert.That(s.FlipRestriction, Is.Empty);
 
-            var legacy = new Battle(WebParityTests.LegacyRules(), 42, () => 1);
-            legacy.StartStage();
-            Assert.That(legacy.AdjustmentsLeft, Is.Zero);
-            Assert.That(legacy.Describe("move", -1, freeMove: true).Reason, Is.Not.Empty);
-            Assert.That(legacy.Describe("guard", 0).Shield, Is.EqualTo(1));
-            Assert.That(legacy.Rules.tactics.Damage(legacy.Rules.Card("attack"), 1), Is.EqualTo(1));
         }
 
         [Test]
@@ -488,7 +505,7 @@ namespace Yeobaek.Tests
         [Test]
         public void BossUsesSharedHealthAndFixedCrossedLines()
         {
-            var s = new Battle(WebParityTests.Rules(), 42);
+            var s = new Battle(AuthoredBattle.Rules(), 42);
             s.StartStage(3);
             var boss = s.Enemies.Single();
             Assert.That(s.FoeAt(boss.At.Reverse), Is.SameAs(boss));
@@ -512,6 +529,7 @@ namespace Yeobaek.Tests
             Assert.That(frames.Single(f => f.Kind == "attack").Tiles, Is.EqualTo(danger));
             Assert.That(s.Player.Hp, Is.EqualTo(25));
             boss.Hp = 36;
+            KeepFirst(s);
             s.EndTurn();
             Assert.That(boss.BossPhase, Is.EqualTo(2));
             Assert.That(s.BossWarning(boss), Is.EqualTo("공책 붕괴"));
@@ -520,7 +538,7 @@ namespace Yeobaek.Tests
         [Test]
         public void RewardsEquipCardsAndBattleCarriesHealthAndResetDoesNotReuseState()
         {
-            var data = WebParityTests.Rules();
+            var data = AuthoredBattle.Rules();
             var s = Fixture();
             s.Player.Hp = 17;
             s.Enemies[0].Hp = 1;
@@ -532,14 +550,16 @@ namespace Yeobaek.Tests
             Assert.That(s.ChooseReward(id), Is.True);
             Assert.That(s.ChooseReward(id), Is.False);
             Assert.That(s.Loadout, Does.Contain(id));
-            Assert.That(s.ToggleCard("move"), Is.True);
+            var movement = s.Loadout.Where(card => s.Rules.Card(card).action == CardAction.Move).ToArray();
+            foreach (var card in movement) Assert.That(s.ToggleCard(card), Is.True);
             Assert.That(s.NextStage(), Is.False);
-            Assert.That(s.ToggleCard("move"), Is.True);
+            foreach (var card in movement) Assert.That(s.ToggleCard(card), Is.True);
             Assert.That(s.NextStage(), Is.True);
             Assert.That(s.Player.Hp, Is.EqualTo(17));
             Assert.That(s.StageIndex, Is.EqualTo(1));
             s.Player.Hp = 1;
             s.Player.At = At(0, 0, 3);
+            KeepFirst(s);
             s.EndTurn();
             Assert.That(s.Phase, Is.EqualTo(Phase.Lost));
             var fresh = new Battle(data, 42);

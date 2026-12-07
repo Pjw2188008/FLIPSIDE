@@ -41,7 +41,10 @@ namespace Yeobaek
             public NotebookDie diePrefab;
             public NotebookItem cardPrefab, slotPrefab;
             public Button end, cancel, apply, normal, pierce, freeMove, diceMove;
-            public Button adjustToggle, adjustMinus, adjustPlus;
+            public Button adjustToggle, adjustMinus, adjustPlus, freeFlip, diceFlip, luckShift, goldShift;
+            public Button[] rerollChoices;
+            public TMP_Text[] rerollFaces;
+            public TMP_Text baseEffect, boostEffect, luckShiftLabel, goldShiftLabel;
             public GameObject adjustmentControls;
             public TMP_Text adjustmentCount, adjustmentDie, adjustmentMinusLabel, adjustmentPlusLabel;
         }
@@ -62,6 +65,7 @@ namespace Yeobaek
         [SerializeField] private Tray tray;
         [SerializeField] private Dialogs dialogs;
         [SerializeField] private FirstBattleGuideView guide;
+        [SerializeField] private DiceDraftView diceDraft;
         [Header("선택 상태와 카드 색상")]
         [SerializeField] private Color tabOn, tabOff, tabDone, moveAccent, attackAccent, guardAccent, flipAccent, specialAccent;
         private NotebookGame game;
@@ -77,6 +81,7 @@ namespace Yeobaek
         public void Connect(NotebookGame controller)
         {
             game = controller;
+            diceDraft.Connect(game);
             foreach (var label in GetComponentsInChildren<TMP_Text>(true))
                 if (L.HasTranslation(label.text))
                     staticLabels.Add((label, label.text, label.enableAutoSizing, label.fontSizeMin, label.fontSizeMax, label.fontSize));
@@ -110,6 +115,15 @@ namespace Yeobaek
             tray.adjustToggle.onClick.AddListener(game.ToggleAdjustment);
             tray.adjustMinus.onClick.AddListener(() => game.AdjustSelectedDie(-1));
             tray.adjustPlus.onClick.AddListener(() => game.AdjustSelectedDie(1));
+            tray.freeFlip.onClick.AddListener(() => game.SetFlipMode(true));
+            tray.diceFlip.onClick.AddListener(() => game.SetFlipMode(false));
+            tray.luckShift.onClick.AddListener(() => game.ShiftSelectedDie(AugmentEffect.LuckShift));
+            tray.goldShift.onClick.AddListener(() => game.ShiftSelectedDie(AugmentEffect.GoldShift));
+            for (int i = 0; i < tray.rerollChoices.Length; i++)
+            {
+                int choice = i;
+                tray.rerollChoices[i].onClick.AddListener(() => game.ChooseReroll(choice));
+            }
             titleInteraction = dialogs.title.GetComponent<CanvasGroup>();
             dialogs.title.Primary.onClick.AddListener(game.StartRun);
             dialogs.titleExit.onClick.AddListener(Application.Quit);
@@ -123,6 +137,8 @@ namespace Yeobaek
             dialogs.result.Secondary.onClick.AddListener(game.ReturnToTitle);
             dialogs.help.Primary.onClick.AddListener(game.CloseOverlay);
         }
+
+        public void DiscardDice() => diceDraft.DiscardUnselected();
 
         public void ApplyStaticLanguage()
         {
@@ -229,7 +245,7 @@ namespace Yeobaek
                 $"\n{L.Position(mirror)} · {L.Text(tile)}\n{restriction}" +
                 (warning != null ? $"\n{L.Text(s.BossWarning(warning))} · {L.Format("{0}페이즈", warning.BossPhase)}" : "");
             var step = game.GuideStep;
-            guide.Render(game.Guide, unlocked);
+            guide.Render(game.Guide, unlocked, !s.DraftPending);
             page.hint.text = step == FirstBattleGuide.Step.None ? game.Prompt : "";
             page.terrain.text = game.Hovered is Cell q && s.Rules.Terrain(s.TerrainAt(q)) is Terrain terrain
                 ? $"{L.Position(q)} · {L.Text(terrain.name)} · {L.Text(terrain.description)}" : "";
@@ -290,7 +306,7 @@ namespace Yeobaek
                 var row = ItemAt(augments, i, sidebar.augmentPrefab, sidebar.augments);
                 row.Bind(L.Text(asset.Rules.name), art: asset.Icon);
                 row.ShowState(game.Flashes.Any(e => e.Kind == "augment" && e.Detail == asset.Rules.id));
-                row.Entered = () => game.HoverAugment(asset.Rules.description);
+                row.Entered = () => game.HoverAugment(CombatText.AugmentSummary(s.Rules.Augment(asset.Rules.id), s.Rules));
                 row.Exited = () => game.HoverAugment("");
             }
             HideTail(augments, s.Augments.Count);
@@ -298,19 +314,32 @@ namespace Yeobaek
 
         private void RenderTray(Battle s, ActionPreview action, Target target, bool unlocked)
         {
+            diceDraft.Render();
+            tray.dice.gameObject.SetActive(!s.DraftPending);
+            tray.diceCount.gameObject.SetActive(!s.DraftPending);
             tray.diceCount.text = $"{s.Dice.Count(n => n > 0)} / {s.Dice.Length}";
             tray.cardCount.text = $"{s.Loadout.Count} / {s.Rules.loadoutLimit}";
             for (int i = 0; i < s.Dice.Length; i++)
                 ItemAt(dice, i, tray.diePrefab, tray.dice).Bind(i, s.Dice[i], unlocked && game.AllowsDie(s.Dice[i]), game.DieIndex == i,
-                    action?.Options.Any(o => o.Die == i) == true, game.SelectDie);
+                    game.IsDieTarget(i), game.SelectDie);
             HideTail(dice, s.Dice.Length);
             int limit = s.Rules.tactics.AdjustmentLimit;
-            tray.adjustToggle.gameObject.SetActive(limit > 0);
+            tray.adjustToggle.gameObject.SetActive(!s.DraftPending && !s.ChoosingReroll && (limit > 0 || game.HasAugmentShifts));
             tray.adjustToggle.interactable = game.CanOpenAdjustment;
             Select(tray.adjustToggle, game.AdjustOpen);
-            tray.adjustmentCount.gameObject.SetActive(limit > 0);
+            tray.adjustmentCount.gameObject.SetActive(!s.DraftPending && !s.ChoosingReroll && limit > 0);
             tray.adjustmentCount.text = $"{s.AdjustmentsLeft} / {limit}" + (s.AdjustmentsLeft == 0 ? " · " + L.Text("완료") : "");
-            tray.adjustmentControls.SetActive(limit > 0 && game.AdjustOpen);
+            tray.adjustmentControls.SetActive(!s.DraftPending && !s.ChoosingReroll && (limit > 0 || game.HasAugmentShifts) && game.AdjustOpen);
+            tray.adjustmentDie.gameObject.SetActive(!game.HasAugmentShifts);
+            RenderShift(s, AugmentEffect.LuckShift, tray.luckShift, tray.luckShiftLabel);
+            RenderShift(s, AugmentEffect.GoldShift, tray.goldShift, tray.goldShiftLabel);
+            for (int i = 0; i < tray.rerollChoices.Length; i++)
+            {
+                bool shown = i < s.RerollOptions.Count;
+                tray.rerollChoices[i].gameObject.SetActive(shown);
+                tray.rerollChoices[i].interactable = game.CanResolveReroll;
+                if (shown) tray.rerollFaces[i].text = s.RerollOptions[i].ToString();
+            }
             tray.adjustmentDie.text = game.DieIndex < 0 ? L.Text("주사위 선택") : $"{s.Dice[game.DieIndex]}";
             tray.adjustMinus.interactable = game.CanAdjust(-1);
             tray.adjustPlus.interactable = game.CanAdjust(1);
@@ -320,17 +349,25 @@ namespace Yeobaek
             {
                 string id = s.Loadout[i];
                 var asset = game.Catalog.Card(id);
-                var card = asset.Rules;
+                var card = s.Rules.Card(id);
                 var item = ItemAt(cards, i, tray.cardPrefab, tray.cards);
+                if (item.name.EndsWith("(Clone)", StringComparison.Ordinal)) item.name = $"Card {i + 1}";
                 item.transform.SetSiblingIndex(i);
                 bool used = s.UsedUp(id);
-                string detail = used ? L.Text("사용 완료") : id == "move" && s.Rules.tactics.freeMove
-                    ? (game.CanChooseFreeMove ? L.Format("무료 {0}칸 / 눈금", s.FreeMoveDistance) : L.Text("무료 불가 / 눈금"))
-                    : L.Text(s.ConditionName(s.Rules.Card(id)));
-                item.Bind(L.Text(card.name), CardType(card), detail, asset.Artwork, CardAccent(card));
                 bool available = unlocked && game.CardAvailable(id);
-                item.ShowState(game.SelectedCard == id, used || game.DieIndex >= 0 && !available, unlocked && game.AllowsCard(id), available);
+                bool boosted = (available || s.DraftPending) && game.CardBoosted(id);
+                string status = used ? L.Text("사용 완료") :
+                    id == "move" && game.CanChooseFreeMove ? L.Format("무료 {0}칸", s.FreeMoveDistance) :
+                    card.Cross && game.CanChooseFreeFlip(id) ? L.Text("무료 전환") : "";
+                string detail = CombatText.Base(card);
+                if (status.Length > 0) detail += " · " + status;
+                string icon = boosted ? "<color=#A15C19>◆</color>" : "◇";
+                item.Bind(L.Text(card.name), $"{CardType(card)}  {icon} {CombatText.Condition(card)}", detail, asset.Artwork, CardAccent(card));
+                item.ShowState(game.SelectedCard == id, used || game.DieIndex >= 0 && !available,
+                    game.CanChooseDice || unlocked && !used && game.AllowsCard(id) && (game.DieIndex < 0 || available || game.SelectedCard == id), boosted);
                 item.Clicked = () => game.SelectCard(id);
+                item.Entered = () => game.HoverCard(id);
+                item.Exited = () => game.HoverCard(null);
                 item.DieDropped = die => game.DropDie(id, die);
             }
             HideTail(cards, s.Loadout.Count);
@@ -357,10 +394,34 @@ namespace Yeobaek
             tray.diceMove.interactable = unlocked && (!game.InPractice || !game.Guide.FreeMovePractice) && !s.UsedUp("move");
             Select(tray.freeMove, game.FreeMoveSelected);
             Select(tray.diceMove, !game.FreeMoveSelected);
+            bool flip = action?.Card.Cross == true && s.CanFreeFlip;
+            tray.freeFlip.gameObject.SetActive(flip);
+            tray.diceFlip.gameObject.SetActive(flip);
+            tray.freeFlip.interactable = flip && game.CanChooseFreeFlip(action.Card.id);
+            tray.diceFlip.interactable = flip && unlocked;
+            Select(tray.freeFlip, game.FreeFlipSelected);
+            Select(tray.diceFlip, !game.FreeFlipSelected);
+            var shownCard = action?.Card ?? s.Rules.Card(game.HoveredCard);
+            tray.baseEffect.text = shownCard == null ? "" : L.Format("기본 · {0}", CombatText.Base(shownCard, action?.Pierce == true));
+            tray.boostEffect.text = shownCard == null ? "" :
+                L.Format("◆ {0} · 강화 {1}", CombatText.Condition(shownCard), CombatText.Bonus(shownCard, action?.Pierce == true));
             tray.apply.gameObject.SetActive(game.CanApply);
             tray.description.text = game.DescribeAction(action);
             tray.prediction.text = game.DescribeTarget(action, target);
         }
+
+        private void RenderShift(Battle s, AugmentEffect effect, Button button, TMP_Text label)
+        {
+            var augment = s.Rules.augments.FirstOrDefault(a => a.effect == effect && s.Has(a.id));
+            button.gameObject.SetActive(augment != null);
+            button.interactable = game.CanShift(effect);
+            if (augment != null)
+                label.text = s.ShiftAvailable(effect) ? $"{augment.threshold} → {augment.value}" : L.Text("완료");
+        }
+
+        private static string CardDetails(Card card) =>
+            L.Format("기본 · {0}", CombatText.Base(card)) + "\n" +
+            L.Format("◆ {0} · 강화 {1}", CombatText.Condition(card), CombatText.Bonus(card));
 
         private void RenderDialog(Battle s, NotebookDialog current)
         {
@@ -376,12 +437,13 @@ namespace Yeobaek
                     {
                         var card = game.Catalog.Card(id);
                         var role = s.StageIndex == 0 ? s.Rules.openingRewards.FirstOrDefault(g => g.cards.Contains(id))?.label : null;
-                        row.Bind(L.Text(card.Rules.name), L.Text(role ?? s.ConditionName(card.Rules)), L.Text(card.Rules.description), card.Artwork, CardAccent(card.Rules));
+                        row.Bind(L.Text(card.Rules.name), role == null ? CardType(card.Rules) : L.Text(role), CardDetails(s.Rules.Card(id)),
+                            card.Artwork, CardAccent(card.Rules));
                     }
                     else
                     {
                         var augment = game.Catalog.Augment(id);
-                        row.Bind(L.Text(augment.Rules.name), L.Text("패시브 증강"), L.Text(augment.Rules.description), augment.Icon);
+                        row.Bind(L.Text(augment.Rules.name), L.Text("패시브 증강"), CombatText.AugmentSummary(s.Rules.Augment(id), s.Rules), augment.Icon);
                     }
                     row.Clicked = () => game.ChooseReward(id);
                 }
@@ -397,8 +459,8 @@ namespace Yeobaek
                     var card = game.Catalog.Card(id);
                     var row = ItemAt(rows, i, current.ItemPrefab, current.Items);
                     bool equipped = s.Loadout.Contains(id);
-                    row.Bind(L.Text(card.Rules.name), $"{L.Text(s.ConditionName(card.Rules))} · {L.Text(equipped ? "장착" : "보관함")}",
-                        L.Text(card.Rules.description), card.Artwork, CardAccent(card.Rules));
+                    row.Bind(L.Text(card.Rules.name), $"{CardType(card.Rules)} · {L.Text(equipped ? "장착" : "보관함")}",
+                        CardDetails(s.Rules.Card(id)), card.Artwork, CardAccent(card.Rules));
                     row.ShowState(equipped, enabled: equipped || s.Loadout.Count < s.Rules.loadoutLimit);
                     row.Clicked = () => game.ToggleCard(id);
                 }

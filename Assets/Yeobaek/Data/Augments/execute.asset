@@ -15,9 +15,8 @@ MonoBehaviour:
   rules:
     id: execute
     name: "\uACB0\uC815\uD0C0"
-    description: "\uCCB4\uB825\uC774 \uC808\uBC18 \uC774\uD558\uC778 \uC801\uC5D0\uAC8C
-      \uD53C\uD574 +3"
-    value: 3
-  trigger: "\uCCB4\uB825\uC774 \uC808\uBC18 \uC774\uD558\uC778 \uC801\uC5D0\uAC8C
-    \uD53C\uD574 +3"
+    description: "\uCCB4\uB825\uC774 \uC808\uBC18 \uC774\uD558\uC778 \uC801\uC5D0\uAC8C \uD53C\uD574 +2"
+    effect: 4
+    value: 2
+    threshold: 50
   icon: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}

@@ -18,7 +18,7 @@ namespace Yeobaek
             FreeMovePractice = tactics.freeMove && tactics.freeMoveDistance > 0;
             AdjustmentPractice = tactics.AdjustmentLimit > 0;
             attackDie = AdjustmentPractice ? 1 + tactics.AdjustmentStep : 2;
-            FlipDie = tactics.FlipMinimum;
+            FlipDie = 1;
             MoveDestination = start.Offset(0, -1);
             Current = Step.Move;
         }
@@ -39,7 +39,7 @@ namespace Yeobaek
             Step.Adjust => 1,
             Step.Attack => attackDie,
             Step.Pierce => 2,
-            Step.Guard => 3,
+            Step.Guard => 6,
             Step.Flip => FlipDie,
             _ => 0
         };

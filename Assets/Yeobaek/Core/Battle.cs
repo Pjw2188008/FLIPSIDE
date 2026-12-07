@@ -16,6 +16,23 @@ namespace Yeobaek
         public readonly HashSet<string> Used = new HashSet<string>();
         public readonly List<string> Choices = new List<string>();
         public int[] Dice { get; private set; } = Array.Empty<int>();
+        private int[] rolledDice = Array.Empty<int>();
+        public IReadOnlyList<int> RolledDice => rolledDice;
+        public int DiceToKeep { get; private set; }
+        public bool DraftPending => rolledDice.Length > 0;
+        public bool CanPlay => Phase == Phase.Battle && !DraftPending && !ChoosingReroll;
+
+        public bool ConfirmDice(IEnumerable<int> selected)
+        {
+            if (Phase != Phase.Battle || !DraftPending || selected == null) return false;
+            int[] indices = selected.OrderBy(i => i).ToArray();
+            if (indices.Length != DiceToKeep || indices.Distinct().Count() != indices.Length ||
+                indices.Any(i => i < 0 || i >= rolledDice.Length)) return false;
+            Dice = indices.Select(i => rolledDice[i]).ToArray();
+            rolledDice = Array.Empty<int>();
+            return true;
+        }
+
         public int StageIndex { get; private set; }
         public int Turn { get; private set; }
         public Phase Phase { get; private set; }
@@ -43,7 +60,13 @@ namespace Yeobaek
         private int lastFlip = int.MinValue, flipsThisTurn, activeEnemy = -1;
         private Dictionary<int, Cell> reserved;
         private HashSet<int> trackerFallback;
-        private bool first, switched, momentum, bleed, counter, tearUsed, foldRewarded;
+        private bool first, switched, momentum, bleed, tearUsed, foldRewarded, cardFlipUsed;
+        private int counterDamage, rerollIndex = -1;
+        private readonly List<int> rerollOptions = new List<int>();
+        private readonly HashSet<AugmentEffect> usedShifts = new HashSet<AugmentEffect>();
+        public IReadOnlyList<int> RerollOptions => rerollOptions;
+        public bool ChoosingReroll => rerollIndex >= 0;
+        public bool CanFreeFlip => !cardFlipUsed && Value(AugmentEffect.FreeFlip) > 0;
         private readonly Dictionary<string, int> turnUses = new Dictionary<string, int>();
         private readonly Dictionary<string, int> battleUses = new Dictionary<string, int>();
 
@@ -56,13 +79,13 @@ namespace Yeobaek
 
         private bool TurnUsesExhausted(Card card)
         {
-            int limit = card.id == "move" && Rules.tactics.freeMove ? 1 : card.usesPerTurn;
+            int limit = card.id == "move" && Rules.tactics.freeMove || card.action == CardAction.Reroll && card.usesPerTurn <= 0 ? 1 : card.usesPerTurn;
             return limit > 0 && CountUses(turnUses, card.id) >= limit;
         }
 
         public bool CanAdjustDie(int index, int direction)
         {
-            if (Phase != Phase.Battle || AdjustmentsLeft == 0 || index < 0 || index >= Dice.Length ||
+            if (!CanPlay || AdjustmentsLeft == 0 || index < 0 || index >= Dice.Length ||
                 Dice[index] == 0 || (direction != -1 && direction != 1)) return false;
             int adjusted = Dice[index] + direction * Rules.tactics.AdjustmentStep;
             return adjusted >= 1 && adjusted <= 6;
@@ -105,7 +128,9 @@ namespace Yeobaek
         }
 
         public bool Has(string id) => Augments.Contains(id);
-        private int Value(string id) => Rules.Augment(id).value;
+        private Augment Effect(AugmentEffect effect) => Rules.augments.FirstOrDefault(a => a.effect == effect && Has(a.id));
+        public bool HasEffect(AugmentEffect effect) => Effect(effect) != null;
+        private int Value(AugmentEffect effect) => Effect(effect)?.value ?? 0;
         private void Log(string message) => Logs.Add(message);
         private void Emit(string kind, Cell? at = null, int amount = 0, string detail = null, Cell? from = null, Cell[] tiles = null)
             => Events.Add(new BattleEvent { Kind = kind, At = at, Amount = amount, Detail = detail, From = from, Tiles = tiles });
@@ -155,37 +180,87 @@ namespace Yeobaek
             flipsThisTurn = 0;
             tearUsed = foldRewarded = false;
             first = true;
-            switched = momentum = bleed = counter = false;
+            switched = momentum = bleed = cardFlipUsed = false;
+            counterDamage = 0;
+            rerollIndex = -1;
+            rerollOptions.Clear();
+            usedShifts.Clear();
             foreach (var enemy in Alive)
             {
                 enemy.Done = false;
                 if (enemy.Boss) enemy.Intent = MakePlan(enemy.At, attack: BossAttack(enemy));
             }
 
-            int count = Rules.dicePerTurn + (Has("extra") ? Value("extra") : 0) +
-                (Turn == 1 && Has("chance") ? Value("chance") : 0);
-            Dice = Enumerable.Range(0, count).Select(_ => Roll()).ToArray();
-            Log($"[TURN {Turn:00}] 주사위 {string.Join(", ", Dice)}을 굴렸습니다.");
-            AdjustDie("luck", 1);
-            AdjustDie("gold", 5);
-            if (Has("extra")) Aug("extra", $"주사위 {Value("extra")}개 추가");
-            if (Turn == 1 && Has("chance")) Aug("chance", $"주사위 {Value("chance")}개 추가");
-            if (Has("safe")) { Aug("safe", $"보호막 +{Value("safe")}"); GainShield(Value("safe")); }
+            var periodic = Effect(AugmentEffect.PeriodicDie);
+            int extra = periodic != null && Turn % Math.Max(1, periodic.threshold) == 0 ? periodic.value : 0;
+            int chance = Turn == 1 ? Value(AugmentEffect.FirstTurnDie) : 0;
+            int bonus = extra + chance;
+            int rolled = Math.Max(1, Rules.diceRollCount + bonus * Math.Max(0, Rules.extraDiceRolled));
+            int keep = Math.Max(1, Math.Min(rolled, Rules.dicePerTurn + bonus * Math.Max(0, Rules.extraDiceKept)));
+            OpenDraft(Enumerable.Range(0, rolled).Select(_ => Roll()).ToArray(), keep);
+            Log($"[TURN {Turn:00}] 주사위 {string.Join(", ", RolledDice)}을 굴렸습니다.");
+            if (extra > 0) Aug(periodic.id, "주사위 선택 확장");
+            if (chance > 0) Aug(Effect(AugmentEffect.FirstTurnDie).id, "주사위 선택 확장");
+            if (Effect(AugmentEffect.StartShield) is Augment safe)
+            {
+                Aug(safe.id, $"보호막 +{safe.value}");
+                GainShield(safe.value);
+            }
             Emit("roll");
         }
 
-        private void AdjustDie(string id, int from)
+        public bool CanShiftDie(AugmentEffect effect, int index)
         {
-            int index = Array.IndexOf(Dice, from);
-            if (!Has(id) || index < 0) return;
-            Dice[index] = Value(id);
-            Aug(id, $"{from} → {Dice[index]}");
+            if (!CanPlay || index < 0 || index >= Dice.Length || usedShifts.Contains(effect) ||
+                (effect != AugmentEffect.LuckShift && effect != AugmentEffect.GoldShift)) return false;
+            var aug = Effect(effect);
+            return aug != null && Dice[index] > 0 && Dice[index] == aug.threshold && aug.value >= 1 &&
+                aug.value <= 6 && aug.value != aug.threshold;
+        }
+
+        public bool ShiftDie(AugmentEffect effect, int index)
+        {
+            if (!CanShiftDie(effect, index)) return false;
+            var aug = Effect(effect);
+            Dice[index] = aug.value;
+            usedShifts.Add(effect);
+            Events.Clear();
+            Aug(aug.id, $"{aug.threshold} → {aug.value}");
+            return true;
+        }
+
+        public bool ShiftAvailable(AugmentEffect effect) => HasEffect(effect) && !usedShifts.Contains(effect);
+
+        public bool ChooseReroll(int option)
+        {
+            if (Phase != Phase.Battle || !ChoosingReroll || option < 0 || option >= rerollOptions.Count) return false;
+            Dice[rerollIndex] = rerollOptions[option];
+            rerollIndex = -1;
+            rerollOptions.Clear();
+            Events.Clear();
+            Emit("roll");
+            return true;
+        }
+
+        private void OpenDraft(int[] values, int keep)
+        {
+            rolledDice = values;
+            DiceToKeep = keep;
+            Dice = Array.Empty<int>();
+        }
+
+        public void InjectPracticeDraft(int keep, params int[] values)
+        {
+            if (Phase != Phase.Battle || !DraftPending || keep < 1 || keep > values.Length || values.Any(n => n < 1 || n > 6))
+                throw new InvalidOperationException("선택 중 유효한 주사위만 주입할 수 있습니다.");
+            OpenDraft((int[])values.Clone(), keep);
         }
 
         public void InjectDice(params int[] dice)
         {
             if (Phase != Phase.Battle || dice.Any(n => n < 0 || n > 6))
                 throw new InvalidOperationException("플레이어 턴에 유효한 주사위만 주입할 수 있습니다.");
+            rolledDice = Array.Empty<int>();
             Dice = (int[])dice.Clone();
         }
 
@@ -194,8 +269,9 @@ namespace Yeobaek
             if (Rules.Augment(id) == null || Has(id) == add) return;
             if (add) Augments.Add(id);
             else Augments.Remove(id);
-            if (id != "thick") return;
-            int delta = add ? Value(id) : -Value(id);
+            var augment = Rules.Augment(id);
+            if (augment.effect != AugmentEffect.MaxHealth) return;
+            int delta = add ? augment.value : -augment.value;
             Player.Max += delta;
             Player.Hp = Math.Max(1, Math.Min(Player.Max, Player.Hp + delta));
             Player.Shield = Math.Min(Player.Shield, Player.Max);
@@ -230,7 +306,11 @@ namespace Yeobaek
                 return true;
             }
             if (Alive.Any()) return false;
-            if (Has("recovery")) { Aug("recovery", $"체력 +{Value("recovery")}"); Heal(Value("recovery")); }
+            if (Effect(AugmentEffect.VictoryHeal) is Augment recovery)
+            {
+                Aug(recovery.id, $"체력 +{recovery.value}");
+                Heal(recovery.value);
+            }
             Log("[승리] 이 페이지의 모든 적을 처치했습니다.");
             Emit("clear", Player.At);
             if (StageIndex == Rules.stages.Length - 1)
@@ -305,9 +385,9 @@ namespace Yeobaek
             if (Loadout.Count > Rules.loadoutLimit || Loadout.Distinct().Count() != Loadout.Count || Loadout.Except(Collection).Any())
                 return $"보유 카드 중 중복 없이 {Rules.loadoutLimit}장까지 장착하세요.";
             var cards = Loadout.Select(Rules.Card).ToArray();
-            if (!cards.Any(c => c.type == "move" && c.condition == "any") ||
-                !cards.Any(c => c.type == "attack" && c.condition == "any") || !cards.Any(c => c.cross))
-                return "모든 눈금을 받는 이동·공격 카드와 양면 전환 카드를 각각 한 장 이상 장착하세요.";
+            if (!cards.Any(c => c.action == CardAction.Move) ||
+                !cards.Any(c => c.action == CardAction.Attack) || !cards.Any(c => c.Cross))
+                return "이동·공격·양면 전환 카드를 각각 한 장 이상 장착하세요.";
             return "";
         }
 

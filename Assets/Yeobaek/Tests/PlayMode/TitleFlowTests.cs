@@ -77,6 +77,7 @@ namespace Yeobaek.Tests
             {
                 Click("StartButton");
                 yield return Unlocked(game);
+                yield return ConfirmDraft(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Move));
                 var practice = game.Battle;
                 game.FinishPractice();
@@ -93,14 +94,14 @@ namespace Yeobaek.Tests
                 Click("ApplyAction");
                 yield return Unlocked(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Adjust));
-                Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 4, 1, 3 }));
+                Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 4, 1, 6 }));
                 Assert.That(game.RequestEndTurn(), Is.False);
                 Click("Die 2");
                 Click("DieAdjustment");
                 Assert.That(GameObject.Find("AdjustMinus").GetComponent<Button>().IsInteractable(), Is.False);
                 Click("AdjustPlus");
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Attack));
-                Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 4, 2, 3 }));
+                Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 4, 2, 6 }));
                 Click("Card 2");
                 ClickCell(3, 3);
                 Click("ApplyAction");
@@ -110,9 +111,10 @@ namespace Yeobaek.Tests
                 Click("Card 3");
                 Click("ApplyAction");
                 yield return Unlocked(game);
-                Assert.That(game.Battle.Player.Shield, Is.EqualTo(4));
+                Assert.That(game.Battle.Player.Shield, Is.EqualTo(6));
                 Click("EndTurnButton");
                 yield return Unlocked(game);
+                yield return ConfirmDraft(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.InspectBack));
 
                 game.InspectSide(1);
@@ -148,10 +150,12 @@ namespace Yeobaek.Tests
                 game.ReturnToTitle();
                 Click("StartButton");
                 yield return Unlocked(game);
+                yield return ConfirmDraft(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.None));
                 game.ReturnToTitle();
                 Click("TitleTutorialButton");
                 yield return Unlocked(game);
+                yield return ConfirmDraft(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Move));
             }
             finally
@@ -175,6 +179,7 @@ namespace Yeobaek.Tests
             {
                 Click("StartButton");
                 yield return Unlocked(game);
+                yield return ConfirmDraft(game);
                 Assert.That(GameObject.Find("BattleLogPanel"), Is.Null);
                 Assert.That(GameObject.Find("BattleHistoryPanel"), Is.Null);
                 var enemy = game.Battle.Alive.First();
@@ -240,6 +245,7 @@ namespace Yeobaek.Tests
                 Assert.That(HasText("StartButton", "Start Game"), Is.True);
                 Click("TitleTutorialButton");
                 yield return Unlocked(game);
+                yield return ConfirmDraft(game);
                 Assert.That(HasText("Card 1", "Basic Move"), Is.True);
                 Assert.That(HasText("Card 2", "Basic Attack"), Is.True);
                 Assert.That(HasText("FirstBattleTutorial", "Select Basic Move"), Is.True);
@@ -277,6 +283,7 @@ namespace Yeobaek.Tests
             {
                 Click("StartButton");
                 yield return Unlocked(game);
+                yield return ConfirmDraft(game);
                 game.Battle.InjectDice(1, 2, 6);
                 Click("Card 1");
                 Assert.That(game.Preview.FreeMove, Is.True);
@@ -284,7 +291,7 @@ namespace Yeobaek.Tests
                 Click("DiceMove");
                 Assert.That(game.Preview.Reason, Is.Not.Empty);
                 Click("Die 2");
-                Assert.That(game.Preview.MaxDistance, Is.EqualTo(2));
+                Assert.That(game.Preview.MaxDistance, Is.EqualTo(3));
                 Click("DieAdjustment");
                 Click("AdjustPlus");
                 Assert.That(game.Preview.MaxDistance, Is.EqualTo(3));
@@ -292,8 +299,52 @@ namespace Yeobaek.Tests
                 Assert.That(GameObject.Find("AdjustPlus").GetComponent<Button>().IsInteractable(), Is.False);
                 Assert.That(GameObject.Find("AdjustMinus").GetComponent<Button>().IsInteractable(), Is.False);
                 Click("Card 3");
-                Assert.That(game.Preview.Shield, Is.EqualTo(4));
-                Assert.That(game.DescribeAction(game.Preview), Does.Contain("+4"));
+                Assert.That(game.Preview.Shield, Is.EqualTo(3));
+                Assert.That(game.DescribeAction(game.Preview), Does.Contain("+3"));
+            }
+            finally
+            {
+                if (existed) PlayerPrefs.SetInt(key, saved); else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator OptionalDieShiftAndTwoTargetInvertUseTheAuthoredControls()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            string key = FirstBattleGuide.CompletedKey;
+            bool existed = PlayerPrefs.HasKey(key);
+            int saved = PlayerPrefs.GetInt(key);
+            PlayerPrefs.SetInt(key, 1);
+            try
+            {
+                Click("StartButton");
+                yield return Unlocked(game);
+                yield return ConfirmDraft(game);
+                game.Battle.Loadout.Add("invert");
+                game.Battle.SetAugment("luck", true);
+                game.Battle.InjectDice(2, 1, 4);
+                game.RefreshLanguage();
+                Click("Die 2");
+                Click("DieAdjustment");
+                Click("LuckShift");
+                Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 2, 2, 4 }));
+                Assert.That(game.Battle.AdjustmentsLeft, Is.EqualTo(1));
+                Assert.That(GameObject.Find("LuckShift").GetComponent<Button>().IsInteractable(), Is.False);
+                Click("Die 1");
+                Click("Card 5");
+                Assert.That(game.Preview.Card.id, Is.EqualTo("invert"));
+                Assert.That(game.Preview.Boosted, Is.True);
+                Click("Die 2");
+                Click("Die 3");
+                Assert.That(game.IsDieTarget(1), Is.True);
+                Assert.That(game.IsDieTarget(2), Is.True);
+                Click("ApplyAction");
+                yield return Unlocked(game);
+                Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 0, 5, 3 }));
+                Assert.That(game.Battle.Stats.Dice, Is.EqualTo(1));
             }
             finally
             {
@@ -304,6 +355,15 @@ namespace Yeobaek.Tests
 
         private static bool HasText(string root, string text)
             => GameObject.Find(root).GetComponentsInChildren<TMP_Text>(true).Any(label => label.text.Contains(text));
+
+        private static IEnumerator ConfirmDraft(NotebookGame game)
+        {
+            Assert.That(game.Battle.DraftPending, Is.True);
+            for (int i = 0; i < game.Battle.DiceToKeep; i++) Click($"Draft Die {i + 1}");
+            Click("ConfirmDraft");
+            yield return Unlocked(game);
+            Assert.That(game.Battle.DraftPending, Is.False);
+        }
 
         private static WaitUntil Unlocked(NotebookGame game) => new WaitUntil(() => !game.InputLocked);
         private static void ClickCell(int x, int y)

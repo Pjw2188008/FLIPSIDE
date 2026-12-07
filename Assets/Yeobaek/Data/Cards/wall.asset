@@ -16,16 +16,24 @@ MonoBehaviour:
     id: wall
     name: "\uCCA0\uBCBD"
     type: guard
-    condition: five
-    description: "\uBCF4\uD638\uB9C9 10 \uD68D\uB4DD"
+    description: "\uB192\uC740 \uB208\uAE08\uC73C\uB85C \uBCF4\uD638\uB9C9\uC744 \uAC15\uD654\uD569\uB2C8\uB2E4."
+    action: 2
+    boostCondition: 1
+    boostFace: 5
+    boostEffect: 2
+    boostValue: 5
     distance: 0
     damage: 0
     range: 0
-    shield: 10
+    shield: 4
     heal: 0
-    finishDamage: 8
-    counterDamage: 4
-    cross: 0
+    push: 0
+    counterDamage: 0
+    adjust: 0
+    pierceDamage: 0
+    pierceBoost: 0
+    lowHpBonus: 0
+    afterFlipBonus: 0
     usesPerTurn: 1
     usesPerBattle: 0
   artwork: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}

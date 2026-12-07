@@ -16,16 +16,24 @@ MonoBehaviour:
     id: guard
     name: "\uAE30\uBCF8 \uBC29\uC5B4"
     type: guard
-    condition: any
-    description: "\uB208\uAE08\uC5D0 \uB530\uB77C \uBCF4\uD638\uB9C9\uC744 \uC5BB\uC2B5\uB2C8\uB2E4."
+    description: "\uAE30\uBCF8 \uBCF4\uD638\uB9C9\uC744 \uC5BB\uC2B5\uB2C8\uB2E4."
+    action: 2
+    boostCondition: 5
+    boostFace: 0
+    boostEffect: 2
+    boostValue: 3
     distance: 0
     damage: 0
     range: 0
-    shield: -1
+    shield: 3
     heal: 0
-    finishDamage: 8
-    counterDamage: 4
-    cross: 0
+    push: 0
+    counterDamage: 0
+    adjust: 0
+    pierceDamage: 0
+    pierceBoost: 0
+    lowHpBonus: 0
+    afterFlipBonus: 0
     usesPerTurn: 1
     usesPerBattle: 0
   artwork: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}
