@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,8 +18,6 @@ namespace Yeobaek
 
         public void Connect(Action finishGuide)
         {
-            instructions.fontSizeMin = instructions.fontSize * .8f;
-            instructions.fontSizeMax = instructions.fontSize;
             finish.onClick.AddListener(() => finishGuide());
         }
 
@@ -39,8 +38,8 @@ namespace Yeobaek
             int total = pages.Length - (guide.AdjustmentPractice ? 0 : 1);
             progress.text = GameLanguage.Format("필수 연습   {0} / {1}", position, total);
             heading.text = GameLanguage.Text(pages[index].heading);
-            instructions.enableAutoSizing = GameLanguage.English;
-            instructions.text = GameLanguage.Text(freeMove ? freeMoveInstructions : pages[index].instructions);
+            string copy = GameLanguage.Text(freeMove ? freeMoveInstructions : pages[index].instructions);
+            instructions.text = Regex.Replace(copy, @"(?<!\n)\n(?!\n)", " ");
             finish.gameObject.SetActive(step == FirstBattleGuide.Step.Ready);
             finish.interactable = canContinue;
         }

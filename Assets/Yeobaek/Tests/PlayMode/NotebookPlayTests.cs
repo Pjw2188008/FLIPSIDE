@@ -164,6 +164,8 @@ namespace Yeobaek.Tests
             var enemy = game.Battle.Alive.First();
             game.SelectEnemy(enemy);
             Assert.That(game.FocusId, Is.EqualTo(enemy.Id));
+            Click(GameObject.Find("ShowMove"));
+            Assert.That(game.Threat, Is.EqualTo(NotebookGame.ThreatMode.Movement));
             Click(GameObject.Find("Draft Die 1"));
             StringAssert.EndsWith("1 / 4", counter.text);
             Assert.That(GameObject.Find("Draft Die 1").GetComponentsInChildren<Image>().Single(image => image.name == "Selected").enabled, Is.True);

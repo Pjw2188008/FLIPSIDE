@@ -37,7 +37,7 @@ namespace Yeobaek
         public void ShowState(bool selected, bool dim = false, bool enabled = true, bool available = false)
         {
             if (selection != null) selection.enabled = selected || available;
-            if (contents != null) contents.alpha = dim ? .63f : 1;
+            if (contents != null) contents.alpha = dim ? .84f : 1;
             if (button != null) button.interactable = enabled;
         }
 

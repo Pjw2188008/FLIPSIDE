@@ -146,7 +146,8 @@ namespace Yeobaek
             {
                 entry.label.text = L.Text(entry.text);
                 entry.label.enableAutoSizing = L.English || entry.autoSize;
-                entry.label.fontSizeMin = L.English && !entry.autoSize ? Mathf.Max(8, entry.size * 0.68f) : entry.min;
+                entry.label.fontSizeMin = L.English && !entry.autoSize
+                    ? Mathf.Min(entry.size, Mathf.Max(12, entry.size * .8f)) : entry.min;
                 entry.label.fontSizeMax = L.English && !entry.autoSize ? entry.size : entry.max;
             }
         }
@@ -263,7 +264,7 @@ namespace Yeobaek
             Select(sidebar.speedOne, game.Speed == 1);
             Select(sidebar.speedTwo, game.Speed == 2);
             Select(sidebar.speedFour, game.Speed == 4);
-            sidebar.move.interactable = sidebar.now.interactable = sidebar.after.interactable = game.CanAct && focus != null;
+            sidebar.move.interactable = sidebar.now.interactable = sidebar.after.interactable = game.CanInspectEnemy && focus != null;
             sidebar.all.interactable = game.CanInspectEnemy && s.Alive.Any();
             sidebar.clear.interactable = game.FocusId >= 0 || mode != NotebookGame.ThreatMode.Off;
             var frame = game.Frame;
@@ -356,11 +357,9 @@ namespace Yeobaek
                 bool used = s.UsedUp(id);
                 bool available = unlocked && game.CardAvailable(id);
                 bool boosted = (available || s.DraftPending) && game.CardBoosted(id);
-                string status = used ? L.Text("사용 완료") :
-                    id == "move" && game.CanChooseFreeMove ? L.Format("무료 {0}칸", s.FreeMoveDistance) :
-                    card.Cross && game.CanChooseFreeFlip(id) ? L.Text("무료 전환") : "";
-                string detail = CombatText.Base(card);
-                if (status.Length > 0) detail += " · " + status;
+                string detail = used ? L.Text("사용 완료") :
+                    id == "move" && s.Rules.tactics.freeMove ? L.Format("이동 {0} · 무료 {1}", card.distance, s.FreeMoveDistance) :
+                    card.Cross && game.CanChooseFreeFlip(id) ? L.Text("무료 전환") : CombatText.Base(card);
                 string icon = boosted ? "<color=#A15C19>◆</color>" : "◇";
                 item.Bind(L.Text(card.name), $"{CardType(card)}  {icon} {CombatText.Condition(card)}", detail, asset.Artwork, CardAccent(card));
                 item.ShowState(game.SelectedCard == id, used || game.DieIndex >= 0 && !available,

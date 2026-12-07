@@ -4,7 +4,7 @@
 
 ## 실행
 
-Windows에서는 `Builds/FLIPSIDE-Draft-UI/FLIPSIDE.exe`를 실행합니다. 실행 파일과 같은 폴더에 있는 런타임 파일도 함께 두세요.
+Windows에서는 `Builds/FLIPSIDE-Readable/FLIPSIDE.exe`를 실행합니다. 실행 파일과 같은 폴더에 있는 런타임 파일도 함께 두세요.
 
 Unity에서 실행하거나 편집할 때는 다음 순서를 따릅니다.
 

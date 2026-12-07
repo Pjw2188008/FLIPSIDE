@@ -704,13 +704,21 @@ namespace Yeobaek
             if (GuideStep == FirstBattleGuide.Step.Pierce && !a.Pierce) return GameLanguage.Text("양면 관통을 선택하세요.");
             if (target == null) return feedback?.Invoke() ?? GameLanguage.Text(a.Options.Any(o => o.Die >= 0) ? "바꿀 주사위를 누르세요." :
                 CanApply ? "행동 실행을 누르세요." : "테두리가 표시된 칸을 누르세요.");
-            if (target.Hits != null)
-                return string.Join(" / ", target.Hits.Select(h => $"{GameLanguage.Text(h.Enemy.Type.name)} · " +
-                    (h.Kill ? GameLanguage.Text("처치 가능") : GameLanguage.Format("체력 {0} → {1}", h.Enemy.Hp, h.Enemy.Hp - h.Lost)) +
-                    (h.Absorbed > 0 ? " · " + GameLanguage.Format("보호막 {0} → {1}", h.Enemy.Shield, h.Enemy.Shield - h.Absorbed) : "") +
-                    " · " + GameLanguage.Format("피해 {0}", h.Total) +
-                    (h.Weakness > 0 ? " · " + GameLanguage.Format("약점 +{0}", h.Weakness) : "") +
-                    (h.Bonuses.Count > 0 ? " · " + string.Join(", ", h.Bonuses.Select(b => $"{GameLanguage.Text(Battle.Rules.Augment(b.id).name)} +{b.value}")) : "")));
+            if (target.Hits?.Count > 0)
+            {
+                // Every affected tile shows damage on the board. The tray shows detailed HP for the hovered enemy.
+                var hit = target.Hits.FirstOrDefault(h => h.At == Hovered) ?? target.Hits[0];
+                string name = GameLanguage.Text(hit.Enemy.Type.name);
+                string hp = GameLanguage.Format("체력 {0} → {1}", hit.Enemy.Hp, hit.Enemy.Hp - hit.Lost);
+                string damage = GameLanguage.Format("피해 {0}", hit.Total);
+                string shield = hit.Absorbed > 0 ? " · " +
+                    GameLanguage.Format("보호막 {0} → {1}", hit.Enemy.Shield, hit.Enemy.Shield - hit.Absorbed) : "";
+                int augmentDamage = hit.Bonuses.Sum(b => b.value);
+                string bonuses = (augmentDamage > 0 ? " · " + GameLanguage.Format("증강 +{0}", augmentDamage) : "") +
+                    (hit.Weakness > 0 ? " · " + GameLanguage.Format("약점 +{0}", hit.Weakness) : "");
+                string others = target.Hits.Count > 1 ? " · " + GameLanguage.Format("외 {0}명", target.Hits.Count - 1) : "";
+                return $"{name} · {hp} · {damage}{shield}{bonuses}{others}";
+            }
             if (target.Die >= 0)
             {
                 var selected = new[] { target }.Concat(a.Options.Where(o => extraDice.Contains(o.Die)));
