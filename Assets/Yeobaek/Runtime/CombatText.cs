@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using L = Yeobaek.GameLanguage;
 
 namespace Yeobaek
@@ -9,94 +8,63 @@ namespace Yeobaek
         {
             DieCondition.AtLeast => L.Format("{0} 이상", condition.face),
             DieCondition.AtMost => L.Format("{0} 이하", condition.face),
-            DieCondition.Exact => L.Format("정확히 {0}", condition.face),
+            DieCondition.Exact => L.Format("{0}만", condition.face),
             DieCondition.Even => L.Text("짝수"),
             DieCondition.Odd => L.Text("홀수"),
-            _ => L.Text("모든 숫자")
+            _ => L.Text("모두")
         };
 
-        public static string Base(Card card, bool pierce = false)
+        public static string BoostTrigger((DieCondition kind, int face) condition) => condition.kind switch
         {
-            var parts = new List<string>();
-            switch (card.action)
+            DieCondition.AtLeast => L.Format("주사위 {0} 이상", condition.face),
+            DieCondition.AtMost => L.Format("주사위 {0} 이하", condition.face),
+            DieCondition.Exact => L.Format("주사위 {0}만", condition.face),
+            DieCondition.Odd => L.Text("홀수 주사위"),
+            DieCondition.Even => L.Text("짝수 주사위"),
+            _ => L.Text("모든 눈금")
+        };
+
+        public static string CardActionText(Card card, bool pierce)
+        {
+            if (pierce)
+                return L.Text("반대 면의 같은 좌표나 그 상하좌우에 있는 적 1명을 공격합니다.");
+            string sentence = card.id switch
             {
-                case CardAction.Move: parts.Add(L.Format("이동 {0}칸", card.distance)); break;
-                case CardAction.Flip: parts.Add(L.Text(card.id == "swap" ? "자리 교환" : "양면 전환")); break;
-                case CardAction.Reroll: parts.Add(L.Text("재굴림")); break;
-                case CardAction.Invert: parts.Add(L.Text("다른 눈금 반전")); break;
-                case CardAction.Adjust: parts.Add(L.Format("다른 눈금 +{0}", card.adjust)); break;
-                case CardAction.Erase: parts.Add(L.Format("지우기 사거리 {0}", card.range)); break;
-            }
-            if (pierce || card.damage > 0) parts.Add(L.Format("피해 {0}", pierce ? card.pierceDamage : card.damage));
-            if (card.action == CardAction.Attack && card.range > 1) parts.Add(L.Format("사거리 {0}", card.range));
-            if (card.shield > 0) parts.Add(L.Format("보호막 {0}", card.shield));
-            if (card.heal > 0) parts.Add(L.Format("회복 {0}", card.heal));
-            if (card.counterDamage > 0) parts.Add(L.Format("반격 {0}", card.counterDamage));
-            if (card.push > 0) parts.Add(L.Format("밀치기 {0}칸", card.push));
-            return string.Join(" · ", parts);
+                "attack" => L.Text("인접한 적 1명을 공격합니다. 양면 관통으로 전환할 수 있습니다."),
+                "pierce" => L.Text("반대 면의 같은 좌표에 있는 적을 공격합니다."),
+                "push" => L.Format("인접한 적 1명을 공격하고 최대 {0}칸 밀어냅니다.", card.push),
+                "finish" => L.Format("인접한 적 1명을 공격합니다. 적의 체력이 절반 이하면 피해 +{0}.", card.lowHpBonus),
+                "shadow" => L.Format("인접한 적 1명을 공격합니다. 이번 턴에 면을 뒤집었으면 피해 +{0}.", card.afterFlipBonus),
+                "spin" => L.Text("주변 여덟 칸의 적을 모두 공격합니다."),
+                "ink" => L.Text("양쪽 면의 상하좌우에 있는 적을 모두 공격합니다."),
+                "slash" => L.Text("한 방향의 막히지 않은 직선 위 적을 모두 공격합니다."),
+                "rush" => L.Text("막히지 않은 직선 경로로 이동합니다."),
+                "leap" => L.Text("장애물을 넘어 사거리 안의 빈칸으로 이동합니다."),
+                "pursue" => L.Text("같은 면에서 적에게 인접한 빈칸으로 이동합니다."),
+                "dodge" => L.Text("빈칸까지 이동하고 보호막을 얻습니다."),
+                "counter" => L.Text("이번 턴 처음 받는 인접 공격에 반격합니다."),
+                "swap" => L.Text("반대 면의 같은 좌표에 있는 적을 공격하고 자리를 바꿉니다. 보스는 제외됩니다."),
+                "sideLeap" => L.Text("반대 면의 같은 좌표 또는 그 상하좌우의 빈칸으로 이동합니다."),
+                "escape" => L.Text("반대 면의 같은 좌표로 이동하고 보호막을 얻습니다."),
+                _ => card.action switch
+                {
+                    CardAction.Attack when card.range > 1 => L.Text("장애물에 가리지 않은 사거리 내 적 1명을 공격합니다."),
+                    CardAction.Attack => L.Text("인접한 적 1명을 공격합니다."),
+                    CardAction.Move => L.Text("빈칸까지 경로를 따라 이동합니다."),
+                    CardAction.Guard => L.Text("자신에게 보호막을 씌웁니다."),
+                    CardAction.Flip => L.Text("반대 면의 같은 좌표로 이동합니다."),
+                    CardAction.Heal => L.Text("자신의 체력을 회복합니다."),
+                    CardAction.Reroll => L.Text("쓴 주사위를 다시 굴려 돌려받습니다."),
+                    CardAction.Adjust => L.Text("다른 미사용 주사위 하나의 눈금을 올립니다. 최대 6."),
+                    CardAction.Invert => L.Text("다른 미사용 주사위를 7에서 현재 눈금을 뺀 값으로 바꿉니다."),
+                    CardAction.Erase => L.Text("사거리 안에서 경로가 막히지 않은 지울 수 있는 장애물을 없앱니다."),
+                    _ => L.Text(card.description)
+                }
+            };
+            return card.usesPerBattle > 0 ? $"{sentence} {L.Format("전투당 {0}회", card.usesPerBattle)}" : sentence;
         }
 
         private static string Stat(string label, string value) => $"{L.Text(label)} {value}";
-        private static string Change(int basis, int total) => total == basis ? $"{basis}" :
-            total > basis ? $"{basis} + {total - basis}" : $"{total}";
-
-        public static string[] CardTiles(Battle battle, Card card, ActionPreview action = null, Hit hit = null, int otherHits = 0)
-        {
-            bool live = action != null && (action.Die > 0 || action.Free);
-            bool pierce = action?.Pierce == true;
-            var parts = new List<string>();
-            void Add(string label, int basis, int total, EffectBonus boosted)
-            {
-                bool improves = !pierce && card.boostEffect == boosted && card.boostValue > 0;
-                if (basis == 0 && total == 0 && !improves) return;
-                string value = live ? Change(basis, total) : improves ? $"{basis} + {card.boostValue}" : $"{basis}";
-                if (!live && improves && basis == 0) value = $"+{card.boostValue}";
-                parts.Add(Stat(label, value));
-            }
-
-            int damage = pierce ? card.pierceDamage : card.damage;
-            bool scales = pierce ? card.pierceDamageBoost == DamageBoost.DieFace :
-                card.boostEffect == EffectBonus.Damage && card.damageBoost == DamageBoost.DieFace;
-            bool hasFixedBoost = pierce ? card.pierceBoost > 0 : card.boostEffect == EffectBonus.Damage && card.boostValue > 0;
-            if (damage > 0 || action?.Damage > 0 || scales || hasFixedBoost)
-            {
-                if (live) parts.Add(Stat("피해", Change(damage, hit?.Total ?? action.Damage)));
-                else if (scales) parts.Add(Stat("피해", $"{damage} + {L.Text("눈금")}"));
-                else if (pierce && hasFixedBoost) parts.Add(Stat("피해", $"{damage} + {card.pierceBoost}"));
-                else Add("피해", damage, damage, EffectBonus.Damage);
-            }
-
-            if (hit != null)
-            {
-                parts.Add(Stat("체력", $"{hit.Enemy.Hp} → {hit.Enemy.Hp - hit.Lost}"));
-                if (hit.Absorbed > 0) parts.Add(Stat("보호막", $"{hit.Enemy.Shield} → {hit.Enemy.Shield - hit.Absorbed}"));
-                if (otherHits > 0) parts.Add(L.Format("외 {0}명", otherHits));
-                return parts.ToArray();
-            }
-
-            if (card.action == CardAction.Move)
-            {
-                if (action?.FreeMove == true) parts.Add(Stat("무료 이동", action.MaxDistance.ToString()));
-                else Add("이동", card.distance, action?.MaxDistance ?? card.distance, EffectBonus.Distance);
-            }
-            if (card.Cross) parts.Add(L.Text(action?.FreeFlip == true ? "무료 전환" : card.id == "swap" ? "자리 교환" : "양면 전환"));
-            Add("보호막", card.shield, action?.Shield ?? card.shield, EffectBonus.Shield);
-            Add("회복", card.heal, action?.Heal ?? card.heal, EffectBonus.Heal);
-            Add("반격", card.counterDamage, action?.Counter ?? card.counterDamage, EffectBonus.Counter);
-            Add("밀치기", card.push, action?.Push ?? card.push, EffectBonus.Push);
-            if (card.action == CardAction.Erase || card.action == CardAction.Attack && card.range > 1)
-                Add("사거리", card.range, action?.RangeLimit ?? card.range, EffectBonus.Range);
-
-            if (card.action == CardAction.Reroll) Add("재굴림", 1, action?.Rolls ?? 1, EffectBonus.ExtraRoll);
-            if (card.action == CardAction.Adjust) Add("눈금 수정", card.adjust,
-                card.adjust + (action?.Boosted == true ? card.boostValue : 0), EffectBonus.Adjust);
-            if (card.action == CardAction.Invert) Add("반전 대상", 1, 1 + (action?.ExtraTargets ?? 0), EffectBonus.ExtraTarget);
-            if (card.lowHpBonus > 0) parts.Add(L.Format("반피 이하 +{0}", card.lowHpBonus));
-            if (card.afterFlipBonus > 0) parts.Add(L.Format("전환 후 +{0}", card.afterFlipBonus));
-            if (card.usesPerBattle > 0) parts.Add(L.Format("전투당 {0}회", card.usesPerBattle));
-            if (action?.Free != true) parts.Add($"{(action?.Boosted == true ? "◆" : "◇")} {Condition(battle.BoostCondition(card))}");
-            return parts.ToArray();
-        }
 
         public static string AugmentDescription(Augment a) => a.effect switch
         {

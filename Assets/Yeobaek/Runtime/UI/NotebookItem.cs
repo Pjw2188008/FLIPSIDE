@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
-    public sealed class NotebookItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IDropHandler
+    public sealed class NotebookItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDropHandler
     {
         [SerializeField] private Button button;
         [SerializeField] private TMP_Text title, category, detail;
@@ -14,7 +14,7 @@ namespace Yeobaek
         [SerializeField] private CanvasGroup contents;
         [SerializeField] private Animator animator;
         [SerializeField] private EffectTiles effects;
-        public Action Clicked, Entered, Exited;
+        public Action Clicked, Entered, Exited, Focused;
         public Action<int> DieDropped;
 
         private void Awake()
@@ -53,6 +53,7 @@ namespace Yeobaek
 
         public void OnPointerEnter(PointerEventData eventData) => Entered?.Invoke();
         public void OnPointerExit(PointerEventData eventData) => Exited?.Invoke();
+        public void OnSelect(BaseEventData eventData) => Focused?.Invoke();
         public void OnDrop(PointerEventData eventData)
         {
             if (eventData.pointerDrag != null && eventData.pointerDrag.TryGetComponent(out NotebookDie die) && die.Available)

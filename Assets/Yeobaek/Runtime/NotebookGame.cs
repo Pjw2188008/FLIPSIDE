@@ -362,13 +362,11 @@ namespace Yeobaek
             id == "move" && CanChooseFreeMove || Battle.Rules.Card(id).Cross && CanChooseFreeFlip(id) ||
             id == "attack" && Battle.Describe(id, DieIndex, true).Reason.Length == 0);
 
-        public bool CardBoosted(string id) => Battle.DraftPending
-            ? Battle.IsBoosted(Battle.Rules.Card(id), DraftFace)
-            : DieIndex >= 0 && CardAvailable(id) &&
-            !(id == SelectedCard && (FreeFlipSelected || FreeMoveSelected)) &&
-            Battle.IsBoosted(Battle.Rules.Card(id), Battle.Dice[DieIndex], id == SelectedCard && piercing) &&
-            (Battle.Describe(id, DieIndex).Reason.Length == 0 ||
-                id == "attack" && Battle.Describe(id, DieIndex, true).Reason.Length == 0);
+        public ActionPreview CardDisplayPreview(Card card)
+        {
+            if (Battle.DraftPending) return Battle.CardEffects(card, DraftFace);
+            return DieIndex >= 0 ? Battle.Describe(card.id, DieIndex) : null;
+        }
 
         public void HoverCard(string id)
         {
@@ -754,24 +752,12 @@ namespace Yeobaek
             }
         }
 
-        public string[] ActionTiles(ActionPreview action, Target target)
+        public string[] DiceTargetTiles(ActionPreview action, Target target)
         {
-            if (Battle.ChoosingReroll || InputLocked) return Array.Empty<string>();
-            if (target?.Die >= 0)
-            {
-                var selected = new[] { target }.Concat(action.Options.Where(o => extraDice.Contains(o.Die)));
-                return selected.Select(o => GameLanguage.Format("주사위 {0} → {1}", Battle.Dice[o.Die], o.Value)).ToArray();
-            }
-
-            var card = action?.Card ?? Battle.Rules.Card(HoveredCard);
-            if (card == null) return Array.Empty<string>();
-            if (action == null)
-            {
-                int die = Battle.DraftPending ? DraftFace : DieIndex < 0 ? 0 : Battle.Dice[DieIndex];
-                action = Battle.CardEffects(card, die);
-            }
-            var hit = target?.Hits?.FirstOrDefault(h => h.At == Hovered) ?? target?.Hits?.FirstOrDefault();
-            return CombatText.CardTiles(Battle, card, action, hit, (target?.Hits?.Count ?? 0) - 1);
+            if (Battle.ChoosingReroll || InputLocked || target == null || target.Die < 0)
+                return Array.Empty<string>();
+            var selected = new[] { target }.Concat(action.Options.Where(o => extraDice.Contains(o.Die)));
+            return selected.Select(o => GameLanguage.Format("주사위 {0} → {1}", Battle.Dice[o.Die], o.Value)).ToArray();
         }
 
         public string DescribeAction(ActionPreview action)

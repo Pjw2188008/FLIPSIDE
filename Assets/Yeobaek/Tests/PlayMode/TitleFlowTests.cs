@@ -316,10 +316,47 @@ namespace Yeobaek.Tests
                 Assert.That(game.Battle.Dice[1], Is.EqualTo(3));
                 Assert.That(GameObject.Find("AdjustPlus").GetComponent<Button>().IsInteractable(), Is.False);
                 Assert.That(GameObject.Find("AdjustMinus").GetComponent<Button>().IsInteractable(), Is.False);
-                Click("Card 3");
+                var guard = GameObject.Find("Card 3");
+                var paper = guard.GetComponent<Button>().targetGraphic;
+                var idle = paper.color;
+                var graphics = guard.GetComponentsInChildren<Graphic>(true);
+                var idleColors = graphics.Select(g => g.color).ToArray();
+                var contents = guard.GetComponentInChildren<CanvasGroup>();
+                Click(guard);
                 Assert.That(game.Preview.Shield, Is.EqualTo(3));
-                var effects = GameObject.Find("TrayEffectTiles").GetComponentsInChildren<TMP_Text>();
-                Assert.That(effects.Any(label => label.text == $"{GameLanguage.Text("보호막")} 3"), Is.True);
+                Assert.That(graphics.Select(g => g.color), Is.EqualTo(idleColors));
+                Assert.That(HasText("Card 3", GameLanguage.Text("선택됨")), Is.True);
+                Assert.That(HasText("BattleCardBrief", GameLanguage.Text("자신에게 보호막을 씌웁니다.")), Is.True);
+                game.HoverCard("attack");
+                Assert.That(HasText("BattleCardBrief", GameLanguage.Text("인접한 적 1명을 공격합니다. 양면 관통으로 전환할 수 있습니다.")), Is.True);
+                game.HoverCard(null);
+                for (int index = 0; index < game.Battle.Loadout.Count; index++)
+                {
+                    var card = GameObject.Find($"Card {index + 1}");
+                    var label = card.GetComponentsInChildren<TMP_Text>().Single(t => t.name == "EnhancementCondition");
+                    var rule = game.Battle.Rules.Card(game.Battle.Loadout[index]);
+                    string condition = CombatText.Condition(game.Battle.BoostCondition(rule));
+                    Assert.That(label.text, Is.EqualTo(condition), rule.id);
+                    label.ForceMeshUpdate(forceTextReparsing: true);
+                    string rendered = new string(label.textInfo.characterInfo.Take(label.textInfo.characterCount)
+                        .Where(character => character.isVisible).Select(character => character.character).ToArray());
+                    Assert.That(rendered, Is.EqualTo(string.Concat(condition.Where(c => !char.IsWhiteSpace(c)))), rule.id);
+                }
+                Assert.That(GameObject.Find("TrayEffectTiles"), Is.Null);
+                Click("Die 3");
+                Assert.That(game.Preview.Shield, Is.EqualTo(6));
+                Assert.That(guard.GetComponentsInChildren<TMP_Text>().Any(label =>
+                    label.text == (GameLanguage.English ? "Block 6" : "보호막 6")), Is.True);
+                Assert.That(graphics.Select(g => g.color), Is.EqualTo(idleColors));
+                Assert.That(contents.alpha, Is.EqualTo(1));
+                Assert.That(game.SelectedCard, Is.EqualTo("guard"));
+                Assert.That(GameObject.Find("CardTooltip"), Is.Null);
+                Click("ApplyAction");
+                yield return Unlocked(game);
+                Assert.That(game.Battle.UsedUp("guard"), Is.True);
+                Assert.That(paper.color, Is.Not.EqualTo(idle));
+                Assert.That(paper.color.r, Is.EqualTo(paper.color.g).And.EqualTo(paper.color.b));
+                Assert.That(HasText("Card 3", GameLanguage.Text("사용 완료")), Is.True);
             }
             finally
             {
@@ -452,6 +489,24 @@ namespace Yeobaek.Tests
             yield return Unlocked(game);
             Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Won));
             Assert.That(GameObject.Find("ResultPanel"), Is.Not.Null);
+
+            Assert.That(game.StartDeveloperPage(0, 0, null, 42), Is.True);
+            yield return Unlocked(game);
+            Assert.That(game.ClearDeveloperEncounter(), Is.True);
+            yield return Unlocked(game);
+            Assert.That(game.Battle.RewardType, Is.EqualTo("card"));
+            var reward = GameObject.Find("CardRewardPanel");
+            var nextReward = game.Battle.Rules.Card(game.Battle.Choices[1]);
+            reward.GetComponentsInChildren<CardFaceView>()[1].GetComponent<NotebookItem>().OnPointerEnter(null);
+            Assert.That(HasText("RewardCardBrief", CardFaceView.Brief(game.Battle, nextReward, false)), Is.True);
+            game.ChooseReward(nextReward.id);
+            for (int i = 0; i < game.Battle.Stage.rewards.Length && game.Battle.Phase == Phase.Reward; i++)
+                game.ChooseReward(game.Battle.Choices[0]);
+            Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Loadout));
+            var inventory = GameObject.Find("InventoryPanel");
+            var nextCard = game.Battle.Rules.Card(game.Battle.Collection[1]);
+            inventory.GetComponentsInChildren<CardFaceView>()[1].GetComponent<NotebookItem>().OnSelect(null);
+            Assert.That(HasText("InventoryCardBrief", CardFaceView.Brief(game.Battle, nextCard, false)), Is.True);
 
             Assert.That(game.StartDeveloperPage(0, 3, null, 42), Is.True);
             yield return Unlocked(game);

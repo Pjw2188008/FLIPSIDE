@@ -36,7 +36,7 @@ namespace Yeobaek
         }
         [Serializable] private class Tray
         {
-            public TMP_Text diceCount, cardCount, turnStatus, prediction;
+            public TMP_Text diceCount, cardCount, turnStatus, prediction, cardBrief;
             public RectTransform dice, cards;
             public NotebookDie diePrefab;
             public NotebookItem cardPrefab, slotPrefab;
@@ -56,6 +56,7 @@ namespace Yeobaek
             public Button titleExit, titleSettings, titleTutorial;
             public PauseMenuView pause;
             public NotebookSettingsView settings;
+            public TMP_Text rewardBrief, inventoryBrief;
         }
 
         [Header("씬 참조")]
@@ -82,6 +83,7 @@ namespace Yeobaek
         private HorizontalLayoutGroup diceLayout;
         private float dieWidth;
         private GameObject current;
+        private string inspectedCard;
         private CanvasGroup titleInteraction;
         private readonly List<(TMP_Text label, string text, bool autoSize, float min, float max, float size)> staticLabels =
             new List<(TMP_Text, string, bool, float, float, float)>();
@@ -205,6 +207,7 @@ namespace Yeobaek
             dialogs.title.gameObject.SetActive(title);
             if (current != panel)
             {
+                inspectedCard = null;
                 if (current != null) current.SetActive(false);
                 current = panel;
                 if (current != null) current.SetActive(true);
@@ -377,14 +380,19 @@ namespace Yeobaek
                 item.transform.SetSiblingIndex(i);
                 bool used = s.UsedUp(id);
                 bool available = unlocked && game.CardAvailable(id);
-                bool boosted = (available || s.DraftPending) && game.CardBoosted(id);
-                string detail = used ? L.Text("사용 완료") :
-                    id == "move" && s.CanFreeMove ? L.Format("이동 {0} · 무료 {1}", card.distance, s.FreeMoveDistance) :
-                    card.Cross && game.CanChooseFreeFlip(id) ? L.Text("무료 전환") : CombatText.Base(card);
-                string icon = boosted ? "<color=#A15C19>◆</color>" : "◇";
-                item.Bind(L.Text(card.name), $"{CardType(card)}  {icon} {CombatText.Condition(s.BoostCondition(card))}", detail, asset.Artwork, CardAccent(card));
-                item.ShowState(game.SelectedCard == id, used || game.DieIndex >= 0 && !available,
-                    game.CanChooseDice || unlocked && !used && game.AllowsCard(id) && (game.DieIndex < 0 || available || game.SelectedCard == id), boosted);
+                bool chosen = game.SelectedCard == id;
+                bool allowed = game.AllowsCard(id);
+                bool enabled = game.CanChooseDice || unlocked && !used && allowed && (game.DieIndex < 0 || available || chosen);
+                var display = used ? null : chosen ? action : game.CardDisplayPreview(card);
+                string reason = unlocked && game.DieIndex >= 0 && !available ? display?.Reason : null;
+                string status = used ? L.Text("사용 완료") :
+                    unlocked && !allowed ? L.Text("연습 잠금") :
+                    !enabled && !string.IsNullOrEmpty(reason) ? ShortCardReason(card, reason) :
+                    chosen ? L.Text("선택됨") :
+                    id == "move" && s.CanFreeMove ? L.Format("무료 {0}칸", s.FreeMoveDistance) : "";
+                var hit = chosen ? target?.Hits?.FirstOrDefault(h => h.At == game.Hovered) ?? target?.Hits?.FirstOrDefault() : null;
+                BindCard(item, s, card, display, hit, status, used);
+                item.ShowState(false, dim: used, enabled: enabled);
                 item.Clicked = () => game.SelectCard(id);
                 item.Entered = () => game.HoverCard(id);
                 item.Exited = () => game.HoverCard(null);
@@ -421,10 +429,12 @@ namespace Yeobaek
             tray.diceFlip.interactable = flip && unlocked;
             Select(tray.freeFlip, game.FreeFlipSelected);
             Select(tray.diceFlip, !game.FreeFlipSelected);
-            tray.effects.Bind(game.ActionTiles(action, target));
+            tray.effects.Bind(game.DiceTargetTiles(action, target));
             tray.apply.gameObject.SetActive(game.CanApply);
             string notice = game.DescribeTarget(action, target);
             tray.prediction.text = notice.Length > 0 ? notice : game.DescribeAction(action);
+            string described = game.HoveredCard ?? game.SelectedCard ?? s.Loadout.FirstOrDefault();
+            ShowCardBrief(tray.cardBrief, s, described, described == action?.Card?.id && action?.Pierce == true);
         }
 
         private void RenderShift(Battle s, AugmentEffect effect, Button button, TMP_Text label)
@@ -463,12 +473,11 @@ namespace Yeobaek
                     var row = ItemAt(rows, i, current.ItemPrefab, current.Items);
                     if (current == dialogs.card)
                     {
-                        var card = game.Catalog.Card(id);
                         var role = s.StageIndex == 0 ? s.Rules.openingRewards.FirstOrDefault(g => g.cards.Contains(id))?.label : null;
                         bool owned = s.Collection.Contains(id);
-                        row.Bind(L.Text(card.Rules.name), owned ? L.Text("이미 보유") : role == null ? CardType(card.Rules) : L.Text(role),
-                            L.Text(card.Rules.description), card.Artwork, CardAccent(card.Rules), CombatText.CardTiles(s, s.Rules.Card(id)));
-                        row.ShowState(false, dim: owned, enabled: !owned);
+                        BindCard(row, s, s.Rules.Card(id), null, null, owned ? L.Text("보유 중") : L.Text(role ?? ""));
+                        row.ShowState(false, enabled: !owned);
+                        LinkCardBrief(row, dialogs.rewardBrief, s, id);
                     }
                     else
                     {
@@ -480,6 +489,8 @@ namespace Yeobaek
                     row.Clicked = () => game.ChooseReward(id);
                 }
                 HideTail(rows, s.Choices.Count);
+                if (current == dialogs.card)
+                    ShowCardBrief(dialogs.rewardBrief, s, s.Choices.Contains(inspectedCard) ? inspectedCard : s.Choices.FirstOrDefault());
             }
             else if (current == dialogs.inventory)
             {
@@ -489,15 +500,17 @@ namespace Yeobaek
                 for (int i = 0; i < s.Collection.Count; i++)
                 {
                     string id = s.Collection[i];
-                    var card = game.Catalog.Card(id);
                     var row = ItemAt(rows, i, current.ItemPrefab, current.Items);
                     bool equipped = s.Loadout.Contains(id);
-                    row.Bind(L.Text(card.Rules.name), $"{CardType(card.Rules)} · {L.Text(equipped ? "장착" : "보관함")}",
-                        L.Text(card.Rules.description), card.Artwork, CardAccent(card.Rules), CombatText.CardTiles(s, s.Rules.Card(id)));
-                    row.ShowState(equipped, enabled: equipped || s.Loadout.Count < s.Rules.loadoutLimit);
+                    bool enabled = equipped || s.Loadout.Count < s.Rules.loadoutLimit;
+                    BindCard(row, s, s.Rules.Card(id), null, null, L.Text(equipped ? "장착" : enabled ? "보관함" : "슬롯 가득"));
+                    row.ShowState(false, enabled: enabled);
+                    LinkCardBrief(row, dialogs.inventoryBrief, s, id);
                     row.Clicked = () => game.ToggleCard(id);
                 }
                 HideTail(rows, s.Collection.Count);
+                ShowCardBrief(dialogs.inventoryBrief, s,
+                    s.Collection.Contains(inspectedCard) ? inspectedCard : s.Collection.FirstOrDefault());
                 string error = s.LoadoutError();
                 var invalid = s.Party.FirstOrDefault(a => s.LoadoutError(a).Length > 0);
                 current.Detail.text = error.Length == 0 ? L.Text("장착 조건 충족") :
@@ -578,9 +591,39 @@ namespace Yeobaek
             "knight" => "돌진 · 회전", "tracker" => "근접 · 관통", _ => "근접"
         });
 
+        private void BindCard(NotebookItem item, Battle battle, Card card, ActionPreview preview, Hit hit,
+            string status, bool used = false)
+        {
+            item.Bind(L.Text(card.name), CardType(card), art: game.Catalog.Card(card.id).Artwork, accent: CardAccent(card));
+            item.GetComponent<CardFaceView>().Present(battle, card, preview, hit, status, used);
+        }
+
+        private void LinkCardBrief(NotebookItem item, TMP_Text label, Battle battle, string id)
+        {
+            item.Entered = item.Focused = () =>
+            {
+                inspectedCard = id;
+                ShowCardBrief(label, battle, id);
+            };
+        }
+
+        private static void ShowCardBrief(TMP_Text label, Battle battle, string id, bool pierce = false)
+        {
+            var card = id == null ? null : battle.Rules.Card(id);
+            label.text = card == null ? "" : CardFaceView.Brief(battle, card, pierce);
+        }
+
+        private static string ShortCardReason(Card card, string reason)
+        {
+            if (reason == "미사용 주사위를 선택하세요.") return L.Text("주사위 필요");
+            if (reason == "현재 사용할 수 있는 대상이 없습니다.") return L.Text("대상 없음");
+            if (card.Cross) return L.Text("전환 불가");
+            return L.Text("사용 불가");
+        }
+
         private static string CardType(Card card) => L.Text(card.type switch
         {
-            "move" => "↗ 이동", "attack" => "◆ 공격", "guard" => "◇ 방어", "flip" => "▤ 양면", _ => "★ 특수"
+            "move" => "이동", "attack" => "공격", "guard" => "방어", "flip" => "양면형", _ => "특수"
         });
 
         private Color CardAccent(Card card) => card.type switch

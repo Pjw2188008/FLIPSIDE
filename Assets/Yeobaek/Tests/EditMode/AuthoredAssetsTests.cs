@@ -118,28 +118,31 @@ namespace Yeobaek.Tests
         }
 
         [Test]
-        public void SelectionStatsFitTheirTilesAndSeparateTheDamageBonus()
+        public void CardFacesReferenceEffectsAndReadableConditions()
         {
             var battle = new Battle(AuthoredBattle.Catalog().CreateRules());
-            foreach (var card in battle.Rules.cards)
-                Assert.That(CombatText.CardTiles(battle, card).Length, Is.InRange(1, 4), card.id);
             foreach (var augment in battle.Rules.augments)
                 Assert.That(CombatText.AugmentTiles(augment, battle.Rules).Length, Is.InRange(1, 4), augment.id);
 
-            var attack = battle.Rules.Card("attack");
-            var action = battle.CardEffects(attack, 1);
-            Assert.That(CombatText.CardTiles(battle, attack, action), Does.Contain($"{GameLanguage.Text("피해")} 3 + 1"));
-
-            foreach (string path in new[] { "Cards/CardReward", "Cards/InventoryCard", "UI/AugmentReward" })
+            foreach (string path in new[] { "Cards/ActionCard", "Cards/CardReward", "Cards/InventoryCard" })
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Yeobaek/Prefabs/{path}.prefab");
-                var tiles = prefab.GetComponentInChildren<EffectTiles>(true);
-                Assert.That(tiles, Is.Not.Null, path);
-                var values = new SerializedObject(tiles).FindProperty("values");
-                Assert.That(values.arraySize, Is.EqualTo(4), path);
+                var face = prefab.GetComponent<CardFaceView>();
+                Assert.That(face, Is.Not.Null, path);
+                var authored = new SerializedObject(face);
+                var condition = (TMP_Text)authored.FindProperty("condition").objectReferenceValue;
+                Assert.That(condition.fontSize, Is.GreaterThanOrEqualTo(19), path);
+                Assert.That(authored.FindProperty("bonus").objectReferenceValue, Is.Not.Null, path);
+                Assert.That(authored.FindProperty("surface").objectReferenceValue, Is.Not.Null, path);
+                Assert.That(prefab.GetComponentsInChildren<Button>(true).Any(button => button.name == "CardInfo"), Is.False, path);
+                var values = authored.FindProperty("stats");
+                Assert.That(values.arraySize, Is.EqualTo(2), path);
                 for (int i = 0; i < values.arraySize; i++)
-                    Assert.That(values.GetArrayElementAtIndex(i).objectReferenceValue, Is.Not.Null, path);
+                    Assert.That(values.GetArrayElementAtIndex(i).FindPropertyRelative("value").objectReferenceValue, Is.Not.Null, path);
             }
+            var augmentPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Yeobaek/Prefabs/UI/AugmentReward.prefab");
+            var augmentTiles = augmentPrefab.GetComponentInChildren<EffectTiles>(true);
+            Assert.That(new SerializedObject(augmentTiles).FindProperty("values").arraySize, Is.EqualTo(4));
         }
 
         [Test]
@@ -158,7 +161,8 @@ namespace Yeobaek.Tests
                         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Yeobaek/Prefabs/{path}.prefab");
                         var item = new SerializedObject(prefab.GetComponent<NotebookItem>());
                         var label = (TMP_Text)item.FindProperty("detail").objectReferenceValue;
-                        Assert.That(label.gameObject.activeSelf, Is.True, path);
+                        bool isAugment = path == "UI/AugmentReward";
+                        Assert.That(label.gameObject.activeSelf, Is.EqualTo(isAugment), path);
                         var text = path == "UI/AugmentReward"
                             ? rules.augments.Select(CombatText.AugmentDescription)
                             : rules.cards.Select(card => GameLanguage.Text(card.description));
@@ -167,6 +171,7 @@ namespace Yeobaek.Tests
                             Assert.That(description, Is.Not.Empty, path);
                             if (language == "en")
                                 Assert.That(description.Any(c => c >= '\uAC00' && c <= '\uD7A3'), Is.False, description);
+                            if (!isAugment) continue;
                             var rect = label.rectTransform.rect;
                             float height = label.GetPreferredValues(description, rect.width, float.PositiveInfinity).y;
                             Assert.That(height, Is.LessThanOrEqualTo(rect.height), description);
