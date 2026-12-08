@@ -50,16 +50,17 @@ namespace Yeobaek
             }
         }
 
-        private void HurtPlayer(int amount, string source)
+        private void HurtPlayer(Ally ally, int amount, string source)
         {
-            int absorbed = Math.Min(Player.Shield, amount);
-            int lost = Math.Min(Player.Hp, amount - absorbed);
-            Player.Shield -= absorbed;
-            Player.Hp -= lost;
+            int absorbed = Math.Min(ally.Shield, amount);
+            int lost = Math.Min(ally.Hp, amount - absorbed);
+            ally.Shield -= absorbed;
+            ally.Hp -= lost;
             Stats.Taken += lost;
             Log($"{source} · 보호막 흡수 {absorbed}, 체력 감소 {lost}.");
-            if (absorbed > 0) Emit("absorb", Player.At, absorbed);
-            if (lost > 0) Emit("damage", Player.At, lost);
+            if (absorbed > 0) Emit("absorb", ally.At, absorbed);
+            if (lost > 0) Emit("damage", ally.At, lost);
+            if (ally.Hp == 0 && ally != Hero) Emit("knockout", ally.At, detail: ally.Name);
         }
 
         private void HurtEnemy(Enemy enemy, int amount, Cell at, string source, bool count = true)
@@ -68,6 +69,7 @@ namespace Yeobaek
             int lost = Math.Min(enemy.Hp, amount - absorbed);
             enemy.Shield -= absorbed;
             enemy.Hp -= lost;
+            if (lost > 0 && enemy.Twin && Phase == Phase.Battle) NoteTwinHit(enemy);
             if (count) Stats.Dealt += lost;
             Log($"{source} · {enemy.Type.name} 보호막 흡수 {absorbed}, 체력 감소 {lost}.");
             if (absorbed > 0) Emit("absorb", at, absorbed);
@@ -99,7 +101,7 @@ namespace Yeobaek
             Add(AugmentEffect.AfterMoveDamage, _ => momentum);
             Add(AugmentEffect.AfterFlipDamage, _ => bleed);
             Add(AugmentEffect.CrossDamage, _ => at.side != Player.At.side);
-            hit.Weakness = enemy.Boss && at.side == (Turn % 2 == 1 ? 0 : 1) ? Rules.bossWeakness : 0;
+            hit.Weakness = enemy.MirrorBoss && at.side == (Turn % 2 == 1 ? 0 : 1) ? Rules.bossWeakness : 0;
             hit.Total = Math.Max(0, action.Damage + situation + hit.Bonuses.Sum(b => b.value) + hit.Weakness);
             hit.Absorbed = Math.Min(enemy.Shield, hit.Total);
             hit.Lost = Math.Min(enemy.Hp, hit.Total - hit.Absorbed);
@@ -141,7 +143,7 @@ namespace Yeobaek
                 }
             }
             else if (card.id == "pierce") Add(new[] { at.Reverse }, at.Reverse);
-            else foreach (var q in Cells(at.side))
+            else foreach (var q in BoardCells(at.side))
                 if (at.Distance(q) > 0 && at.Distance(q) <= preview.RangeLimit && ClearRay(at, q)) Add(new[] { q }, q);
         }
 
@@ -149,7 +151,7 @@ namespace Yeobaek
         {
             var at = Player.At;
             if (card.id == "leap")
-                return Cells(at.side).Where(q => q != at && at.Distance(q) <= distance && Free(q))
+                return BoardCells(at.side).Where(q => q != at && at.Distance(q) <= distance && Free(q))
                     .Select(q => new Step { At = q, Path = new[] { q } });
             if (card.id == "rush")
                 return Directions.SelectMany(d => Line(at, d, distance).TakeWhile(q => Free(q))
@@ -235,7 +237,7 @@ namespace Yeobaek
                 preview.Blocked.Add(at.Reverse);
                 return Fail(ReverseBlocker);
             }
-            if (freeMove && (id != "move" || card.action != CardAction.Move || !Rules.tactics.freeMove || freeFlip))
+            if (freeMove && (id != "move" || card.action != CardAction.Move || !CanFreeMove || freeFlip))
                 return Fail("무료 이동을 사용할 수 없습니다.");
             if (freeFlip && (!card.Cross || !CanFreeFlip)) return Fail("무료 전환을 사용할 수 없습니다.");
             if (!preview.Free && die == 0) return Fail("미사용 주사위를 선택하세요.");
@@ -282,7 +284,7 @@ namespace Yeobaek
                     }
                     break;
                 case CardAction.Erase:
-                    preview.Options.AddRange(Cells(at.side).Where(q => at.Distance(q) <= preview.RangeLimit &&
+                    preview.Options.AddRange(BoardCells(at.side).Where(q => at.Distance(q) <= preview.RangeLimit &&
                         (TerrainAt(q) is "linked" or "erasable") && ClearRay(at, q)).Select(q => new Target { At = q }));
                     break;
                 default:
@@ -312,6 +314,7 @@ namespace Yeobaek
             Stats.Cards[id] = Stats.Cards.TryGetValue(id, out int count) ? count + 1 : 1;
             if (!preview.Free) { Dice[index] = 0; Stats.Dice++; }
             else if (preview.FreeFlip) Aug(Effect(AugmentEffect.FreeFlip).id, "주사위 유지");
+            else if (preview.FreeMove) freeMoveUsed = true;
             Log($"[플레이어] {card.name} 사용 · {(preview.Free ? "무료" : $"주사위 {preview.Die}")}.");
 
             if (card.Cross)

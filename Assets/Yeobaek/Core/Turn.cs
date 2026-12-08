@@ -10,6 +10,7 @@ namespace Yeobaek
         {
             if (e.At != plan.At) return Array.Empty<Cell>();
             var attack = plan.Attack;
+            if (attack.Resonance && ResonanceCancelled) return Array.Empty<Cell>();
             if (e.Boss) return attack.Tiles;
             string mode = attack.Style == "charge" ? "charge" : e.Type.Ai == "knight" ? "sweep" :
                 e.Type.Ai == "tracker" && attack.Style == "pierce" ? "pulse" : "normal";
@@ -87,20 +88,28 @@ namespace Yeobaek
                     }
                     else
                     {
-                        bool hit = tiles.Contains(Player.At);
+                        var hit = LivingAllies.Where(a => tiles.Contains(a.At)).ToArray();
                         Cell target = attack.Target.HasValue && tiles.Contains(attack.Target.Value) ? attack.Target.Value : tiles[tiles.Length - 1];
-                        Cell from = enemy.Boss ? new Cell(target.side, enemy.At.x, enemy.At.y) : enemy.At;
+                        Cell from = enemy.MirrorBoss ? new Cell(target.side, enemy.At.x, enemy.At.y) : enemy.At;
                         yield return Frame("attack", attack.Name, target, from, tiles, attack.Style == "charge" ? "melee" : attack.Style);
                         Events.Clear();
-                        if (hit)
+                        if (attack.Stain)
                         {
-                            HurtPlayer(attack.Damage, $"{enemy.Type.name}의 {attack.Name}");
-                            if (Player.Hp > 0 && counterDamage > 0 && (enemy.At.side == Player.At.side || enemy.Boss) && enemy.At.Distance(Player.At) == 1)
+                            foreach (var at in tiles.Where(q => !Blocked(q))) Map[at] = "stain";
+                        }
+                        if (hit.Length > 0)
+                        {
+                            foreach (var ally in hit)
                             {
-                                HurtEnemy(enemy, counterDamage, new Cell(Player.At.side, enemy.At.x, enemy.At.y), "반격");
-                                counterDamage = 0;
+                                HurtPlayer(ally, attack.Damage, $"{enemy.Type.name}의 {attack.Name}");
+                                if (ally.Hp > 0 && enemy.Hp > 0 && ally.Counter > 0 &&
+                                    (enemy.At.side == ally.At.side || enemy.MirrorBoss) && enemy.At.Distance(ally.At) == 1)
+                                {
+                                    HurtEnemy(enemy, ally.Counter, new Cell(ally.At.side, enemy.At.x, enemy.At.y), "반격");
+                                    ally.Counter = 0;
+                                }
                             }
-                            yield return Frame("impact", "피해 정산", Player.At);
+                            yield return Frame("impact", "피해 정산", hit[0].At);
                             Events.Clear();
                             if (CheckResult()) yield break;
                         }
@@ -119,10 +128,10 @@ namespace Yeobaek
             activeEnemy = -1;
             Events.Clear();
             int stainDamage = Rules.Terrain("stain").value;
-            if (TerrainAt(Player.At) == "stain")
+            foreach (var ally in LivingAllies.Where(a => TerrainAt(a.At) == "stain").ToArray())
             {
-                HurtPlayer(stainDamage, "잉크 번짐 지형");
-                if (Player.Hp <= 0)
+                HurtPlayer(ally, stainDamage, "잉크 번짐 지형");
+                if (Hero.Hp <= 0)
                 {
                     yield return new TurnFrame { Kind = "settle", Action = "지형 피해 정산" };
                     Events.Clear();
@@ -133,7 +142,7 @@ namespace Yeobaek
             foreach (var e in Alive.ToArray())
             {
                 Cell? stain = TerrainAt(e.At) == "stain" ? e.At :
-                    e.Boss && TerrainAt(e.At.Reverse) == "stain" ? e.At.Reverse : (Cell?)null;
+                    e.MirrorBoss && TerrainAt(e.At.Reverse) == "stain" ? e.At.Reverse : (Cell?)null;
                 if (stain.HasValue) HurtEnemy(e, stainDamage, stain.Value, "잉크 번짐 지형", false);
                 if (e.GuardExpires != 0 && e.GuardExpires <= Turn) { e.Shield = 0; e.GuardExpires = 0; }
             }
@@ -143,8 +152,11 @@ namespace Yeobaek
                 Events.Clear();
                 if (CheckResult()) yield break;
             }
-            if (Player.Shield > 0) Log($"턴 정산으로 남은 보호막 {Player.Shield} 제거.");
-            Player.Shield = 0;
+            foreach (var ally in party)
+            {
+                if (ally.Shield > 0) Log($"턴 정산으로 남은 보호막 {ally.Shield} 제거.");
+                ally.Shield = 0;
+            }
             Phase = Phase.Battle;
             BeginTurn();
         }

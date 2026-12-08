@@ -11,6 +11,7 @@ namespace Yeobaek
         [SerializeField] private EnemyAsset[] enemies;
         [SerializeField] private TerrainAsset[] terrain;
         [SerializeField] private StageAsset[] stages;
+        [SerializeField] private CampaignStageAsset[] chapters = System.Array.Empty<CampaignStageAsset>();
         [SerializeField] private BossAsset boss;
         [SerializeField] private CardAsset[] starterCards;
         [SerializeField] private RewardGroup[] openingRewards;
@@ -18,6 +19,8 @@ namespace Yeobaek
 
         [Min(1)] [SerializeField] private int diceRollCount = 5;
         [Min(0)] [SerializeField] private int extraDiceRolled = 1, extraDiceKept = 1;
+        [Min(0)] [SerializeField] private int extraRollPerAlly = 2, extraKeepPerAlly = 2;
+        [Range(1, 100)] [SerializeField] private int revivalPercent = 50;
 
         [SerializeField] private TacticalRules tactics = new TacticalRules();
 
@@ -25,6 +28,7 @@ namespace Yeobaek
         public AugmentAsset Augment(string id) => augments.FirstOrDefault(x => x.Rules.id == id);
         public TerrainAsset Terrain(string id) => terrain.FirstOrDefault(x => x.Rules.id == id);
         public EnemyAsset Enemy(string id) => boss.Enemy.Rules.id == id ? boss.Enemy : enemies.FirstOrDefault(x => x.Rules.id == id);
+        public AllyAsset Ally(string id) => chapters.SelectMany(c => c.Recruits).FirstOrDefault(a => a.Id == id);
 
         public Rules CreateRules()
         {
@@ -34,6 +38,8 @@ namespace Yeobaek
                 cards = cards.Select(x => x.Rules).ToArray(), augments = augments.Select(x => x.Rules).ToArray(),
                 enemies = enemies.Append(boss.Enemy).Select(x => x.Rules).ToArray(), terrain = terrain.Select(x => x.Rules).ToArray(),
                 stages = stages.Select(x => x.ToRules()).ToArray(), starter = starterCards.Select(x => x.Rules.id).ToArray(),
+                chapters = chapters.Select(x => x.ToRules()).ToArray(),
+                extraRollPerAlly = extraRollPerAlly, extraKeepPerAlly = extraKeepPerAlly, revivalPercent = revivalPercent,
                 openingRewards = openingRewards, playerHp = playerHp, dicePerTurn = dicePerTurn,
                 diceRollCount = diceRollCount, extraDiceRolled = extraDiceRolled, extraDiceKept = extraDiceKept,
                 loadoutLimit = loadoutLimit, augmentLimit = augmentLimit

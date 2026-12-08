@@ -14,10 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: "\uC591\uBA74 \uCD94\uC801"
   subtitle: "\uC885\uC774 \uB108\uBA38\uC758 \uBC1C\uC18C\uB9AC"
+  width: 7
+  height: 7
   playerStart:
     side: 0
     x: 2
     y: 4
+  allyStarts: []
   front:
     foes:
     - enemy: {fileID: 11400000, guid: 91400cc1bb774ab43a2f5aab7252e511, type: 2}
@@ -39,7 +42,7 @@ MonoBehaviour:
       coordinate: {x: 5, y: 4}
   back:
     foes:
-    - enemy: {fileID: 11400000, guid: 1ce43184daf420a4582e75ccb849c4a2, type: 2}
+    - enemy: {fileID: 11400000, guid: c4297d8b26efc574a8e8637340cc1c3f, type: 2}
       coordinate: {x: 4, y: 3}
     - enemy: {fileID: 11400000, guid: 0857e099dab048c489f10494dbae2095, type: 2}
       coordinate: {x: 1, y: 6}

@@ -25,7 +25,11 @@ namespace Yeobaek.Tests
         {
             var fixture = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Yeobaek/Tests/EditMode/TacticalStarterReplay.json");
             var run = JsonUtility.FromJson<Run>(fixture.text);
-            var battle = new Battle(AuthoredBattle.Rules(), run.seed);
+            var rules = AuthoredBattle.Rules();
+            // Keep the historical replay's encounter data and use the current combat rules.
+            rules.chapters = Array.Empty<CampaignStage>();
+            rules.stages[1].foes.Single(e => e.kind == "eye").kind = "ghost";
+            var battle = new Battle(rules, run.seed);
             battle.StartStage();
             var visited = new List<int> { battle.StageIndex };
             foreach (var command in run.actions)
@@ -46,6 +50,242 @@ namespace Yeobaek.Tests
             Assert.That(visited, Is.EqualTo(new[] { 0, 1, 2, 3 }));
             Assert.That(battle.Phase, Is.EqualTo(Phase.Won));
             Assert.That(battle.Player.Hp, Is.EqualTo(run.hp));
+        }
+
+        private static Battle EnterSecondStage(string recruit)
+        {
+            var battle = new Battle(AuthoredBattle.Rules(), 42, () => 2);
+            battle.StartStage(3);
+            Assert.That(battle.Width, Is.EqualTo(7));
+            var boss = battle.Alive.Single();
+            battle.Hero.At = boss.At.Offset(0, 1);
+            boss.Hp = 1;
+            battle.InjectDice(2, 3, 4);
+            Assert.That(battle.Use("attack", 0), Is.True);
+            Assert.That(battle.Phase, Is.EqualTo(Phase.Recruit));
+            Assert.That(battle.Recruits.Select(r => r.id), Is.EquivalentTo(new[] { "stylus", "shooter" }));
+            int hp = battle.Hero.Hp;
+            Assert.That(battle.Recruit(recruit), Is.True);
+            Assert.That(battle.Hero.Hp, Is.EqualTo(hp));
+            return battle;
+        }
+
+        [TestCase("stylus", 24, "heavy")]
+        [TestCase("shooter", 18, "throw")]
+        public void RecruitsEnterNineByNineWithIndependentCardsAndSharedDice(string recruit, int hp, string card)
+        {
+            var battle = EnterSecondStage(recruit);
+            var ally = battle.Party[1];
+            Assert.That((battle.ChapterNumber, battle.PageNumber, battle.Width, battle.Height), Is.EqualTo((2, 1, 9, 9)));
+            Assert.That((battle.RolledDice.Count, battle.DiceToKeep), Is.EqualTo((7, 5)));
+            Assert.That(battle.BoardCells(1).Count(), Is.EqualTo(81));
+            Assert.That((ally.Hp, ally.Max), Is.EqualTo((hp, hp)));
+            Assert.That(ally.Loadout, Does.Contain(card));
+            Assert.That(battle.ConfirmDice(new[] { 0, 1, 2, 3, 4 }), Is.True);
+            Assert.That(battle.AdjustDie(4, 1), Is.True);
+            Assert.That(battle.Use("move", -1, freeMove: true), Is.True);
+            Assert.That(battle.SelectAlly(ally.Id), Is.True);
+            Assert.That(battle.UsedUp("move"), Is.False);
+            Assert.That(battle.AdjustDie(4, 1), Is.False);
+            Assert.That(battle.Use("move", -1, freeMove: true), Is.False);
+            Assert.That(battle.Use("move", 0), Is.True);
+            Assert.That(battle.Use("flip", 0), Is.False);
+            Assert.That(battle.SelectAlly(battle.Hero.Id), Is.True);
+            Assert.That(battle.Dice[0], Is.Zero);
+            Assert.That(battle.UsedUp("move"), Is.True);
+        }
+
+        [Test]
+        public void SpiderHitsBothFacesAndDownedAllyReturnsForNextPage()
+        {
+            var battle = EnterSecondStage("stylus");
+            battle.StartStage(5);
+            var spider = battle.Alive.First(e => e.Type.id == "inkSpider");
+            foreach (var enemy in battle.Alive.Where(e => e != spider).ToArray()) enemy.Hp = 0;
+            battle.Map.Clear();
+            spider.At = new Cell(0, 4, 4);
+            battle.Hero.At = new Cell(0, 4, 5);
+            var ally = battle.Party[1];
+            ally.At = new Cell(1, 5, 4);
+            ally.Hp = 1;
+            var danger = battle.EnemyRanges(spider);
+            Assert.That(danger.Now.Contains(ally.At), Is.True);
+            Assert.That(danger.Now.Contains(spider.At.Reverse), Is.False);
+            int hp = battle.Hero.Hp;
+            battle.InjectDice(2, 2, 2, 2, 2);
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.Hero.Hp, Is.EqualTo(hp - 3));
+            Assert.That(ally.Hp, Is.Zero);
+            Assert.That(battle.AllyAt(ally.At), Is.Null);
+            Assert.That(battle.SelectAlly(ally.Id), Is.False);
+            Assert.That((battle.RolledDice.Count, battle.DiceToKeep), Is.EqualTo((5, 3)));
+            battle.StartStage(6);
+            Assert.That(ally.Hp, Is.EqualTo(ally.Max / 2));
+            Assert.That((battle.RolledDice.Count, battle.DiceToKeep), Is.EqualTo((7, 5)));
+        }
+
+        [Test]
+        public void FlipsAreIndependentAndPartyAugmentsApplyAtTheirOwnScope()
+        {
+            var battle = EnterSecondStage("shooter");
+            battle.SetAugment("thick", true);
+            battle.SetAugment("chance", true);
+            battle.SetAugment("safe", true);
+            battle.SetAugment("lightPage", true);
+            battle.StartStage(4);
+            var ally = battle.Party[1];
+            Assert.That(battle.Party.Select(a => a.Max), Is.EqualTo(new[] { 40, 28 }));
+            Assert.That(battle.Party.Select(a => a.Shield), Is.EqualTo(new[] { 2, 2 }));
+            Assert.That((battle.RolledDice.Count, battle.DiceToKeep), Is.EqualTo((8, 6)));
+            battle.Map.Clear();
+            battle.Enemies.Clear();
+            battle.Enemies.Add(battle.Spawn("slime", new Cell(0, 8, 8), 0));
+            battle.InjectDice(2, 2, 2, 2, 2);
+            ally.At = battle.Hero.At.Reverse;
+            Assert.That(battle.Describe("flip", 1).Options, Is.Empty);
+            ally.At = new Cell(0, 5, 6);
+            Assert.That(battle.Use("flip", -1, freeFlip: true), Is.True);
+            Assert.That(battle.SelectAlly(ally.Id), Is.True);
+            Assert.That(battle.Use("flip", -1, freeFlip: true), Is.False);
+            Assert.That(battle.Use("flip", 1), Is.True);
+            Assert.That(battle.Player.At.side, Is.EqualTo(1));
+            Assert.That(battle.Use("flip", 2), Is.False);
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.CanFlip(ally), Is.False);
+            Assert.That(battle.CanFlip(battle.Hero), Is.False);
+        }
+
+        [Test]
+        public void CardRewardGoesToSelectedAllyAndUsesTheirLoadout()
+        {
+            var battle = EnterSecondStage("stylus");
+            var ally = battle.Party[1];
+            var enemy = battle.Alive.First();
+            foreach (var other in battle.Alive.Where(e => e != enemy).ToArray()) other.Hp = 0;
+            battle.Map.Clear();
+            enemy.At = battle.Hero.At.Offset(0, 1);
+            enemy.Hp = 1;
+            battle.InjectDice(2, 2, 2, 2, 2);
+            Assert.That(battle.Use("attack", 0), Is.True);
+            Assert.That(battle.Phase, Is.EqualTo(Phase.Reward));
+            Assert.That(battle.SelectAlly(ally.Id), Is.True);
+            string reward = battle.Choices.First(id => !ally.Collection.Contains(id) && !battle.Hero.Collection.Contains(id));
+            Assert.That(battle.ChooseReward(reward), Is.True);
+            Assert.That(ally.Loadout, Does.Contain(reward));
+            Assert.That(battle.Hero.Collection.Contains(reward), Is.False);
+            Assert.That(battle.Phase, Is.EqualTo(Phase.Loadout));
+            Assert.That(battle.ToggleCard(reward), Is.True);
+            Assert.That(ally.Collection, Does.Contain(reward));
+            Assert.That(ally.Loadout.Contains(reward), Is.False);
+        }
+
+        [Test]
+        public void InspectorBoardDimensionsCanExtendPastNine()
+        {
+            var battle = EnterSecondStage("stylus");
+            battle.Stage.width = battle.Stage.height = 11;
+            battle.StartStage(4);
+            Assert.That(battle.BoardCells(0).Count(), Is.EqualTo(121));
+            Assert.That(battle.Contains(new Cell(1, 10, 10)), Is.True);
+            Assert.That(battle.Contains(new Cell(1, 11, 10)), Is.False);
+        }
+
+        [Test]
+        public void ReverseEyeMovesThenHitsAcrossAnObstacle()
+        {
+            var battle = EnterSecondStage("shooter");
+            var eye = battle.Alive.Single(e => e.Type.id == "reverseEye");
+            foreach (var enemy in battle.Alive.Where(e => e != eye).ToArray()) enemy.Hp = 0;
+            battle.Map.Clear();
+            eye.At = new Cell(0, 2, 2);
+            battle.Hero.At = new Cell(1, 2, 6);
+            battle.Party[1].At = new Cell(1, 8, 8);
+            battle.Map[new Cell(1, 2, 5)] = "wall";
+            var danger = battle.EnemyRanges(eye);
+            Assert.That(danger.Now.Contains(battle.Hero.At), Is.False);
+            Assert.That(danger.After.Contains(battle.Hero.At), Is.True);
+            battle.InjectDice(2, 2, 2, 2, 2);
+            var frames = battle.EnemyTurn().ToArray();
+            Assert.That(frames.Any(f => f.Kind == "move" && f.Enemy == eye), Is.True);
+            Assert.That(battle.Hero.Hp, Is.EqualTo(battle.Hero.Max - 3));
+        }
+
+        [Test]
+        public void PressureMageLinesAreBlockedIndependentlyOnEachFace()
+        {
+            var battle = EnterSecondStage("stylus");
+            battle.StartStage(6);
+            var mage = battle.Alive.First(e => e.Type.id == "pressureMage");
+            foreach (var enemy in battle.Alive.Where(e => e != mage).ToArray()) enemy.Hp = 0;
+            battle.Map.Clear();
+            mage.At = new Cell(0, 3, 3);
+            battle.Hero.At = new Cell(0, 5, 3);
+            battle.Party[1].At = new Cell(1, 5, 3);
+            battle.Map[new Cell(0, 4, 3)] = "wall";
+            var danger = battle.EnemyRanges(mage);
+            Assert.That(danger.Now.Contains(battle.Hero.At), Is.False);
+            Assert.That(danger.Now.Contains(battle.Party[1].At), Is.True);
+            battle.InjectDice(2, 2, 2, 2, 2);
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.Hero.Hp, Is.EqualTo(battle.Hero.Max));
+            Assert.That(battle.Party[1].Hp, Is.EqualTo(battle.Party[1].Max - 4));
+        }
+
+        [Test]
+        public void PaperHunterSpendsItsTurnWhenCrossing()
+        {
+            var battle = EnterSecondStage("stylus");
+            battle.StartStage(5);
+            var hunter = battle.Alive.Single(e => e.Type.id == "paperHunter");
+            foreach (var enemy in battle.Alive.Where(e => e != hunter).ToArray()) enemy.Hp = 0;
+            battle.Map.Clear();
+            hunter.At = new Cell(0, 4, 4);
+            battle.Hero.At = new Cell(1, 4, 5);
+            battle.Party[1].At = new Cell(1, 5, 4);
+            battle.InjectDice(2, 2, 2, 2, 2);
+            var danger = battle.EnemyRanges(hunter);
+            Assert.That(danger.Cross, Is.EqualTo(new[] { hunter.At.Reverse }));
+            Assert.That(danger.After, Is.Empty);
+            var frames = battle.EnemyTurn().ToArray();
+            Assert.That(frames.Count(f => f.Enemy == hunter), Is.EqualTo(1));
+            Assert.That(frames.Any(f => f.Enemy == hunter && f.Kind == "flip"), Is.True);
+            Assert.That(battle.Party.All(a => a.Hp == a.Max), Is.True);
+        }
+
+        [TestCase("stylus")]
+        [TestCase("shooter")]
+        public void TwinHealthIsIndependentAndTwoSidedDamageCancelsResonance(string recruit)
+        {
+            var battle = EnterSecondStage(recruit);
+            battle.StartStage(7);
+            var twins = battle.Alive.OrderBy(e => e.At.side).ToArray();
+            Assert.That(twins.Select(e => e.Hp), Is.EqualTo(new[] { 45, 45 }));
+            battle.Map.Clear();
+            var hero = battle.Hero;
+            hero.Loadout.Add("ink");
+            hero.At = twins[0].At.Offset(0, 1);
+            battle.InjectDice(2, 2, 2, 2, 2);
+            Assert.That(battle.Use("attack", 0), Is.True);
+            Assert.That(twins[1].Hp, Is.EqualTo(45));
+            hero.At = new Cell(0, 0, 0);
+            battle.Party[1].At = new Cell(1, 8, 8);
+            while (battle.Turn < 4)
+            {
+                battle.InjectDice(2, 2, 2, 2, 2);
+                Assert.That(battle.EndTurn(), Is.True);
+            }
+            Assert.That(battle.BossWarning(twins[0]), Is.EqualTo("공명 공격"));
+            hero.At = twins[0].At.Offset(0, 1);
+            battle.InjectDice(2, 2, 2, 2, 2);
+            Assert.That(battle.Use("ink", 0), Is.True);
+            Assert.That(battle.ResonanceCancelled, Is.True);
+            Assert.That(battle.EnemyRanges(twins[0]).Now, Is.Empty);
+            Assert.That(battle.EnemyRanges(twins[1]).Now, Is.Empty);
+            Assert.That(battle.EndTurn(), Is.True);
+            foreach (var twin in twins) twin.Hp = 1;
+            battle.InjectDice(2, 2, 2, 2, 2);
+            Assert.That(battle.Use("ink", 0), Is.True);
+            Assert.That(battle.Phase, Is.EqualTo(Phase.Won));
         }
     }
 }

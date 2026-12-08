@@ -14,11 +14,14 @@ namespace Yeobaek
             serializedObject.Update();
             EditorGUILayout.PropertyField(serializedObject.FindProperty("title"), new GUIContent("스테이지 이름"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("subtitle"), new GUIContent("전투 제목"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("width"), new GUIContent("전장 너비"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("height"), new GUIContent("전장 높이"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("allyStarts"), new GUIContent("추가 아군 시작 위치"), true);
             EditorGUILayout.PropertyField(serializedObject.FindProperty("rewards"), new GUIContent("보상 순서"));
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("양면 배치", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox("한 칸을 선택해 수정합니다. 두 면에서 같은 좌표가 함께 강조됩니다. P는 플레이어, E는 적, ■는 지형입니다.", MessageType.Info);
-            bool together = EditorGUIUtility.currentViewWidth >= 425;
+            bool together = EditorGUIUtility.currentViewWidth >= 80 + 48 * serializedObject.FindProperty("width").intValue;
             if (together) EditorGUILayout.BeginHorizontal();
             DrawFace(0);
             DrawFace(1);
@@ -31,17 +34,19 @@ namespace Yeobaek
         {
             var layout = serializedObject.FindProperty(face == 0 ? "front" : "back");
             var start = serializedObject.FindProperty("playerStart");
+            int width = serializedObject.FindProperty("width").intValue;
+            int height = serializedObject.FindProperty("height").intValue;
             EditorGUILayout.BeginVertical();
             EditorGUILayout.LabelField(Cell.SideName(face), EditorStyles.miniBoldLabel);
             EditorGUILayout.BeginHorizontal();
             GUILayout.Label("", GUILayout.Width(15));
-            for (int i = 1; i <= 7; i++) GUILayout.Label(i.ToString(), EditorStyles.centeredGreyMiniLabel, GUILayout.Width(23));
+            for (int i = 1; i <= width; i++) GUILayout.Label(i.ToString(), EditorStyles.centeredGreyMiniLabel, GUILayout.Width(23));
             EditorGUILayout.EndHorizontal();
-            for (int row = 0; row < 7; row++)
+            for (int row = 0; row < height; row++)
             {
                 EditorGUILayout.BeginHorizontal();
                 GUILayout.Label((row + 1).ToString(), GUILayout.Width(15));
-                for (int col = 0; col < 7; col++)
+                for (int col = 0; col < width; col++)
                 {
                     var point = new Vector2Int(col, row);
                     bool player = start.FindPropertyRelative("side").intValue == face &&

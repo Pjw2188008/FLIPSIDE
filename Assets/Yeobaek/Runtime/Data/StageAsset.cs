@@ -31,8 +31,10 @@ namespace Yeobaek
         public enum Reward { Card, Augment }
 
         [SerializeField] private string title, subtitle;
+        [Min(1)] [SerializeField] private int width = 7, height = 7;
         [Tooltip("0 = 앞면, 1 = 뒷면. x와 y는 왼쪽 위 (0, 0) 기준입니다.")]
         [SerializeField] private Cell playerStart;
+        [SerializeField] private Cell[] allyStarts = Array.Empty<Cell>();
         [SerializeField] private Face front = new Face(), back = new Face();
         [SerializeField] private Reward[] rewards = Array.Empty<Reward>();
 
@@ -40,7 +42,7 @@ namespace Yeobaek
         {
             return new Stage
             {
-                name = title, subtitle = subtitle, start = playerStart,
+                name = title, subtitle = subtitle, start = playerStart, width = width, height = height, allyStarts = allyStarts,
                 foes = new[] { front, back }.SelectMany((face, side) => face.foes
                     .Where(p => p.enemy != null).Select(p => new Placement { kind = p.enemy.Rules.id, at = At(side, p.coordinate) })).ToArray(),
                 map = new[] { front, back }.SelectMany((face, side) => face.terrain

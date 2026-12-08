@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,6 +14,7 @@ namespace Yeobaek
         [Header("그리드와 렌더 순서")]
         [SerializeField] private RectTransform tiles, units, effects;
         [SerializeField] private GridLayoutGroup layout;
+        [SerializeField] private TMP_Text[] columnLabels, rowLabels;
         [SerializeField] private BoardCellView cellPrefab;
         [SerializeField] private UnitView playerPrefab;
         [SerializeField] private bool miniature;
@@ -21,7 +23,10 @@ namespace Yeobaek
         [SerializeField] private MarkerPrefab[] markerPrefabs;
         [SerializeField] private EffectPrefab[] effectPrefabs;
 
-        private BoardCellView[] cells;
+        private readonly List<BoardCellView> cells = new List<BoardCellView>();
+        private int width, height;
+        private Vector2 boardSize;
+        private List<TMP_Text> columns, rows;
         private NotebookGame game;
         private int face;
         private readonly Dictionary<int, UnitView> actors = new Dictionary<int, UnitView>();
@@ -31,20 +36,64 @@ namespace Yeobaek
         public void Connect(NotebookGame controller)
         {
             game = controller;
-            cells = tiles.GetComponentsInChildren<BoardCellView>(true);
-            if (cells.Length == 0)
-                cells = Enumerable.Range(0, 49).Select(_ => Instantiate(cellPrefab, tiles, false)).ToArray();
-            for (int i = 0; i < cells.Length; i++)
+            cells.AddRange(tiles.GetComponentsInChildren<BoardCellView>(true));
+            columns = new List<TMP_Text>(columnLabels ?? Array.Empty<TMP_Text>());
+            rows = new List<TMP_Text>(rowLabels ?? Array.Empty<TMP_Text>());
+            int initialColumns = Mathf.Max(1, layout.constraintCount);
+            int initialRows = Mathf.Max(1, Mathf.CeilToInt((float)cells.Count / initialColumns));
+            boardSize = Vector2.Scale(layout.cellSize, new Vector2(initialColumns, initialRows)) +
+                Vector2.Scale(layout.spacing, new Vector2(initialColumns - 1, initialRows - 1));
+        }
+
+        private void Resize(int columns, int rows)
+        {
+            if (width == columns && height == rows) return;
+            width = columns;
+            height = rows;
+            layout.constraintCount = width;
+            layout.cellSize = new Vector2((boardSize.x - layout.spacing.x * (width - 1)) / width,
+                (boardSize.y - layout.spacing.y * (height - 1)) / height);
+            ResizeLabels(this.columns, width, true);
+            ResizeLabels(this.rows, height, false);
+            int count = width * height;
+            while (cells.Count < count) cells.Add(Instantiate(cellPrefab, tiles, false));
+            for (int i = 0; i < cells.Count; i++)
             {
-                int x = i % 7, y = i / 7;
+                cells[i].gameObject.SetActive(i < count);
+                if (i >= count) continue;
+                int x = i % width, y = i / width;
+                cells[i].name = $"Cell {x + 1},{y + 1}";
                 cells[i].Bind(
-                    () => { if (miniature) game.InspectSide(face); else game.ClickCell(new Cell(face, x, y)); },
+                    () => { if (miniature) game.ClickMiniCell(new Cell(face, x, y)); else game.ClickCell(new Cell(face, x, y)); },
                     () => game.HoverCell(new Cell(face, x, y)),
                     () => game.ExitCell(new Cell(face, x, y)));
             }
+            LayoutRebuilder.ForceRebuildLayoutImmediate(tiles);
         }
 
-        private BoardCellView View(Cell q) => cells[q.y * 7 + q.x];
+        private void ResizeLabels(List<TMP_Text> labels, int count, bool horizontal)
+        {
+            if (labels.Count == 0) return;
+            var template = labels[0].rectTransform;
+            var origin = template.anchoredPosition;
+            while (labels.Count < count) labels.Add(Instantiate(labels[0], template.parent, false));
+            for (int i = 0; i < labels.Count; i++)
+            {
+                var label = labels[i];
+                label.gameObject.SetActive(i < count);
+                if (i >= count) continue;
+                label.name = $"{(horizontal ? "Column" : "Row")} {i + 1}";
+                label.text = (i + 1).ToString();
+                var rect = label.rectTransform;
+                rect.anchoredPosition = origin + (horizontal
+                    ? new Vector2(i * (layout.cellSize.x + layout.spacing.x), 0)
+                    : new Vector2(0, -i * (layout.cellSize.y + layout.spacing.y)));
+                rect.sizeDelta = horizontal ? new Vector2(layout.cellSize.x, template.sizeDelta.y) :
+                    new Vector2(template.sizeDelta.x, layout.cellSize.y);
+            }
+        }
+
+        private BoardCellView View(Cell q) => cells[q.y * width + q.x];
         private Vector3 Center(Cell q) => View(q).Rect.TransformPoint(View(q).Rect.rect.center);
 
         public void Render(NotebookGame controller, int side, ActionPreview preview, Target target, Enemy focus)
@@ -52,7 +101,8 @@ namespace Yeobaek
             face = side;
             faceBacking.sprite = face == 0 ? frontPaper : backPaper;
             var battle = controller.Battle;
-            foreach (var q in Battle.Cells(side))
+            Resize(battle.Width, battle.Height);
+            foreach (var q in battle.BoardCells(side))
             {
                 var cell = View(q);
                 cell.SetTerrain(controller.Catalog.Terrain(battle.TerrainAt(q)), miniature);
@@ -98,17 +148,19 @@ namespace Yeobaek
                 }
             }
             foreach (var actor in actors.Values) actor.gameObject.SetActive(false);
-            if (battle.Phase != Phase.Title && battle.Player.At.side == side)
-                Present(-1, playerPrefab, battle.Player, battle.Player.At, false, false);
-            foreach (var enemy in battle.Alive.Where(e => e.Boss || e.At.side == side))
+            if (battle.Phase != Phase.Title)
+                foreach (var ally in battle.LivingAllies.Where(a => a.At.side == side))
+                    Present(ally.Id, ally.Type == null ? playerPrefab : controller.Catalog.Ally(ally.Type.id)?.UnitPrefab,
+                        ally, ally.At, false, battle.Party.Count > 1 && ally == battle.Player);
+            foreach (var enemy in battle.Alive.Where(e => e.MirrorBoss || e.At.side == side))
                 Present(enemy.Id, controller.Catalog.Enemy(enemy.Type.id)?.UnitPrefab, enemy,
-                    new Cell(side, enemy.At.x, enemy.At.y), enemy.Boss && side == (battle.Turn % 2 == 1 ? 0 : 1),
+                    new Cell(side, enemy.At.x, enemy.At.y), enemy.MirrorBoss && side == (battle.Turn % 2 == 1 ? 0 : 1),
                     focus == enemy || controller.Frame?.Enemy == enemy);
         }
 
         private void Mark(Cell q, Marker marker, int count = 0)
         {
-            if (q.side != face) return;
+            if (q.side != face || !game.Battle.Contains(q)) return;
             View(q).Mark(marker, markerPrefabs.FirstOrDefault(x => x.marker == marker)?.prefab, miniature, count);
         }
 
@@ -149,13 +201,14 @@ namespace Yeobaek
 
         public void DrawEffect(string kind, Cell at, string label, int speed, Cell? from = null)
         {
-            if (at.side != face) return;
+            if (at.side != face || !game.Battle.Contains(at)) return;
             var prefab = effectPrefabs.FirstOrDefault(p => p.kind == kind)?.prefab;
             if (prefab == null) return;
             var item = Instantiate(prefab, effects, false);
             if (label == null) ((RectTransform)item.transform).sizeDelta = layout.cellSize;
             Vector3 to = Center(at);
-            Vector3? origin = from.HasValue && from.Value.side == face ? Center(from.Value) : (Vector3?)null;
+            Vector3? origin = from is Cell originCell && originCell.side == face && game.Battle.Contains(originCell)
+                ? Center(originCell) : (Vector3?)null;
             item.Present(origin ?? to, label, speed);
             activeEffects.Add((item, origin, to));
         }

@@ -73,6 +73,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1513c2ae6e94a8c41a95a9216600978d, type: 2}
   - {fileID: 11400000, guid: 2b20904825b70f24fbe3aa37f9bff8da, type: 2}
   - {fileID: 11400000, guid: d56e2d4cb9cb80d48ba0cad64e6a0e74, type: 2}
+  - {fileID: 11400000, guid: adbb6809033553240a41cc3cf56e09e4, type: 2}
+  - {fileID: 11400000, guid: 61a8e4ca93c92734cbe8343e794d9a97, type: 2}
+  - {fileID: 11400000, guid: b9d3a0046a51a264aac721f2560ad7db, type: 2}
+  - {fileID: 11400000, guid: f73703690b3cf894b8fa0f77c3f5275b, type: 2}
+  - {fileID: 11400000, guid: 085cf7a6d94e65541bde5c02a12dee6e, type: 2}
+  - {fileID: 11400000, guid: 840f5f477f3a0cc41bd85d5b96254396, type: 2}
   terrain:
   - {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
   - {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
@@ -85,6 +91,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 212532db153b68941bcc9a541045c8f4, type: 2}
   - {fileID: 11400000, guid: d1277f2475b395f47b61c04567658318, type: 2}
   - {fileID: 11400000, guid: 0e42916059ab9154bbf768c504f59c04, type: 2}
+  chapters:
+  - {fileID: 11400000, guid: b23f662ab076a044ba68c0a8d2ba047c, type: 2}
   boss: {fileID: 11400000, guid: e290cda157033664ba87ca8f0c70b890, type: 2}
   starterCards:
   - {fileID: 11400000, guid: 0626df1927aa01a438cc99da1f1f9862, type: 2}
@@ -111,11 +119,14 @@ MonoBehaviour:
     - swap
   playerHp: 30
   dicePerTurn: 3
+  loadoutLimit: 6
+  augmentLimit: 5
   diceRollCount: 5
   extraDiceRolled: 1
   extraDiceKept: 1
-  loadoutLimit: 6
-  augmentLimit: 5
+  extraRollPerAlly: 2
+  extraKeepPerAlly: 2
+  revivalPercent: 50
   tactics:
     rotateStarterConditions: 1
     freeMove: 1

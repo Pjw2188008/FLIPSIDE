@@ -20,7 +20,7 @@ namespace Yeobaek
             public Cell[] Cross = Array.Empty<Cell>();
         }
 
-        public static bool AttackAfterMove(Enemy e) => e.Type.Ai is not ("eye" or "keeper");
+        public static bool AttackAfterMove(Enemy e) => e.Type.Ai != "eye" && !e.Boss;
         private static bool Piercing(Enemy e) => e.Type.CanPierce;
         private bool EnemyCell(Enemy e, Cell at, HashSet<Cell> held) => Free(at, e) && !held.Contains(at);
 
@@ -50,12 +50,12 @@ namespace Yeobaek
             var patterns = phase == 1 ? Rules.bossPhaseOne : Rules.bossPhaseTwo;
             string id = patterns[e.PatternIndex++ % patterns.Length];
             var pattern = Rules.bossPatterns.First(p => p.id == id);
-            var at = Player.At;
-            var both = Cells(0).Concat(Cells(1));
+            var at = Hero.At;
+            var both = BoardCells(0).Concat(BoardCells(1));
             var range = (string.IsNullOrEmpty(pattern.shape) ? id : pattern.shape) switch
             {
-                "row" => Cells(at.side).Where(q => q.y == at.y),
-                "column" => Cells(at.side).Where(q => q.x == at.x),
+                "row" => BoardCells(at.side).Where(q => q.y == at.y),
+                "column" => BoardCells(at.side).Where(q => q.x == at.x),
                 "crossLines" => both.Where(q => q.side == 0 ? q.y == at.y : q.x == at.x),
                 "press" => both.Where(q => q.Distance(at) <= pattern.radius).OrderBy(q => q.side == at.side ? 0 : 1).ThenBy(q => q.Distance(at)).ThenBy(q => CrossOrder(at, q)),
                 _ => both.Where(q => q.x == pattern.center || q.y == pattern.center)
@@ -65,6 +65,50 @@ namespace Yeobaek
         }
 
         public string BossWarning(Enemy e) => e?.Boss == true ? e.Intent?.Attack?.Name : null;
+
+        private int twinPattern, twinHitMask;
+        public bool ResonanceCancelled { get; private set; }
+
+        private void PrepareTwinAttacks()
+        {
+            ResonanceCancelled = false;
+            twinHitMask = 0;
+            var twins = Alive.Where(e => e.Twin).ToArray();
+            var patterns = Chapter?.patterns;
+            if (twins.Length == 0 || patterns == null || patterns.Length == 0) return;
+            var pattern = Enumerable.Range(0, patterns.Length)
+                .Select(_ => patterns[twinPattern++ % patterns.Length])
+                .FirstOrDefault(p => p.shape != "resonance" || twins.Length > 1);
+            foreach (var twin in twins)
+            {
+                twin.Intent = MakePlan(twin.At);
+                if (pattern == null) continue;
+                int side = twin.At.side;
+                var aim = LivingAllies.Where(a => a.At.side == side).OrderBy(a => a.At.Distance(twin.At))
+                    .Select(a => a.At).DefaultIfEmpty(new Cell(side, Hero.At.x, Hero.At.y)).First();
+                if (pattern.shape == "pulse")
+                    aim = new Cell(side, Hero.At.x, Hero.At.y);
+                var tiles = pattern.shape switch
+                {
+                    "cut" => BoardCells(side).Where(q => side == 0 ? q.y == Math.Min(Height - 1, pattern.center) : q.x == Math.Min(Width - 1, pattern.center)),
+                    "pulse" or "resonance" => BoardCells(side).Where(q => q.Distance(aim) <= pattern.radius),
+                    _ => new[] { aim }.Where(Contains)
+                };
+                twin.Intent.Attack = MakeAttack(pattern.name, pattern.damage, tiles, "pierce");
+                twin.Intent.Attack.Stain = pattern.shape == "stain";
+                twin.Intent.Attack.Resonance = pattern.shape == "resonance";
+            }
+        }
+
+        private void NoteTwinHit(Enemy twin)
+        {
+            twinHitMask |= 1 << twin.At.side;
+            if ((twinHitMask != 3 && twin.Hp > 0) || ResonanceCancelled ||
+                !Enemies.Any(e => e.Twin && e.Intent?.Attack?.Resonance == true)) return;
+            ResonanceCancelled = true;
+            Log("공명 공격이 취소되었습니다.");
+            Emit("resonanceCancelled", twin.At);
+        }
 
         private List<Charge> Charges(Enemy e, HashSet<Cell> held)
         {
@@ -78,7 +122,7 @@ namespace Yeobaek
                     if (i > 0 && !EnemyCell(e, at, held)) break;
                     if (i > 0) path = Append(path, at);
                     var front = at.Offset(d.x, d.y);
-                    if (front.Inside && !Blocked(front)) choices.Add(new Charge { At = at, Front = front, Path = path });
+                    if (Contains(front) && !Blocked(front)) choices.Add(new Charge { At = at, Front = front, Path = path });
                 }
             }
             return choices;
@@ -96,8 +140,20 @@ namespace Yeobaek
             if (mode == "sweep") yield return MakeAttack("회전 베기", type.sweep, Around(from).Where(q => !Blocked(q)), "area");
             else if (mode == "pulse") yield return MakeAttack("관통 충격", type.pulse, Cross(from.Reverse), "pierce", from.Reverse);
             else if (type.pattern == "eye")
-                yield return MakeAttack("관통 응시", type.damage, (target.HasValue ? new[] { target.Value } : Cells(0).Concat(Cells(1)))
+                yield return MakeAttack("관통 응시", type.damage, (target.HasValue ? new[] { target.Value } : BoardCells(0).Concat(BoardCells(1)))
                     .Where(q => from.Distance(q) <= type.range && (type.CanPierce || q.side == from.side)), "pierce");
+            else if (type.pattern == "linkedArea")
+                yield return MakeAttack("양면 인접 공격", type.damage,
+                    Adjacent(from).Concat(type.CanPierce ? Adjacent(from.Reverse) : Array.Empty<Cell>()), "pierce", from);
+            else if (type.pattern == "linkedLine")
+            {
+                foreach (var direction in Directions)
+                {
+                    var route = Line(from, direction, type.range)
+                        .Concat(type.CanPierce ? Line(from.Reverse, direction, type.range) : Array.Empty<Cell>()).ToArray();
+                    if (route.Length > 0) yield return MakeAttack("양면 직선 공격", type.damage, route, "pierce");
+                }
+            }
             else if (type.pattern == "line")
             {
                 foreach (var direction in Directions)
@@ -107,7 +163,7 @@ namespace Yeobaek
                 }
             }
             else if (type.pattern == "ranged")
-                yield return MakeAttack("잉크 화살", type.damage, (target.HasValue ? new[] { target.Value } : Cells(from.side))
+                yield return MakeAttack("잉크 화살", type.damage, (target.HasValue ? new[] { target.Value } : BoardCells(from.side))
                     .Where(q => q.side == from.side && from.Distance(q) > 0 && from.Distance(q) <= type.range && !Blocked(q) && ClearRay(from, q)), "projectile");
             else if (type.pattern == "area")
                 yield return MakeAttack("강타", type.damage, Around(from).Where(q => !Blocked(q)), "area", from);
@@ -117,7 +173,7 @@ namespace Yeobaek
         private Attack Aim(Enemy e, Cell from, Cell at)
         {
             var attack = AttackOptions(e, from, target: at).FirstOrDefault(a => a.Tiles.Contains(at));
-            if (attack != null && (attack.Style is "melee" or "projectile" || e.Type.Ai == "eye"))
+            if (attack != null && (attack.Style is "melee" or "projectile" || e.Type.pattern == "eye"))
             {
                 attack.Tiles = new[] { at };
                 attack.Target = at;
@@ -136,7 +192,7 @@ namespace Yeobaek
             }
             if (e.Type.Ai == "tracker" && e.Type.CanPierce && Turn % 3 == 0) { result.Mode = "pulse"; return result; }
             var steps = Points(e.At, e.Type.movement, e, held);
-            if (!e.Type.CanCross || Player.At.side == e.At.side)
+            if (!e.Type.CanCross || LivingAllies.Any(a => a.At.side == e.At.side))
             {
                 result.Walk = steps;
                 return result;
@@ -144,10 +200,10 @@ namespace Yeobaek
             result.Mode = "cross";
             bool CanCross(Cell q) => EnemyCell(e, q.Reverse, held);
             if (CanCross(e.At)) { result.Cross = new[] { e.At.Reverse }; return result; }
-            var goals = Cells(e.At.side).Where(q => EnemyCell(e, q, held) && CanCross(q));
+            var goals = BoardCells(e.At.side).Where(q => EnemyCell(e, q, held) && CanCross(q));
             var cost = Distances(e, goals, held);
             result.Walk = steps.Where(s => cost(s.At) < cost(e.At))
-                .OrderBy(s => cost(s.At)).ThenBy(s => s.At.Distance(Player.At)).ToList();
+                .OrderBy(s => cost(s.At)).ThenBy(s => LivingAllies.Min(a => s.At.Distance(a.At))).ToList();
             if (result.Walk.Count == 0 && e.Type.Ai == "tracker" && e.Type.CanPierce && (Phase != Phase.Enemy || trackerFallback.Contains(e.Id)))
                 result.Mode = "pulse";
             return result;
@@ -165,8 +221,10 @@ namespace Yeobaek
             if (e.Hp == 0 || Phase == Phase.Enemy && (e.Id == activeEnemy || e.Done)) return result;
             if (e.Boss)
             {
-                result.Now = result.After = e.Intent?.Attack.Tiles ?? Array.Empty<Cell>();
-                result.Piercing = e.Intent?.Attack.Style == "pierce";
+                var attack = e.Intent?.Attack;
+                if (attack?.Resonance == true && ResonanceCancelled) return result;
+                result.Now = result.After = attack?.Tiles ?? Array.Empty<Cell>();
+                result.Piercing = attack?.Style == "pierce";
                 return result;
             }
             var moves = EnemyMoves(e, Reservations(e));
@@ -183,7 +241,7 @@ namespace Yeobaek
             var after = moves.Mode switch
             {
                 "charge" => moves.Charge.Select(c => c.Front),
-                "normal" => moves.Walk.SelectMany(s => Reach(s.At)),
+                "normal" when AttackAfterMove(e) => moves.Walk.SelectMany(s => Reach(s.At)),
                 _ => Array.Empty<Cell>()
             };
             result.After = result.Now.Concat(after).Distinct().ToArray();
@@ -221,6 +279,7 @@ namespace Yeobaek
 
         private Plan Decide(Enemy e, HashSet<Cell> held, List<Plan> allies)
         {
+            if (Chapter != null || Party.Count > 1) return DecideAgainstParty(e, held);
             var at = e.At;
             var hero = Player.At;
             var moves = EnemyMoves(e, held);
@@ -256,11 +315,50 @@ namespace Yeobaek
                 .ThenBy(s => archer ? Math.Abs(s.step.At.Distance(hero) - 3) : 0).FirstOrDefault();
             if (firing.attack != null) return MakePlan(at, firing.step.Path, firing.attack, movement: current != null ? "후퇴" : "접근");
             if (current != null) return MakePlan(at, attack: current);
-            var goals = Cells(at.side).Where(q => EnemyCell(e, q, held) && Aim(e, q, hero) != null && (!archer || q.Distance(hero) >= 2));
+            var goals = BoardCells(at.side).Where(q => EnemyCell(e, q, held) && Aim(e, q, hero) != null && (!archer || q.Distance(hero) >= 2));
             var cost = Distances(e, goals, held);
             var approach = moves.Walk.Where(s => cost(s.At) < cost(at)).OrderBy(s => cost(s.At))
                 .ThenBy(s => Risk(s.At)).ThenBy(s => Crowd(s.At)).ThenBy(s => s.Distance).FirstOrDefault();
             return approach == null ? MakePlan(at) : MakePlan(at, approach.Path, movement: "공격 위치 확보");
+        }
+
+        private Plan DecideAgainstParty(Enemy enemy, HashSet<Cell> held)
+        {
+            var at = enemy.At;
+            var moves = EnemyMoves(enemy, held);
+            var targets = LivingAllies.ToArray();
+            int Hits(Attack attack) => targets.Count(a => attack.Tiles.Contains(a.At));
+            int Damage(Attack attack) => targets.Where(a => attack.Tiles.Contains(a.At))
+                .Sum(a => Math.Min(a.Hp, Math.Max(0, attack.Damage - a.Shield)));
+            IEnumerable<Attack> Options(Cell q) =>
+                enemy.Type.pattern is "eye" or "ranged" || enemy.Type.pattern == "melee"
+                    ? targets.Select(a => Aim(enemy, q, a.At)).Where(a => a != null)
+                    : AttackOptions(enemy, q);
+            Attack Best(Cell q) => Options(q).Where(a => Hits(a) > 0)
+                .OrderByDescending(Hits).ThenByDescending(Damage).ThenBy(a => q.Distance(a.Target ?? q)).FirstOrDefault();
+
+            if (moves.Mode == "guard") return MakePlan(at, guard: enemy.Type.shield);
+            if (moves.Mode is "sweep" or "pulse") return MakePlan(at, attack: AttackOptions(enemy, at, moves.Mode).First());
+            if (moves.Mode == "cross") return moves.Cross.Length > 0 ? MakePlan(at, moves.Cross, movement: "이면 추적") :
+                MakePlan(at, moves.Walk.FirstOrDefault()?.Path, movement: "전환 지점 확보");
+            if (moves.Mode == "charge")
+            {
+                var charge = moves.Charge.OrderBy(c => targets.Min(a => c.Front.Distance(a.At) + (a.At.side == c.Front.side ? 0 : Width)))
+                    .ThenBy(c => c.Path.Length).FirstOrDefault();
+                return charge == null ? MakePlan(at) : MakePlan(at, charge.Path,
+                    AttackOptions(enemy, charge.At, "charge", charge.Front).FirstOrDefault(), movement: "돌진");
+            }
+            var current = Best(at);
+            if (current != null || !AttackAfterMove(enemy)) return MakePlan(at, attack: current);
+            var firing = moves.Walk.Select(s => (step: s, attack: Best(s.At))).Where(x => x.attack != null)
+                .OrderByDescending(x => Hits(x.attack)).ThenByDescending(x => Damage(x.attack))
+                .ThenBy(x => TerrainAt(x.step.At) == "stain").ThenBy(x => x.step.Distance).FirstOrDefault();
+            if (firing.attack != null) return MakePlan(at, firing.step.Path, firing.attack);
+            var goals = BoardCells(at.side).Where(q => EnemyCell(enemy, q, held) && Best(q) != null);
+            var cost = Distances(enemy, goals, held);
+            var approach = moves.Walk.Where(s => cost(s.At) < cost(at)).OrderBy(s => cost(s.At))
+                .ThenBy(s => TerrainAt(s.At) == "stain").ThenBy(s => s.Distance).FirstOrDefault();
+            return approach == null ? Patrol(enemy, moves.Walk) : MakePlan(at, approach.Path, movement: "공격 위치 확보");
         }
     }
 }

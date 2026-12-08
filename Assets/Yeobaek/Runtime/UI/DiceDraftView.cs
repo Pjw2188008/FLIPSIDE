@@ -28,6 +28,7 @@ namespace Yeobaek
             if (!battle.DraftPending) return;
             heading.text = game.InPractice
                 ? GameLanguage.Format("고를 눈금 · {0}", game.PracticeDraftFaces)
+                : battle.Party.Count > 1 ? GameLanguage.Format("공용 주사위 · {0}개", battle.RolledDice.Count)
                 : GameLanguage.Text("주사위 선택");
             count.text = GameLanguage.Format("선택 {0} / {1}", game.DraftSelectedCount, battle.DiceToKeep);
             confirm.interactable = game.CanConfirmDice;

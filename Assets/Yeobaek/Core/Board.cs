@@ -8,28 +8,32 @@ namespace Yeobaek
     {
         private static readonly (int x, int y)[] Directions = { (0, -1), (1, 0), (0, 1), (-1, 0) };
 
-        public static IEnumerable<Cell> Cells(int side)
-            => Enumerable.Range(0, 49).Select(i => new Cell(side, i % 7, i / 7));
+        public int Width => Math.Max(1, Stage.width);
+        public int Height => Math.Max(1, Stage.height);
+        public bool Contains(Cell q) => q.side is 0 or 1 && q.x >= 0 && q.x < Width && q.y >= 0 && q.y < Height;
+        public IEnumerable<Cell> BoardCells(int side)
+            => Enumerable.Range(0, Width * Height).Select(i => new Cell(side, i % Width, i / Width));
 
-        private static IEnumerable<Cell> Adjacent(Cell at) => Directions.Select(d => at.Offset(d.x, d.y)).Where(q => q.Inside);
-        private static IEnumerable<Cell> Around(Cell at)
+        private IEnumerable<Cell> Adjacent(Cell at) => Directions.Select(d => at.Offset(d.x, d.y)).Where(Contains);
+        private IEnumerable<Cell> Around(Cell at)
         {
             for (int y = -1; y <= 1; y++)
                 for (int x = -1; x <= 1; x++)
                 {
                     var q = at.Offset(x, y);
-                    if (q != at && q.Inside) yield return q;
+                    if (q != at && Contains(q)) yield return q;
                 }
         }
 
-        private static IEnumerable<Cell> Cross(Cell at) => new[] { at }.Concat(Adjacent(at));
+        private IEnumerable<Cell> Cross(Cell at) => new[] { at }.Where(Contains).Concat(Adjacent(at));
         public Enemy FoeAt(Cell at, Enemy except = null)
-            => Alive.FirstOrDefault(e => e != except && (e.At == at || e.Boss && e.At.Reverse == at));
+            => Alive.FirstOrDefault(e => e != except && (e.At == at || e.MirrorBoss && e.At.Reverse == at));
+        public Ally AllyAt(Cell at) => LivingAllies.FirstOrDefault(a => a.At == at);
 
         public string TerrainAt(Cell at) => Map.TryGetValue(at, out string id) ? id : null;
         public bool Blocked(Cell at) => TerrainAt(at) is "wall" or "erasable" or "linked";
         public bool Free(Cell at, Enemy except = null)
-            => at.Inside && !Blocked(at) && FoeAt(at, except) == null && at != Player.At;
+            => Contains(at) && !Blocked(at) && FoeAt(at, except) == null && AllyAt(at) == null;
 
         private static Cell[] Append(Cell[] path, Cell at)
         {
@@ -80,7 +84,7 @@ namespace Yeobaek
             for (int i = 1; i <= length; i++)
             {
                 var q = from.Offset(direction.x, direction.y, i);
-                if (!q.Inside || Blocked(q)) yield break;
+                if (!Contains(q) || Blocked(q)) yield break;
                 yield return q;
             }
         }

@@ -41,7 +41,7 @@ namespace Yeobaek
         public FirstBattleGuide.Step GuideStep => guide.Current;
         public bool InPractice => guide.Active;
         public bool PauseOpen { get; private set; }
-        public bool CanPause => Battle.Phase is Phase.Battle or Phase.Enemy or Phase.Reward or Phase.Loadout;
+        public bool CanPause => Battle.Phase is Phase.Battle or Phase.Enemy or Phase.Reward or Phase.Loadout or Phase.Recruit;
         public LeaveChoice Leave { get; private set; }
         public enum LeaveChoice { None, Title, Quit }
         public enum ThreatMode { Off, Attack, Movement, AfterMove, All }
@@ -109,7 +109,8 @@ namespace Yeobaek
             AllowsTarget(a, GetOption(a, Mathf.Max(0, option)));
         public string MotionMessage => GameLanguage.Text(Flashes.Any(e => e.Kind == "clear") ? "이 페이지의 적을 모두 처치했습니다." :
             Flashes.Any(e => e.Kind == "phase") ? "보스 2페이즈" :
-            Flashes.Any(e => e.Kind == "boss") ? "양면의 관리자 등장" : "");
+            Battle.ResonanceCancelled ? "공명 공격이 취소되었습니다." :
+            Flashes.Any(e => e.Kind == "boss") ? Battle.Chapter == null ? "양면의 관리자 등장" : "이중 필압 등장" : "");
 
         private readonly FirstBattleGuide guide = new FirstBattleGuide();
         private int option = -1;
@@ -163,6 +164,7 @@ namespace Yeobaek
             var practice = practiceStage.ToRules();
             guide.Begin(practice.start, rules.tactics);
             rules.stages = new[] { practice };
+            rules.chapters = Array.Empty<CampaignStage>();
             Battle = new Battle(rules, 42);
             Battle.StartStage();
             Battle.InjectPracticeDraft(3, 4, guide.AdjustmentPractice ? 1 : 2, 6, 5, 5);
@@ -178,6 +180,50 @@ namespace Yeobaek
             audioPlayer.SetMenuMusic(false);
             EnterBattle();
         }
+
+#if UNITY_EDITOR
+        public bool CanUseDeveloperTools => !InputLocked && !PauseOpen && !SettingsOpen && !HelpOpen;
+        public bool CanEditDeveloperBattle => CanUseDeveloperTools && !InPractice &&
+            Battle.Phase == Phase.Battle && !Battle.ChoosingReroll;
+        public int DeveloperDiceCount => Battle.DraftPending ? Battle.DiceToKeep : Battle.Dice.Length;
+
+        public bool StartDeveloperPage(int chapterIndex, int pageIndex, string recruitId, uint runSeed)
+        {
+            if (!CanUseDeveloperTools) return false;
+            var preview = new Battle(catalog.CreateRules(), runSeed);
+            if (!preview.StartDeveloperPage(chapterIndex, pageIndex, recruitId)) return false;
+            guide.Reset();
+            Battle = preview;
+            audioPlayer.SetMenuMusic(false);
+            EnterBattle();
+            return true;
+        }
+
+        public bool SetDeveloperDice(int[] dice)
+        {
+            if (!CanEditDeveloperBattle || dice == null || dice.Length == 0 || dice.Length != DeveloperDiceCount ||
+                dice.Any(face => face < 1 || face > 6)) return false;
+            Battle.InjectDice(dice);
+            ClearSelection();
+            Refresh();
+            return true;
+        }
+
+        public bool RestoreDeveloperHealth()
+        {
+            if (!CanEditDeveloperBattle || !Battle.RestoreDeveloperHealth()) return false;
+            Refresh();
+            return true;
+        }
+
+        public bool ClearDeveloperEncounter()
+        {
+            if (!CanEditDeveloperBattle || !Battle.ClearDeveloperEncounter()) return false;
+            ClearSelection();
+            StartCoroutine(PlayerMotion());
+            return true;
+        }
+#endif
 
         public void FinishPractice()
         {
@@ -445,6 +491,8 @@ namespace Yeobaek
         public void ClickCell(Cell at)
         {
             if (!CanAct && !CanChooseDice) return;
+            var ally = Battle.AllyAt(at);
+            if (ally != null && ally != Battle.Player) { SelectAlly(ally.Id); return; }
             var preview = Preview;
             if (preview != null)
             {
@@ -461,6 +509,22 @@ namespace Yeobaek
                 var tile = Battle.Rules.Terrain(Battle.TerrainAt(at));
                 feedback = tile == null ? null : () => $"{GameLanguage.Text(tile.name)} · {GameLanguage.Text(tile.description)}";
             }
+            Refresh();
+        }
+
+        public void ClickMiniCell(Cell at)
+        {
+            var ally = Battle.AllyAt(at);
+            if (ally != null && Battle.Party.Count > 1) SelectAlly(ally.Id);
+            else InspectSide(at.side);
+        }
+
+        public void SelectAlly(int id)
+        {
+            if (InputLocked || PauseOpen || HelpOpen || SettingsOpen || InPractice || !Battle.SelectAlly(id)) return;
+            ClearSelection(keepDice: true);
+            ViewedSide = Battle.Player.At.side;
+            Hovered = null;
             Refresh();
         }
 
@@ -485,7 +549,7 @@ namespace Yeobaek
             if (FocusId == enemy.Id) { FocusId = -1; Threat = ThreatMode.Off; return; }
             FocusId = enemy.Id;
             if (Threat is ThreatMode.Off or ThreatMode.All) Threat = ThreatMode.Attack;
-            if (!enemy.Boss) ViewedSide = enemy.At.side;
+            if (!enemy.MirrorBoss) ViewedSide = enemy.At.side;
             if (!Battle.DraftPending && enemy.At.side == Battle.Player.At.side) guide.InspectedEnemy();
         }
 
@@ -506,10 +570,14 @@ namespace Yeobaek
         }
 
         public void CancelSelection() { if (CanAct) { ClearSelection(); Refresh(); } }
-        private void ClearSelection()
+        private void ClearSelection(bool keepDice = false)
         {
-            ClearDraft();
-            DieIndex = option = -1;
+            if (!keepDice)
+            {
+                ClearDraft();
+                DieIndex = -1;
+            }
+            option = -1;
             SelectedCard = HoveredCard = null;
             feedback = null;
             extraDice.Clear();
@@ -544,6 +612,10 @@ namespace Yeobaek
         }
 
         public void ChooseReward(string id) { if (!InputLocked && !PauseOpen && Battle.ChooseReward(id)) Refresh(); }
+        public void Recruit(string id)
+        {
+            if (!InputLocked && !PauseOpen && Battle.Recruit(id)) EnterBattle();
+        }
         public void ToggleCard(string id) { if (!InputLocked && !PauseOpen && Battle.ToggleCard(id)) Refresh(); }
         public void OpenHelp() { if (!InputLocked) { HelpOpen = true; Refresh(); } }
         public void OpenSettings()
@@ -611,6 +683,7 @@ namespace Yeobaek
         private IEnumerator EnemyMotion()
         {
             InputLocked = true;
+            var selectedBeforeTurn = Battle.Player;
             foreach (var frame in Battle.EnemyTurn())
             {
                 Frame = frame;
@@ -623,6 +696,7 @@ namespace Yeobaek
                 yield return Animate(duration, null);
             }
             Frame = null;
+            if (Battle.Player != selectedBeforeTurn) ViewedSide = Battle.Player.At.side;
             if (GuideStep == FirstBattleGuide.Step.EndTurn && Battle.Phase == Phase.Battle)
             {
                 Battle.InjectPracticeDraft(3, 4, guide.FlipDie, 2, 5, 5);
@@ -665,6 +739,11 @@ namespace Yeobaek
             get
             {
                 if (Battle.Phase != Phase.Battle) return "";
+                if (Battle.ResonanceCancelled) return GameLanguage.Text("공명 공격이 취소되었습니다.");
+                if (Battle.ChapterNumber == 2 && Battle.PageNumber == 1 && Battle.Turn == 1)
+                    return GameLanguage.Text("아군을 선택해 장착 카드를 바꿔 보세요. 주사위는 공용입니다. 양면 공격은 반대 면까지 닿습니다.");
+                if (Battle.ChapterNumber == 2 && Battle.Alive.Any(e => e.Twin) && Battle.Turn <= 2)
+                    return GameLanguage.Text("같은 턴에 양쪽 보스에게 체력 피해를 주면 공명 공격이 취소됩니다.");
                 if (Battle.StageIndex == 0 && Battle.Turn == 1 && DieIndex >= 0 && !Battle.Used.Contains("attack"))
                     return GameLanguage.Text("기본 공격의 ‘양면 관통’으로 가까운 뒷면의 적을 공격할 수 있어요.");
                 if (Battle.StageIndex == 2 && Battle.Turn == 1)

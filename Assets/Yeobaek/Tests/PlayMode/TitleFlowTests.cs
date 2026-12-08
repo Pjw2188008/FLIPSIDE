@@ -372,6 +372,82 @@ namespace Yeobaek.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator RecruitScreenStartsTheSecondNotebookAndSwitchesActiveHand()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            game.SetSpeed(4);
+            var battle = game.Battle;
+            battle.StartStage(3);
+            var boss = battle.Alive.Single();
+            battle.Hero.At = boss.At.Offset(0, 1);
+            boss.Hp = 1;
+            battle.InjectDice(2, 3, 4);
+            Assert.That(battle.Use("attack", 0), Is.True);
+            game.RefreshLanguage();
+            var recruit = GameObject.Find("RecruitPanel").GetComponent<NotebookDialog>();
+            var options = recruit.Items.GetComponentsInChildren<NotebookItem>();
+            Assert.That(options, Has.Length.EqualTo(2));
+            Click(options[1].gameObject);
+            yield return Unlocked(game);
+            Assert.That(battle.ChapterNumber, Is.EqualTo(2));
+            foreach (string board in new[] { "MainBoard", "MiniMap" })
+                Assert.That(GameObject.Find(board).GetComponentsInChildren<BoardCellView>(), Has.Length.EqualTo(81));
+            Assert.That(GameObject.Find("Column 9").GetComponent<TMP_Text>().text, Is.EqualTo("9"));
+            Assert.That(GameObject.Find("Row 9").GetComponent<TMP_Text>().text, Is.EqualTo("9"));
+            yield return ConfirmDraft(game);
+            Assert.That(battle.Dice, Has.Length.EqualTo(5));
+            Click("Die 1");
+            Click("Party Unit 2");
+            Assert.That(battle.Player.Type.id, Is.EqualTo("shooter"));
+            Assert.That(game.DieIndex, Is.Zero);
+            Assert.That(HasText("Card 2", GameLanguage.Text(battle.Rules.Card("throw").name)), Is.True);
+            Click("Party Unit 1");
+            Assert.That(battle.Player, Is.SameAs(battle.Hero));
+            Assert.That(game.DieIndex, Is.Zero);
+        }
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator DeveloperPageToolsUseSeededBattleAndNormalClearFlow()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            game.SetSpeed(4);
+            int tutorialBefore = PlayerPrefs.GetInt(FirstBattleGuide.CompletedKey);
+
+            Assert.That(game.StartDeveloperPage(1, 4, "shooter", 42), Is.False);
+            Assert.That(game.StartDeveloperPage(1, 3, "shooter", 42), Is.True);
+            yield return Unlocked(game);
+            var rolled = game.Battle.RolledDice.ToArray();
+            Assert.That(game.Battle.PageNumber, Is.EqualTo(4));
+            Assert.That(game.Battle.Party[1].Type.id, Is.EqualTo("shooter"));
+            Assert.That(game.Battle.Alive.Count(e => e.Twin), Is.EqualTo(2));
+
+            Assert.That(game.StartDeveloperPage(1, 3, "shooter", 42), Is.True);
+            yield return Unlocked(game);
+            Assert.That(game.Battle.RolledDice, Is.EqualTo(rolled));
+            Assert.That(game.SetDeveloperDice(new[] { 1, 2 }), Is.False);
+            Assert.That(game.SetDeveloperDice(new[] { 1, 2, 3, 4, 5 }), Is.True);
+            Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 1, 2, 3, 4, 5 }));
+            game.Battle.Hero.Hp -= 2;
+            Assert.That(game.RestoreDeveloperHealth(), Is.True);
+            Assert.That(game.Battle.Hero.Hp, Is.EqualTo(game.Battle.Hero.Max));
+            Assert.That(game.ClearDeveloperEncounter(), Is.True);
+            yield return Unlocked(game);
+            Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Won));
+            Assert.That(GameObject.Find("ResultPanel"), Is.Not.Null);
+
+            Assert.That(game.StartDeveloperPage(0, 3, null, 42), Is.True);
+            yield return Unlocked(game);
+            Assert.That(game.ClearDeveloperEncounter(), Is.True);
+            yield return Unlocked(game);
+            Assert.That(GameObject.Find("RecruitPanel"), Is.Not.Null);
+            Assert.That(PlayerPrefs.GetInt(FirstBattleGuide.CompletedKey), Is.EqualTo(tutorialBefore));
+        }
+#endif
+
         private static bool HasText(string root, string text)
             => GameObject.Find(root).GetComponentsInChildren<TMP_Text>(true).Any(label => label.text.Contains(text));
 

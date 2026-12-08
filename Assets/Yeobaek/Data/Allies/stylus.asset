@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e79c0c7eea0187747aa5df3ac74d8f24, type: 3}
+  m_Name: stylus
+  m_EditorClassIdentifier: 
+  id: stylus
+  title: "\uCCA0\uD544 \uAC80\uAC1D"
+  role: "\uADFC\uC811 \uACF5\uACA9 \xB7 \uC804\uC7A5 \uC81C\uC5B4"
+  description: "\uC801\uC744 \uBC00\uC5B4 \uC704\uD5D8 \uC9C0\uD615\uC5D0 \uB123\uAC70\uB098
+    \uC544\uAD70\uC758 \uACF5\uACA9 \uAE38\uC744 \uC5FD\uB2C8\uB2E4."
+  health: 24
+  unitPrefab: {fileID: 6318771441920832045, guid: 95f1f335dfc97374fa4d4b3c7abf48d2, type: 3}
+  portrait: {fileID: 21300000, guid: 852946314deb4fb7a2b57f2266f9b88c, type: 3}
+  startingCards:
+  - {fileID: 11400000, guid: 0626df1927aa01a438cc99da1f1f9862, type: 2}
+  - {fileID: 11400000, guid: 9b95d99b88520224188a7d0f89d621d5, type: 2}
+  - {fileID: 11400000, guid: 0235174425604804794f54258fbf6a77, type: 2}
+  - {fileID: 11400000, guid: 2cc513cc2cffc374cbad3f896d270154, type: 2}

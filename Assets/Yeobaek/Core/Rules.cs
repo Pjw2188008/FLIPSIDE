@@ -10,12 +10,11 @@ namespace Yeobaek
         public int side, x, y;
         public Cell(int side, int x, int y) { this.side = side; this.x = x; this.y = y; }
         public Cell Reverse => new Cell(1 - side, x, y);
-        public bool Inside => x >= 0 && x < 7 && y >= 0 && y < 7;
         public Cell Offset(int dx, int dy, int n = 1) => new Cell(side, x + dx * n, y + dy * n);
         public int Distance(Cell other) => Math.Abs(x - other.x) + Math.Abs(y - other.y);
         public bool Equals(Cell other) => side == other.side && x == other.x && y == other.y;
         public override bool Equals(object other) => other is Cell cell && Equals(cell);
-        public override int GetHashCode() => (side * 7 + y) * 7 + x;
+        public override int GetHashCode() => HashCode.Combine(side, x, y);
         public static bool operator ==(Cell a, Cell b) => a.Equals(b);
         public static bool operator !=(Cell a, Cell b) => !a.Equals(b);
         public string Key => $"{side}:{x}:{y}";
@@ -89,7 +88,32 @@ namespace Yeobaek
     [Serializable] public class Tile { public string id; public Cell at; }
     [Serializable] public class BossPattern { public string id, name, shape; public int damage, radius = 1, center = 3; }
     [Serializable] public class RewardGroup { public string label; public string[] cards; }
-    [Serializable] public class Stage { public string name, subtitle; public Cell start; public Placement[] foes; public Tile[] map; public string[] rewards; }
+    [Serializable] public class Stage
+    {
+        public string name, subtitle;
+        public int width = 7, height = 7;
+        public Cell start;
+        public Cell[] allyStarts;
+        public Placement[] foes;
+        public Tile[] map;
+        public string[] rewards;
+    }
+
+    [Serializable] public class AllyType
+    {
+        public string id, name, role, description;
+        public int hp;
+        public string[] cards;
+    }
+
+    [Serializable] public class CampaignStage
+    {
+        public string name;
+        public int maxAllies = 2;
+        public Stage[] pages;
+        public AllyType[] recruits;
+        public BossPattern[] patterns;
+    }
 
     [Serializable]
     public class TacticalRules
@@ -114,6 +138,9 @@ namespace Yeobaek
         public Terrain[] terrain;
         public EnemyType[] enemies;
         public Stage[] stages;
+        public CampaignStage[] chapters;
+        public int extraRollPerAlly = 2, extraKeepPerAlly = 2;
+        public int revivalPercent = 50;
         public string[] starter, bossPhaseOne, bossPhaseTwo;
         public BossPattern[] bossPatterns;
         public RewardGroup[] openingRewards;
@@ -127,12 +154,24 @@ namespace Yeobaek
         public EnemyType Enemy(string id) => enemies.First(e => e.id == id);
     }
 
-    public enum Phase { Title, Battle, Enemy, Reward, Loadout, Won, Lost }
+    public enum Phase { Title, Battle, Enemy, Reward, Loadout, Won, Lost, Recruit }
 
     public class Unit
     {
         public Cell At;
         public int Hp, Max, Shield;
+    }
+
+    public sealed class Ally : Unit
+    {
+        public int Id;
+        public AllyType Type;
+        public string Name => Type?.name ?? "주인공";
+        public readonly List<string> Collection = new List<string>(), Loadout = new List<string>();
+        public readonly HashSet<string> Used = new HashSet<string>();
+        internal readonly Dictionary<string, int> TurnUses = new Dictionary<string, int>(), BattleUses = new Dictionary<string, int>();
+        internal int LastFlip = int.MinValue, Flips, Counter;
+        internal bool Switched, Momentum, Bleed, TearUsed, FoldRewarded;
     }
 
     public class Enemy : Unit
@@ -142,7 +181,9 @@ namespace Yeobaek
         public int Id, PatternIndex, BossPhase = 1, GuardExpires, LastRetreat = -1;
         public bool Done;
         internal Plan Intent;
-        public bool Boss => Type.Ai == "keeper";
+        public bool MirrorBoss => Type.Ai == "keeper";
+        public bool Twin => Type.Ai == "twin";
+        public bool Boss => MirrorBoss || Twin;
     }
 
     public class Statistics
@@ -223,6 +264,7 @@ namespace Yeobaek
         public int Damage;
         public Cell[] Tiles;
         public Cell? Target;
+        public bool Stain, Resonance;
     }
 
     internal class Plan

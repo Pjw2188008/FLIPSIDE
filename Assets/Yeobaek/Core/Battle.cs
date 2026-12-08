@@ -7,13 +7,27 @@ namespace Yeobaek
     public sealed partial class Battle
     {
         public readonly Rules Rules;
-        public readonly Unit Player;
+        public Ally Player { get; private set; }
+        public Ally Hero => party[0];
+        private readonly List<Ally> party = new List<Ally>();
+        public IReadOnlyList<Ally> Party => party;
+        public IEnumerable<Ally> LivingAllies => party.Where(a => a.Hp > 0);
+        public bool SelectAlly(int id)
+        {
+            var ally = party.FirstOrDefault(a => a.Id == id);
+            if (ally == null || Phase is not (Phase.Battle or Phase.Loadout or Phase.Reward) ||
+                (Phase == Phase.Battle && (ally.Hp == 0 || ChoosingReroll))) return false;
+            Player = ally;
+            return true;
+        }
         public readonly Statistics Stats = new Statistics();
-        public readonly List<string> Collection, Loadout, Augments = new List<string>(), Logs = new List<string>();
+        public List<string> Collection => Player.Collection;
+        public List<string> Loadout => Player.Loadout;
+        public readonly List<string> Augments = new List<string>(), Logs = new List<string>();
         public readonly List<BattleEvent> Events = new List<BattleEvent>();
         public readonly List<Enemy> Enemies = new List<Enemy>();
         public readonly Dictionary<Cell, string> Map = new Dictionary<Cell, string>();
-        public readonly HashSet<string> Used = new HashSet<string>();
+        public HashSet<string> Used => Player.Used;
         public readonly List<string> Choices = new List<string>();
         public int[] Dice { get; private set; } = Array.Empty<int>();
         private int[] rolledDice = Array.Empty<int>();
@@ -38,49 +52,79 @@ namespace Yeobaek
         public Phase Phase { get; private set; }
         public string RewardType { get; private set; }
         public IEnumerable<Enemy> Alive => Enemies.Where(e => e.Hp > 0);
-        public Stage Stage => Rules.stages[StageIndex];
-        public int AdjustmentsLeft { get; private set; }
-        public string FlipRestriction
+        public CampaignStage Chapter
         {
             get
             {
-                if (flipsThisTurn >= Math.Max(1, Rules.tactics.flipsPerTurn)) return "이번 턴 양면 전환 완료";
-                if (lastFlip != int.MinValue && lastFlip < Turn && Turn - lastFlip <= Math.Max(0, Rules.tactics.flipCooldown))
-                    return "이전 턴에 전환하여 현재 사용 불가";
-                return "";
+                int index = StageIndex - Rules.stages.Length;
+                foreach (var chapter in Rules.chapters ?? Array.Empty<CampaignStage>())
+                {
+                    if (index < 0) break;
+                    if (index < chapter.pages.Length) return chapter;
+                    index -= chapter.pages.Length;
+                }
+                return null;
             }
         }
+        public int ChapterNumber => Chapter == null ? 1 : Array.IndexOf(Rules.chapters, Chapter) + 2;
+        public int PageNumber => Chapter == null ? StageIndex + 1 :
+            StageIndex - Rules.stages.Length - Rules.chapters.Take(ChapterNumber - 2).Sum(c => c.pages.Length) + 1;
+        public int PageCount => Chapter?.pages.Length ?? Rules.stages.Length;
+        public Stage Stage => Chapter == null ? Rules.stages[StageIndex] : Chapter.pages[PageNumber - 1];
+        private CampaignStage NextChapter => (Rules.chapters ?? Array.Empty<CampaignStage>()).ElementAtOrDefault(ChapterNumber - 1);
+        public IReadOnlyList<AllyType> Recruits => NextChapter?.recruits ?? Array.Empty<AllyType>();
+        public bool CanFreeMove => Rules.tactics.freeMove && !freeMoveUsed;
+        public int AdjustmentsLeft { get; private set; }
+        public string FlipRestriction => FlipRestrictionFor(Player);
+        private string FlipRestrictionFor(Ally ally)
+        {
+            if (ally.Flips >= Math.Max(1, Rules.tactics.flipsPerTurn)) return "이번 턴 양면 전환 완료";
+            if (ally.LastFlip != int.MinValue && ally.LastFlip < Turn && Turn - ally.LastFlip <= Math.Max(0, Rules.tactics.flipCooldown))
+                return "이전 턴에 전환하여 현재 사용 불가";
+            return "";
+        }
+        public bool CanFlip(Ally ally) => ally.Hp > 0 && FlipRestrictionFor(ally).Length == 0 && Free(ally.At.Reverse);
 
-        public string ReverseBlocker => FoeAt(Player.At.Reverse) != null ? "반대 면에 적 존재" :
+        public string ReverseBlocker => AllyAt(Player.At.Reverse) != null ? "반대 면에 아군 존재" :
+            FoeAt(Player.At.Reverse) != null ? "반대 면에 적 존재" :
             Blocked(Player.At.Reverse) ? "반대 면에 장애물 존재" : "";
 
         private uint seed;
         private readonly Func<int> injectedDie;
         private readonly Queue<string> rewards = new Queue<string>();
-        private int lastFlip = int.MinValue, flipsThisTurn, activeEnemy = -1;
+        private int lastFlip { get => Player.LastFlip; set => Player.LastFlip = value; }
+        private int flipsThisTurn { get => Player.Flips; set => Player.Flips = value; }
+        private int activeEnemy = -1;
         private Dictionary<int, Cell> reserved;
         private HashSet<int> trackerFallback;
-        private bool first, switched, momentum, bleed, tearUsed, foldRewarded, cardFlipUsed;
-        private int counterDamage, rerollIndex = -1;
+        private bool first, cardFlipUsed, freeMoveUsed;
+        private bool switched { get => Player.Switched; set => Player.Switched = value; }
+        private bool momentum { get => Player.Momentum; set => Player.Momentum = value; }
+        private bool bleed { get => Player.Bleed; set => Player.Bleed = value; }
+        private bool tearUsed { get => Player.TearUsed; set => Player.TearUsed = value; }
+        private bool foldRewarded { get => Player.FoldRewarded; set => Player.FoldRewarded = value; }
+        private int counterDamage { get => Player.Counter; set => Player.Counter = value; }
+        private int rerollIndex = -1;
         private readonly List<int> rerollOptions = new List<int>();
         private readonly HashSet<AugmentEffect> usedShifts = new HashSet<AugmentEffect>();
         public IReadOnlyList<int> RerollOptions => rerollOptions;
         public bool ChoosingReroll => rerollIndex >= 0;
         public bool CanFreeFlip => !cardFlipUsed && Value(AugmentEffect.FreeFlip) > 0;
-        private readonly Dictionary<string, int> turnUses = new Dictionary<string, int>();
-        private readonly Dictionary<string, int> battleUses = new Dictionary<string, int>();
+        private Dictionary<string, int> turnUses => Player.TurnUses;
+        private Dictionary<string, int> battleUses => Player.BattleUses;
 
-        public bool UsedUp(string id)
+        public bool UsedUp(string id, Ally ally = null)
         {
+            ally ??= Player;
             var card = Rules.Card(id);
-            return TurnUsesExhausted(card) ||
-                card.usesPerBattle > 0 && CountUses(battleUses, id) >= card.usesPerBattle;
+            return TurnUsesExhausted(card, ally) ||
+                card.usesPerBattle > 0 && CountUses(ally.BattleUses, id) >= card.usesPerBattle;
         }
 
-        private bool TurnUsesExhausted(Card card)
+        private bool TurnUsesExhausted(Card card, Ally ally = null)
         {
             int limit = card.id == "move" && Rules.tactics.freeMove || card.action == CardAction.Reroll && card.usesPerTurn <= 0 ? 1 : card.usesPerTurn;
-            return limit > 0 && CountUses(turnUses, card.id) >= limit;
+            return limit > 0 && CountUses((ally ?? Player).TurnUses, card.id) >= limit;
         }
 
         public bool CanAdjustDie(int index, int direction)
@@ -109,9 +153,10 @@ namespace Yeobaek
             Rules = rules;
             this.seed = seed ?? unchecked((uint)DateTime.UtcNow.Ticks);
             this.injectedDie = injectedDie;
-            Player = new Unit { At = new Cell(0, 2, 4), Hp = rules.playerHp, Max = rules.playerHp };
-            Collection = rules.starter.ToList();
-            Loadout = rules.starter.ToList();
+            Player = new Ally { Id = -1, At = new Cell(0, 2, 4), Hp = rules.playerHp, Max = rules.playerHp };
+            Player.Collection.AddRange(rules.starter);
+            Player.Loadout.AddRange(rules.starter);
+            party.Add(Player);
         }
 
         private double Random()
@@ -155,13 +200,26 @@ namespace Yeobaek
             Phase = Phase.Battle;
             Events.Clear();
             Map.Clear();
-            battleUses.Clear();
-            lastFlip = int.MinValue;
-            Player.At = Stage.start;
-            Player.Shield = 0;
-            foreach (var tile in Stage.map) Map[tile.at] = tile.id;
+            Player = Hero;
+            foreach (var tile in Stage.map.Where(t => Contains(t.at))) Map[tile.at] = tile.id;
             Enemies.Clear();
-            Enemies.AddRange(Stage.foes.Select((foe, id) => Spawn(foe.kind, foe.at, id)));
+            Enemies.AddRange(Stage.foes.Where(f => Contains(f.at)).Select((foe, id) => Spawn(foe.kind, foe.at, id)));
+            var starts = new[] { Stage.start }.Concat(Stage.allyStarts ?? Array.Empty<Cell>()).ToArray();
+            var occupied = new HashSet<Cell>();
+            for (int i = 0; i < party.Count; i++)
+            {
+                var ally = party[i];
+                ally.BattleUses.Clear();
+                ally.LastFlip = int.MinValue;
+                ally.Shield = 0;
+                if (i > 0 && ally.Hp == 0) ally.Hp = Math.Max(1, ally.Max * Rules.revivalPercent / 100);
+                var at = starts.ElementAtOrDefault(i);
+                bool Available(Cell q) => Contains(q) && !occupied.Contains(q) && !Blocked(q) && FoeAt(q) == null;
+                ally.At = i < starts.Length && Available(at) ? at :
+                    BoardCells(Stage.start.side).Concat(BoardCells(Stage.start.Reverse.side)).First(Available);
+                occupied.Add(ally.At);
+            }
+            twinPattern = 0;
             Log($"[PAGE {index + 1:00}] {Stage.name} 시작.");
             if (Enemies.Any(e => e.Boss)) Emit("boss", Enemies.First(e => e.Boss).At);
             BeginTurn();
@@ -174,29 +232,34 @@ namespace Yeobaek
             trackerFallback = null;
             Turn++;
             Stats.Turns++;
-            Used.Clear();
-            turnUses.Clear();
+            if (Player.Hp == 0) Player = Hero;
+            foreach (var ally in party)
+            {
+                ally.Used.Clear();
+                ally.TurnUses.Clear();
+                ally.Flips = ally.Counter = 0;
+                ally.TearUsed = ally.FoldRewarded = ally.Switched = ally.Momentum = ally.Bleed = false;
+            }
             AdjustmentsLeft = Rules.tactics.AdjustmentLimit;
-            flipsThisTurn = 0;
-            tearUsed = foldRewarded = false;
             first = true;
-            switched = momentum = bleed = cardFlipUsed = false;
-            counterDamage = 0;
+            cardFlipUsed = freeMoveUsed = false;
             rerollIndex = -1;
             rerollOptions.Clear();
             usedShifts.Clear();
             foreach (var enemy in Alive)
             {
                 enemy.Done = false;
-                if (enemy.Boss) enemy.Intent = MakePlan(enemy.At, attack: BossAttack(enemy));
+                if (enemy.MirrorBoss) enemy.Intent = MakePlan(enemy.At, attack: BossAttack(enemy));
             }
+            PrepareTwinAttacks();
 
             var periodic = Effect(AugmentEffect.PeriodicDie);
             int extra = periodic != null && Turn % Math.Max(1, periodic.threshold) == 0 ? periodic.value : 0;
             int chance = Turn == 1 ? Value(AugmentEffect.FirstTurnDie) : 0;
             int bonus = extra + chance;
-            int rolled = Math.Max(1, Rules.diceRollCount + bonus * Math.Max(0, Rules.extraDiceRolled));
-            int keep = Math.Max(1, Math.Min(rolled, Rules.dicePerTurn + bonus * Math.Max(0, Rules.extraDiceKept)));
+            int additional = Math.Max(0, LivingAllies.Count() - 1);
+            int rolled = Math.Max(1, Rules.diceRollCount + additional * Rules.extraRollPerAlly + bonus * Math.Max(0, Rules.extraDiceRolled));
+            int keep = Math.Max(1, Math.Min(rolled, Rules.dicePerTurn + additional * Rules.extraKeepPerAlly + bonus * Math.Max(0, Rules.extraDiceKept)));
             OpenDraft(Enumerable.Range(0, rolled).Select(_ => Roll()).ToArray(), keep);
             Log($"[TURN {Turn:00}] 주사위 {string.Join(", ", RolledDice)}을 굴렸습니다.");
             if (extra > 0) Aug(periodic.id, "주사위 선택 확장");
@@ -204,7 +267,7 @@ namespace Yeobaek
             if (Effect(AugmentEffect.StartShield) is Augment safe)
             {
                 Aug(safe.id, $"보호막 +{safe.value}");
-                GainShield(safe.value);
+                foreach (var ally in LivingAllies) GainShield(safe.value, ally);
             }
             Emit("roll");
         }
@@ -272,33 +335,38 @@ namespace Yeobaek
             var augment = Rules.Augment(id);
             if (augment.effect != AugmentEffect.MaxHealth) return;
             int delta = add ? augment.value : -augment.value;
-            Player.Max += delta;
-            Player.Hp = Math.Max(1, Math.Min(Player.Max, Player.Hp + delta));
-            Player.Shield = Math.Min(Player.Shield, Player.Max);
+            foreach (var ally in party)
+            {
+                ally.Max += delta;
+                if (ally.Hp > 0) ally.Hp = Math.Max(1, Math.Min(ally.Max, ally.Hp + delta));
+                ally.Shield = Math.Min(ally.Shield, ally.Max);
+            }
         }
 
-        private void GainShield(int amount)
+        private void GainShield(int amount, Ally ally = null)
         {
-            int gain = Math.Min(amount, Player.Max - Player.Shield);
+            ally ??= Player;
+            int gain = Math.Min(amount, ally.Max - ally.Shield);
             if (gain == 0) return;
-            Player.Shield += gain;
+            ally.Shield += gain;
             Stats.Shield += gain;
-            Log($"보호막 {gain} 획득. 현재 {Player.Shield}.");
-            Emit("shield", Player.At, gain);
+            Log($"보호막 {gain} 획득. 현재 {ally.Shield}.");
+            Emit("shield", ally.At, gain);
         }
 
-        private void Heal(int amount)
+        private void Heal(int amount, Ally ally = null)
         {
-            int gain = Math.Min(amount, Player.Max - Player.Hp);
+            ally ??= Player;
+            int gain = Math.Min(amount, ally.Max - ally.Hp);
             if (gain == 0) return;
-            Player.Hp += gain;
+            ally.Hp += gain;
             Log($"체력 {gain} 회복.");
-            Emit("heal", Player.At, gain);
+            Emit("heal", ally.At, gain);
         }
 
         private bool CheckResult()
         {
-            if (Player.Hp <= 0)
+            if (Hero.Hp <= 0)
             {
                 Phase = Phase.Lost;
                 Stats.End = DateTime.UtcNow;
@@ -309,15 +377,17 @@ namespace Yeobaek
             if (Effect(AugmentEffect.VictoryHeal) is Augment recovery)
             {
                 Aug(recovery.id, $"체력 +{recovery.value}");
-                Heal(recovery.value);
+                foreach (var ally in LivingAllies) Heal(recovery.value, ally);
             }
             Log("[승리] 이 페이지의 모든 적을 처치했습니다.");
             Emit("clear", Player.At);
-            if (StageIndex == Rules.stages.Length - 1)
+            if (PageNumber == PageCount && NextChapter == null)
             {
                 Phase = Phase.Won;
                 Stats.End = DateTime.UtcNow;
             }
+            else if (PageNumber == PageCount && party.Count < NextChapter.maxAllies && Recruits.Any(r => party.All(a => a.Type?.id != r.id)))
+                Phase = Phase.Recruit;
             else
             {
                 rewards.Clear();
@@ -336,7 +406,7 @@ namespace Yeobaek
                 bool card = RewardType == "card";
                 if (!card && Augments.Count >= Rules.augmentLimit) continue;
                 var pool = (card ? Rules.cards.Select(c => c.id) : Rules.augments.Select(a => a.id))
-                    .Except(card ? Collection : Augments).ToList();
+                    .Where(id => card ? party.Any(a => !a.Collection.Contains(id)) : !Augments.Contains(id)).ToList();
                 if (pool.Count == 0) continue;
                 if (card && StageIndex == 0)
                 {
@@ -367,6 +437,7 @@ namespace Yeobaek
             if (Phase != Phase.Reward || !Choices.Contains(id)) return false;
             if (RewardType == "card")
             {
+                if (Collection.Contains(id)) return false;
                 Collection.Add(id);
                 if (Loadout.Count < Rules.loadoutLimit) Loadout.Add(id);
                 Log($"[보상] {Rules.Card(id).name} 획득.");
@@ -380,8 +451,11 @@ namespace Yeobaek
             return true;
         }
 
-        public string LoadoutError()
+        public string LoadoutError(Ally ally = null)
         {
+            ally ??= Player;
+            var Loadout = ally.Loadout;
+            var Collection = ally.Collection;
             if (Loadout.Count > Rules.loadoutLimit || Loadout.Distinct().Count() != Loadout.Count || Loadout.Except(Collection).Any())
                 return $"보유 카드 중 중복 없이 {Rules.loadoutLimit}장까지 장착하세요.";
             var cards = Loadout.Select(Rules.Card).ToArray();
@@ -402,9 +476,64 @@ namespace Yeobaek
 
         public bool NextStage()
         {
-            if (Phase != Phase.Loadout || LoadoutError().Length > 0) return false;
+            if (Phase != Phase.Loadout || party.Any(a => LoadoutError(a).Length > 0)) return false;
             StartStage(StageIndex + 1);
             return true;
         }
+
+        public bool Recruit(string id)
+        {
+            if (Phase != Phase.Recruit || party.Count >= NextChapter.maxAllies || party.Any(a => a.Type?.id == id)) return false;
+            var type = Recruits.FirstOrDefault(a => a.id == id);
+            if (type == null) return false;
+            AddRecruit(type);
+            StartStage(StageIndex + 1);
+            return true;
+        }
+
+        private void AddRecruit(AllyType type)
+        {
+            int max = type.hp + Value(AugmentEffect.MaxHealth);
+            var ally = new Ally { Id = -party.Count - 1, Type = type, Hp = max, Max = max };
+            ally.Collection.AddRange(type.cards.Distinct());
+            ally.Loadout.AddRange(ally.Collection.Take(Rules.loadoutLimit));
+            party.Add(ally);
+        }
+
+#if UNITY_EDITOR
+        public bool StartDeveloperPage(int chapterIndex, int pageIndex, string recruitId)
+        {
+            if (Phase != Phase.Title || chapterIndex < 0 || pageIndex < 0) return false;
+            var chapters = Rules.chapters ?? Array.Empty<CampaignStage>();
+            if (chapterIndex > chapters.Length) return false;
+            var chapter = chapterIndex == 0 ? null : chapters[chapterIndex - 1];
+            if (pageIndex >= (chapter?.pages ?? Rules.stages).Length) return false;
+            if (!string.IsNullOrEmpty(recruitId))
+            {
+                var recruit = chapter?.recruits?.FirstOrDefault(a => a.id == recruitId);
+                if (recruit == null || chapter.maxAllies < 2) return false;
+                AddRecruit(recruit);
+            }
+            int offset = chapterIndex == 0 ? 0 : Rules.stages.Length + chapters.Take(chapterIndex - 1).Sum(c => c.pages.Length);
+            StartStage(offset + pageIndex);
+            return true;
+        }
+
+        public bool ClearDeveloperEncounter()
+        {
+            if (Phase != Phase.Battle || ChoosingReroll || !Alive.Any()) return false;
+            Events.Clear();
+            foreach (var enemy in Alive.ToArray()) HurtEnemy(enemy, enemy.Hp + enemy.Shield, enemy.At, "개발자 도구");
+            return CheckResult();
+        }
+
+        public bool RestoreDeveloperHealth()
+        {
+            if (Phase != Phase.Battle || ChoosingReroll) return false;
+            Events.Clear();
+            foreach (var ally in LivingAllies) Heal(ally.Max - ally.Hp, ally);
+            return true;
+        }
+#endif
     }
 }

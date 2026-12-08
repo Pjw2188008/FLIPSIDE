@@ -42,7 +42,7 @@ namespace Yeobaek.Tests
             var data = AuthoredBattle.Catalog().CreateRules();
             Assert.That(data.cards.Length, Is.EqualTo(30));
             Assert.That(data.augments.Length, Is.EqualTo(20));
-            Assert.That(data.enemies.Length, Is.EqualTo(9));
+            Assert.That(data.enemies.Length, Is.EqualTo(15));
             Assert.That(data.stages.Select(s => s.foes.Length), Is.EqualTo(new[] { 4, 5, 6, 1 }));
             foreach (var stage in data.stages)
             {
