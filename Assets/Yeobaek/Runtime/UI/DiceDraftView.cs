@@ -7,7 +7,7 @@ namespace Yeobaek
 {
     public sealed class DiceDraftView : MonoBehaviour
     {
-        [SerializeField] private TMP_Text count;
+        [SerializeField] private TMP_Text heading, count;
         [SerializeField] private Button confirm;
         [SerializeField] private RectTransform candidates;
         [SerializeField] private DiceDraftToken tokenPrefab;
@@ -26,6 +26,9 @@ namespace Yeobaek
             var battle = game.Battle;
             gameObject.SetActive(battle.DraftPending);
             if (!battle.DraftPending) return;
+            heading.text = game.InPractice
+                ? GameLanguage.Format("고를 눈금 · {0}", game.PracticeDraftFaces)
+                : GameLanguage.Text("주사위 선택");
             count.text = GameLanguage.Format("선택 {0} / {1}", game.DraftSelectedCount, battle.DiceToKeep);
             confirm.interactable = game.CanConfirmDice;
             for (int i = 0; i < battle.RolledDice.Count; i++)

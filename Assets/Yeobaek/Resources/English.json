@@ -1937,8 +1937,16 @@
       "en": "Confirm this turn's dice first."
     },
     {
-      "ko": "연습용 주사위는 왼쪽부터 세 개를 선택하세요.",
-      "en": "For practice, select the first three dice from the left."
+      "ko": "고를 눈금 · {0}",
+      "en": "Pick dice · {0}"
+    },
+    {
+      "ko": "왼쪽에서 강조된 주사위 {0}개를 모두 누르세요.",
+      "en": "Select all {0} highlighted dice on the left."
+    },
+    {
+      "ko": "이제 [선택 확정]을 누르세요.",
+      "en": "Now click Confirm Dice."
     },
     {
       "ko": "주사위를 살펴보고 이번 턴에 쓸 것을 확정하세요.",

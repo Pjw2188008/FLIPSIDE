@@ -61,8 +61,11 @@ namespace Yeobaek
         private bool CanInteractBattle => !InputLocked && !HelpOpen && !PauseOpen && !SettingsOpen && Battle.Phase == Phase.Battle;
         public bool CanAct => CanInteractBattle && Battle.CanPlay;
         public bool CanChooseDice => CanInteractBattle && Battle.DraftPending;
-        public bool CanConfirmDice => CanChooseDice && draftSelection.Count == Battle.DiceToKeep &&
-            (!InPractice || draftSelection.SetEquals(new[] { 0, 1, 2 }));
+        public bool CanConfirmDice => CanChooseDice && draftSelection.Count == Battle.DiceToKeep;
+        public string PracticeDraftFaces => string.Join(" · ", Battle.RolledDice.Take(Battle.DiceToKeep));
+        public bool IsPracticeDraftDie(int index) => InPractice && index >= 0 && index < Battle.DiceToKeep;
+        public bool CanToggleDraftDie(int index) => CanChooseDice && index >= 0 && index < Battle.RolledDice.Count &&
+            (!InPractice || IsPracticeDraftDie(index));
         public int DraftSelectedCount => draftSelection.Count;
         public bool IsDraftSelected(int i) => draftSelection.Contains(i);
         private readonly HashSet<int> draftSelection = new HashSet<int>();
@@ -233,7 +236,7 @@ namespace Yeobaek
 
         public void ToggleDraftDie(int index)
         {
-            if (!CanChooseDice || index < 0 || index >= Battle.RolledDice.Count) return;
+            if (!CanToggleDraftDie(index)) return;
             inspectedDraft = index;
             if (!draftSelection.Remove(index) && draftSelection.Count < Battle.DiceToKeep)
                 draftSelection.Add(index);
@@ -696,7 +699,9 @@ namespace Yeobaek
         {
             if (Battle.ChoosingReroll) return GameLanguage.Text("돌려받을 눈금을 고르세요.");
             if (Battle.DraftPending && InPractice)
-                return GameLanguage.Text("연습용 주사위는 왼쪽부터 세 개를 선택하세요.");
+                return draftSelection.Count == Battle.DiceToKeep
+                    ? GameLanguage.Text("이제 [선택 확정]을 누르세요.")
+                    : GameLanguage.Format("왼쪽에서 강조된 주사위 {0}개를 모두 누르세요.", Battle.DiceToKeep);
             if (action == null && feedback != null) return feedback();
             return "";
         }

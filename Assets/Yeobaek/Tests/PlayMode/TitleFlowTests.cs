@@ -77,7 +77,24 @@ namespace Yeobaek.Tests
             {
                 Click("StartButton");
                 yield return Unlocked(game);
-                yield return ConfirmDraft(game);
+                var heading = GameObject.Find("DraftHeading").GetComponent<TMP_Text>();
+                var confirm = GameObject.Find("ConfirmDraft").GetComponent<Button>();
+                Assert.That(heading.text, Is.EqualTo(GameLanguage.Format("고를 눈금 · {0}", "4 · 1 · 6")));
+                Assert.That(HasText("ActionPrediction", GameLanguage.Format("왼쪽에서 강조된 주사위 {0}개를 모두 누르세요.", 3)), Is.True);
+                for (int i = 0; i < game.Battle.RolledDice.Count; i++)
+                {
+                    var token = GameObject.Find($"Draft Die {i + 1}");
+                    Assert.That(token.GetComponent<Button>().IsInteractable(), Is.EqualTo(i < 3));
+                    var highlight = token.GetComponentsInChildren<Image>().Single(image => image.name == "DiceTarget");
+                    Assert.That(highlight.enabled, Is.EqualTo(i < 3));
+                }
+                game.ToggleDraftDie(3);
+                Assert.That(game.DraftSelectedCount, Is.Zero);
+                Assert.That(confirm.IsInteractable(), Is.False);
+                for (int i = 1; i <= 3; i++) Click($"Draft Die {i}");
+                Assert.That(HasText("ActionPrediction", GameLanguage.Text("이제 [선택 확정]을 누르세요.")), Is.True);
+                Click("ConfirmDraft");
+                yield return Unlocked(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Move));
                 var practice = game.Battle;
                 game.FinishPractice();
@@ -114,6 +131,7 @@ namespace Yeobaek.Tests
                 Assert.That(game.Battle.Player.Shield, Is.EqualTo(6));
                 Click("EndTurnButton");
                 yield return Unlocked(game);
+                Assert.That(heading.text, Is.EqualTo(GameLanguage.Format("고를 눈금 · {0}", game.PracticeDraftFaces)));
                 yield return ConfirmDraft(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.InspectBack));
 

@@ -20,8 +20,10 @@ namespace Yeobaek
         {
             game = controller;
             index = position;
-            face.Bind(position, value, enabled: false, active: selected, target: false, select: null);
-            button.interactable = game.CanChooseDice;
+            bool needed = game.IsPracticeDraftDie(position);
+            face.Bind(position, value, enabled: false, active: selected, target: needed && !selected, select: null);
+            button.interactable = game.CanToggleDraftDie(position);
+            if (!game.InputLocked) group.alpha = game.InPractice && !needed ? .55f : 1;
         }
 
         public void Settle(bool kept)
