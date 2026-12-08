@@ -72,13 +72,13 @@ namespace Yeobaek.Tests
 
         [TestCase("stylus", 24, "heavy")]
         [TestCase("shooter", 18, "throw")]
-        public void RecruitsEnterNineByNineWithIndependentCardsAndSharedDice(string recruit, int hp, string card)
+        public void RecruitsEnterSevenBySevenWithIndependentCardsAndSharedDice(string recruit, int hp, string card)
         {
             var battle = EnterSecondStage(recruit);
             var ally = battle.Party[1];
-            Assert.That((battle.ChapterNumber, battle.PageNumber, battle.Width, battle.Height), Is.EqualTo((2, 1, 9, 9)));
+            Assert.That((battle.ChapterNumber, battle.PageNumber, battle.Width, battle.Height), Is.EqualTo((2, 1, 7, 7)));
             Assert.That((battle.RolledDice.Count, battle.DiceToKeep), Is.EqualTo((7, 5)));
-            Assert.That(battle.BoardCells(1).Count(), Is.EqualTo(81));
+            Assert.That(battle.BoardCells(1).Count(), Is.EqualTo(49));
             Assert.That((ally.Hp, ally.Max), Is.EqualTo((hp, hp)));
             Assert.That(ally.Loadout, Does.Contain(card));
             Assert.That(battle.ConfirmDice(new[] { 0, 1, 2, 3, 4 }), Is.True);
@@ -87,12 +87,34 @@ namespace Yeobaek.Tests
             Assert.That(battle.SelectAlly(ally.Id), Is.True);
             Assert.That(battle.UsedUp("move"), Is.False);
             Assert.That(battle.AdjustDie(4, 1), Is.False);
-            Assert.That(battle.Use("move", -1, freeMove: true), Is.False);
+            Assert.That(battle.CanFreeMove, Is.True);
             Assert.That(battle.Use("move", 0), Is.True);
+            Assert.That(battle.Use("move", -1, freeMove: true), Is.False);
             Assert.That(battle.Use("flip", 0), Is.False);
             Assert.That(battle.SelectAlly(battle.Hero.Id), Is.True);
             Assert.That(battle.Dice[0], Is.Zero);
             Assert.That(battle.UsedUp("move"), Is.True);
+        }
+
+        [Test]
+        public void EachAllyCanUseOneFreeBasicMoveAndKeepsTheSharedDice()
+        {
+            var battle = EnterSecondStage("stylus");
+            var ally = battle.Party[1];
+            battle.InjectDice(2, 3, 4, 5, 6);
+            Assert.That(battle.Use("move", -1, freeMove: true), Is.True);
+            Assert.That(battle.Use("move", 0), Is.False);
+
+            Assert.That(battle.SelectAlly(ally.Id), Is.True);
+            Assert.That(battle.Use("move", -1, freeMove: true), Is.True);
+            Assert.That(battle.Use("move", -1, freeMove: true), Is.False);
+            Assert.That(battle.Dice, Is.EqualTo(new[] { 2, 3, 4, 5, 6 }));
+            Assert.That(battle.SelectAlly(battle.Hero.Id), Is.True);
+            Assert.That(battle.CanFreeMove, Is.False);
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.CanFreeMove, Is.True);
+            Assert.That(battle.SelectAlly(ally.Id), Is.True);
+            Assert.That(battle.CanFreeMove, Is.True);
         }
 
         [Test]
@@ -139,7 +161,7 @@ namespace Yeobaek.Tests
             Assert.That((battle.RolledDice.Count, battle.DiceToKeep), Is.EqualTo((8, 6)));
             battle.Map.Clear();
             battle.Enemies.Clear();
-            battle.Enemies.Add(battle.Spawn("slime", new Cell(0, 8, 8), 0));
+            battle.Enemies.Add(battle.Spawn("slime", new Cell(0, 6, 6), 0));
             battle.InjectDice(2, 2, 2, 2, 2);
             ally.At = battle.Hero.At.Reverse;
             Assert.That(battle.Describe("flip", 1).Options, Is.Empty);
@@ -199,7 +221,7 @@ namespace Yeobaek.Tests
             battle.Map.Clear();
             eye.At = new Cell(0, 2, 2);
             battle.Hero.At = new Cell(1, 2, 6);
-            battle.Party[1].At = new Cell(1, 8, 8);
+            battle.Party[1].At = new Cell(1, 6, 6);
             battle.Map[new Cell(1, 2, 5)] = "wall";
             var danger = battle.EnemyRanges(eye);
             Assert.That(danger.Now.Contains(battle.Hero.At), Is.False);
@@ -260,6 +282,8 @@ namespace Yeobaek.Tests
             battle.StartStage(7);
             var twins = battle.Alive.OrderBy(e => e.At.side).ToArray();
             Assert.That(twins.Select(e => e.Hp), Is.EqualTo(new[] { 45, 45 }));
+            Assert.That(battle.EnemyRanges(twins[0]).Now, Is.EquivalentTo(battle.BoardCells(0).Where(c => c.y == 3)));
+            Assert.That(battle.EnemyRanges(twins[1]).Now, Is.EquivalentTo(battle.BoardCells(1).Where(c => c.x == 3)));
             battle.Map.Clear();
             var hero = battle.Hero;
             hero.Loadout.Add("ink");
@@ -268,7 +292,7 @@ namespace Yeobaek.Tests
             Assert.That(battle.Use("attack", 0), Is.True);
             Assert.That(twins[1].Hp, Is.EqualTo(45));
             hero.At = new Cell(0, 0, 0);
-            battle.Party[1].At = new Cell(1, 8, 8);
+            battle.Party[1].At = new Cell(1, 6, 6);
             while (battle.Turn < 4)
             {
                 battle.InjectDice(2, 2, 2, 2, 2);

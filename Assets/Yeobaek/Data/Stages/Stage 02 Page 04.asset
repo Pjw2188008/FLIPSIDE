@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: "\uC774\uC911 \uD544\uC555"
   subtitle: "\uC591\uBA74 \uACF5\uBA85"
-  width: 9
-  height: 9
+  width: 7
+  height: 7
   playerStart:
     side: 0
     x: 3

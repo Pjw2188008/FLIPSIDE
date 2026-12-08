@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: "\uC591\uBA74 \uD611\uACF5"
   subtitle: "\uC789\uD06C\uB85C \uC774\uC5B4\uC9C4 \uC804\uC7A5"
-  width: 9
-  height: 9
+  width: 7
+  height: 7
   playerStart:
     side: 0
     x: 2
@@ -44,7 +44,7 @@ MonoBehaviour:
     - enemy: {fileID: 11400000, guid: 61a8e4ca93c92734cbe8343e794d9a97, type: 2}
       coordinate: {x: 5, y: 4}
     - enemy: {fileID: 11400000, guid: e71d20e8e43a63f488fe6eaab99b6180, type: 2}
-      coordinate: {x: 7, y: 2}
+      coordinate: {x: 5, y: 2}
     - enemy: {fileID: 11400000, guid: b9d3a0046a51a264aac721f2560ad7db, type: 2}
       coordinate: {x: 4, y: 6}
     terrain:
@@ -53,7 +53,7 @@ MonoBehaviour:
     - terrain: {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
       coordinate: {x: 6, y: 3}
     - terrain: {fileID: 11400000, guid: 78474647eb6b42c4582375e49752f2ee, type: 2}
-      coordinate: {x: 6, y: 7}
+      coordinate: {x: 5, y: 6}
     - terrain: {fileID: 11400000, guid: 510e08bb4ad1eae458111c820edeef64, type: 2}
       coordinate: {x: 2, y: 4}
   rewards: 01000000

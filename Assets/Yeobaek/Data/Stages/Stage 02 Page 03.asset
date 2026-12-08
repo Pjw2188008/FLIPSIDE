@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: "\uBCF5\uD569 \uC804\uC220"
   subtitle: "\uC5C7\uAC08\uB9B0 \uD544\uC120"
-  width: 9
-  height: 9
+  width: 7
+  height: 7
   playerStart:
     side: 0
     x: 2
@@ -57,5 +57,5 @@ MonoBehaviour:
     - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
       coordinate: {x: 4, y: 1}
     - terrain: {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
-      coordinate: {x: 7, y: 5}
+      coordinate: {x: 6, y: 4}
   rewards: 0000000001000000

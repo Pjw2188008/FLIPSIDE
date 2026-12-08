@@ -89,6 +89,35 @@ namespace Yeobaek.Tests
         }
 
         [Test]
+        public void SecondNotebookFitsSevenBySevenAndEachEnemyHasItsOwnArtwork()
+        {
+            var catalog = AuthoredBattle.Catalog();
+            var rules = catalog.CreateRules();
+            var pages = rules.chapters.Single().pages;
+            Assert.That(pages.Select(p => p.foes.Length), Is.EqualTo(new[] { 4, 5, 6, 2 }));
+            foreach (var page in pages)
+            {
+                Assert.That((page.width, page.height), Is.EqualTo((7, 7)));
+                var starts = new[] { page.start }.Concat(page.allyStarts).ToArray();
+                var foes = page.foes.Select(f => f.at).ToArray();
+                var placed = starts.Concat(foes).Concat(page.map.Select(tile => tile.at));
+                Assert.That(placed.All(c => c.side >= 0 && c.side < 2 && c.x >= 0 && c.x < 7 && c.y >= 0 && c.y < 7), Is.True, page.name);
+                Assert.That(starts.Concat(foes).Distinct().Count(), Is.EqualTo(starts.Length + foes.Length), page.name);
+                Assert.That(page.map.Where(t => t.id is "wall" or "erasable" or "linked")
+                    .Any(t => starts.Contains(t.at) || foes.Contains(t.at)), Is.False, page.name);
+            }
+
+            var sprites = rules.enemies.Select(enemy =>
+            {
+                var unit = catalog.Enemy(enemy.id).UnitPrefab;
+                var artwork = (Image)new SerializedObject(unit).FindProperty("artwork").objectReferenceValue;
+                Assert.That(artwork.sprite, Is.Not.Null, enemy.id);
+                return artwork.sprite;
+            }).ToArray();
+            Assert.That(sprites.Distinct().Count(), Is.EqualTo(sprites.Length));
+        }
+
+        [Test]
         public void SelectionStatsFitTheirTilesAndSeparateTheDamageBonus()
         {
             var battle = new Battle(AuthoredBattle.Catalog().CreateRules());

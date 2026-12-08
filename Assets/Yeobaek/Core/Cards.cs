@@ -314,7 +314,6 @@ namespace Yeobaek
             Stats.Cards[id] = Stats.Cards.TryGetValue(id, out int count) ? count + 1 : 1;
             if (!preview.Free) { Dice[index] = 0; Stats.Dice++; }
             else if (preview.FreeFlip) Aug(Effect(AugmentEffect.FreeFlip).id, "주사위 유지");
-            else if (preview.FreeMove) freeMoveUsed = true;
             Log($"[플레이어] {card.name} 사용 · {(preview.Free ? "무료" : $"주사위 {preview.Die}")}.");
 
             if (card.Cross)

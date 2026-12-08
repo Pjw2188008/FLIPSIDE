@@ -28,7 +28,7 @@ MonoBehaviour:
     shape: cut
     damage: 6
     radius: 0
-    center: 4
+    center: 3
   - id: pulse
     name: "\uC774\uBA74 \uCDA9\uACA9"
     shape: pulse

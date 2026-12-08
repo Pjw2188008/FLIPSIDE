@@ -393,9 +393,9 @@ namespace Yeobaek.Tests
             yield return Unlocked(game);
             Assert.That(battle.ChapterNumber, Is.EqualTo(2));
             foreach (string board in new[] { "MainBoard", "MiniMap" })
-                Assert.That(GameObject.Find(board).GetComponentsInChildren<BoardCellView>(), Has.Length.EqualTo(81));
-            Assert.That(GameObject.Find("Column 9").GetComponent<TMP_Text>().text, Is.EqualTo("9"));
-            Assert.That(GameObject.Find("Row 9").GetComponent<TMP_Text>().text, Is.EqualTo("9"));
+                Assert.That(GameObject.Find(board).GetComponentsInChildren<BoardCellView>(), Has.Length.EqualTo(49));
+            Assert.That(GameObject.Find("Column 7").GetComponent<TMP_Text>().text, Is.EqualTo("7"));
+            Assert.That(GameObject.Find("Row 7").GetComponent<TMP_Text>().text, Is.EqualTo("7"));
             yield return ConfirmDraft(game);
             Assert.That(battle.Dice, Has.Length.EqualTo(5));
             Click("Die 1");
@@ -424,6 +424,20 @@ namespace Yeobaek.Tests
             Assert.That(game.Battle.PageNumber, Is.EqualTo(4));
             Assert.That(game.Battle.Party[1].Type.id, Is.EqualTo("shooter"));
             Assert.That(game.Battle.Alive.Count(e => e.Twin), Is.EqualTo(2));
+            Canvas.ForceUpdateCanvases();
+            var stageHeader = GameObject.Find("StageHeader").GetComponent<RectTransform>();
+            var board = GameObject.Find("MainBoard").GetComponent<RectTransform>();
+            var allies = GameObject.Find("AlliedUnits").GetComponent<RectTransform>();
+            var bosses = GameObject.Find("TwinHealth").GetComponent<RectTransform>();
+            Assert.That(WorldRect(allies).xMax, Is.LessThan(WorldRect(board).xMin));
+            Assert.That(WorldRect(bosses).xMin, Is.GreaterThan(WorldRect(board).xMax));
+            foreach (var panel in new[] { allies, bosses })
+            {
+                Assert.That(WorldRect(panel).yMax, Is.LessThan(WorldRect(stageHeader).yMin));
+                Assert.That(panel.childCount, Is.EqualTo(2));
+                Assert.That(WorldRect((RectTransform)panel.GetChild(0)).yMin,
+                    Is.GreaterThan(WorldRect((RectTransform)panel.GetChild(1)).yMax));
+            }
 
             Assert.That(game.StartDeveloperPage(1, 3, "shooter", 42), Is.True);
             yield return Unlocked(game);
@@ -445,6 +459,13 @@ namespace Yeobaek.Tests
             yield return Unlocked(game);
             Assert.That(GameObject.Find("RecruitPanel"), Is.Not.Null);
             Assert.That(PlayerPrefs.GetInt(FirstBattleGuide.CompletedKey), Is.EqualTo(tutorialBefore));
+        }
+
+        private static Rect WorldRect(RectTransform transform)
+        {
+            var corners = new Vector3[4];
+            transform.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 #endif
 

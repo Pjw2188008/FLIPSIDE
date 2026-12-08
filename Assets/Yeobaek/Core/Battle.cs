@@ -73,7 +73,7 @@ namespace Yeobaek
         public Stage Stage => Chapter == null ? Rules.stages[StageIndex] : Chapter.pages[PageNumber - 1];
         private CampaignStage NextChapter => (Rules.chapters ?? Array.Empty<CampaignStage>()).ElementAtOrDefault(ChapterNumber - 1);
         public IReadOnlyList<AllyType> Recruits => NextChapter?.recruits ?? Array.Empty<AllyType>();
-        public bool CanFreeMove => Rules.tactics.freeMove && !freeMoveUsed;
+        public bool CanFreeMove => Rules.tactics.freeMove && Rules.Card("move") != null && !UsedUp("move");
         public int AdjustmentsLeft { get; private set; }
         public string FlipRestriction => FlipRestrictionFor(Player);
         private string FlipRestrictionFor(Ally ally)
@@ -97,7 +97,7 @@ namespace Yeobaek
         private int activeEnemy = -1;
         private Dictionary<int, Cell> reserved;
         private HashSet<int> trackerFallback;
-        private bool first, cardFlipUsed, freeMoveUsed;
+        private bool first, cardFlipUsed;
         private bool switched { get => Player.Switched; set => Player.Switched = value; }
         private bool momentum { get => Player.Momentum; set => Player.Momentum = value; }
         private bool bleed { get => Player.Bleed; set => Player.Bleed = value; }
@@ -242,7 +242,7 @@ namespace Yeobaek
             }
             AdjustmentsLeft = Rules.tactics.AdjustmentLimit;
             first = true;
-            cardFlipUsed = freeMoveUsed = false;
+            cardFlipUsed = false;
             rerollIndex = -1;
             rerollOptions.Clear();
             usedShifts.Clear();

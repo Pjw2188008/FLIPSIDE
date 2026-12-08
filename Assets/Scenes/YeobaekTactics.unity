@@ -3175,6 +3175,8 @@ RectTransform:
   - {fileID: 115099710}
   - {fileID: 278917479}
   - {fileID: 125695758}
+  - {fileID: 1406434187}
+  - {fileID: 2147003002}
   m_Father: {fileID: 198540726}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
@@ -4212,8 +4214,6 @@ RectTransform:
   - {fileID: 124628846}
   - {fileID: 1652490888}
   - {fileID: 1202821539}
-  - {fileID: 1406434187}
-  - {fileID: 2147003002}
   m_Father: {fileID: 1883799174}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -50576,12 +50576,12 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 198540726}
+  m_Father: {fileID: 124628846}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 88, y: -88}
-  m_SizeDelta: {x: 1055, y: 62}
+  m_AnchoredPosition: {x: 48, y: -188}
+  m_SizeDelta: {x: 215, y: 186}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1406434188
 MonoBehaviour:
@@ -50592,7 +50592,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1406434186}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
   m_Name:
   m_EditorClassIdentifier:
   m_Padding:
@@ -50975,12 +50975,12 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 198540726}
+  m_Father: {fileID: 124628846}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 1042, y: -88}
-  m_SizeDelta: {x: 438, y: 62}
+  m_AnchoredPosition: {x: 814, y: -212}
+  m_SizeDelta: {x: 215, y: 118}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &2147003003
 MonoBehaviour:
@@ -50991,7 +50991,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2147003001}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
   m_Name:
   m_EditorClassIdentifier:
   m_Padding:
