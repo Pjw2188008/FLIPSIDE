@@ -50,4 +50,24 @@ MonoBehaviour:
       coordinate: {x: 1, y: 3}
     - terrain: {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
       coordinate: {x: 5, y: 2}
-  rewards: 
+  rewards:
+  usePageLink: 1
+  pageLink:
+    x: 4
+    y: 5
+    shield: 3
+  summonInterval: 3
+  summonLimit: 4
+  bossWaves:
+  - front:
+    - enemy: {fileID: 11400000, guid: 0857e099dab048c489f10494dbae2095, type: 2}
+      coordinate: {x: 2, y: 2}
+    back:
+    - enemy: {fileID: 11400000, guid: 91400cc1bb774ab43a2f5aab7252e511, type: 2}
+      coordinate: {x: 5, y: 4}
+  - front:
+    - enemy: {fileID: 11400000, guid: e71d20e8e43a63f488fe6eaab99b6180, type: 2}
+      coordinate: {x: 6, y: 2}
+    back:
+    - enemy: {fileID: 11400000, guid: 0857e099dab048c489f10494dbae2095, type: 2}
+      coordinate: {x: 2, y: 4}

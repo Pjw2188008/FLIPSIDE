@@ -27,7 +27,7 @@ namespace Yeobaek
             if (e.At != plan.At) return Array.Empty<Cell>();
             var attack = plan.Attack;
             if (attack.Resonance && ResonanceCancelled) return Array.Empty<Cell>();
-            if (e.Boss) return attack.Tiles;
+            if (e.Boss) return BossAttackTiles(e, attack);
             string mode = attack.Style == "charge" ? "charge" : e.Type.Ai == "knight" ? "sweep" :
                 e.Type.Ai == "tracker" && attack.Style == "pierce" ? "pulse" : "normal";
             var legal = new HashSet<Cell>(AttackOptions(e, e.At, mode, attack.Target).SelectMany(a => a.Tiles));
@@ -38,6 +38,7 @@ namespace Yeobaek
         {
             if (!CanPlay) yield break;
             var queue = Alive.ToArray();
+            twinsSplitEnemyTurn = queue.Count(enemy => enemy.Twin) > 1;
             var allies = new List<Plan>();
             trackerFallback = new HashSet<int>(queue.Where(e => e.Type.Ai == "tracker" && EnemyMoves(e, new HashSet<Cell>()).Mode == "pulse").Select(e => e.Id));
             Phase = Phase.Enemy;
@@ -135,6 +136,7 @@ namespace Yeobaek
                                     var origin = ally.At;
                                     ally.At = displaced;
                                     Emit("push", displaced, from: origin);
+                                    VisitPageLink(ally);
                                 }
                             }
                             foreach (var echo in pressure) MapDamage(echo.unit, echo.at);
@@ -191,6 +193,12 @@ namespace Yeobaek
                 if (CheckResult()) yield break;
             }
             if (!blessing) ClearAllyShields();
+            ResolveSummons();
+            if (Events.Count > 0)
+            {
+                yield return new TurnFrame { Kind = "summon", Action = "양면 소환" };
+                Events.Clear();
+            }
             Phase = Phase.Battle;
             BeginTurn();
         }

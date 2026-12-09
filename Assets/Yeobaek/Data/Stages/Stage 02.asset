@@ -27,23 +27,51 @@ MonoBehaviour:
     name: "\uAD50\uCC28 \uC808\uB2E8"
     shape: cut
     damage: 6
-    radius: 0
+    radius: 2
     center: 3
+    frontShape: rowBand
+    backShape: columnBand
   - id: pulse
     name: "\uC774\uBA74 \uCDA9\uACA9"
     shape: pulse
     damage: 5
-    radius: 1
+    radius: 3
     center: 4
+    frontShape: cross
+    backShape: squareRing
   - id: stain
     name: "\uC789\uD06C \uD655\uC0B0"
     shape: stain
     damage: 3
-    radius: 0
+    radius: 3
     center: 4
+    frontShape: diamond
+    backShape: diagonals
   - id: resonance
     name: "\uACF5\uBA85 \uACF5\uACA9"
     shape: resonance
     damage: 8
-    radius: 1
+    radius: 3
     center: 4
+    frontShape: wideCross
+    backShape: checker
+  - id: sealedLane
+    name: "\uC811\uD798 \uBD09\uC778"
+    shape: sealedLane
+    description: "\uD604\uC7AC \uBA74\uC758 \uC804\uD658\uC744 \uBD09\uC778\uD558\uACE0 \uC9C0\uC815 \uC904\uC744 \uBCA0\uC5B4\uB0C5\uB2C8\uB2E4."
+    damage: 4
+    radius: 3
+    actionLock: 1
+    interruptOnBothFaces: 0
+    frontShape: splitRows
+    backShape: columnBand
+  - id: mirrorVeil
+    name: "\uAC70\uC6B8 \uC555\uC778"
+    shape: mirrorVeil
+    description: "\uBC18\uB300 \uBA74 \uC544\uAD70\uC758 \uB300\uC751 \uC88C\uD45C\uC640 \uC8FC\uBCC0\uC744 \uACF5\uACA9\uD569\uB2C8\uB2E4."
+    damage: 5
+    radius: 3
+    actionLock: 0
+    interruptOnBothFaces: 0
+    frontShape: cross
+    backShape: diamondRing

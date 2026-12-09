@@ -6,11 +6,15 @@ namespace Yeobaek
 {
     public sealed partial class Battle
     {
+        public bool AtPageLink => Stage.pageLink != null && Player.At == LinkCell(Player.At.side);
+        public bool AtPagePassage => AtPageLink || TerrainAt(Player.At) == "tear";
+
         public string TearError()
         {
-            if (!CanPlay || TerrainAt(Player.At) != "tear") return "찢어진 종이 위에서 사용할 수 있습니다.";
+            if (!CanPlay || !AtPagePassage) return "찢어진 종이 위에서 사용할 수 있습니다.";
             if (FlipRestriction.Length > 0) return FlipRestriction;
-            return tearUsed ? "이번 턴에 이미 찢어진 종이를 통과했습니다." : ReverseBlocker;
+            return tearUsed ? AtPageLink ? "이번 턴에 이미 통로를 사용했습니다." :
+                "이번 턴에 이미 찢어진 종이를 통과했습니다." : ReverseBlocker;
         }
 
         public bool Tear()
@@ -18,8 +22,9 @@ namespace Yeobaek
             if (TearError().Length > 0) return false;
             Events.Clear();
             tearUsed = true;
-            Log("찢어진 종이를 통과했습니다.");
+            Log(AtPageLink ? "양면 연결점으로 이동했습니다." : "찢어진 종이를 통과했습니다.");
             Flip(Player.At.Reverse);
+            VisitPageLink(Player);
             FinishPendingTears();
             return true;
         }
@@ -70,7 +75,7 @@ namespace Yeobaek
             int lost = Math.Min(enemy.Hp, amount - absorbed);
             enemy.Shield -= absorbed;
             enemy.Hp -= lost;
-            if (count && lost > 0 && enemy.Twin && Phase == Phase.Battle) NoteTwinHit(enemy);
+            if (count && lost > 0 && (enemy.Twin || enemy.Type.sharedBoss) && Phase == Phase.Battle) NoteBossHit(enemy, at);
             if (count) Stats.Dealt += lost;
             Log($"{source} · {enemy.Type.name} 보호막 흡수 {absorbed}, 체력 감소 {lost}.");
             if (absorbed > 0) Emit("absorb", at, absorbed);
@@ -237,6 +242,8 @@ namespace Yeobaek
             if (preview.Pierce) preview.Range.AddRange(Cross(at.Reverse));
             if (DraftPending) return Fail("이번 턴 주사위를 먼저 확정하세요.");
             if (!CanPlay) return Fail("현재 카드 행동을 실행할 수 없습니다.");
+            if (card.action == CardAction.Guard && BossBlocks(BossActionLock.Guard, at.side))
+                return Fail("이번 턴 이 면에서는 방어 카드가 봉인됐습니다.");
             if (card.Cross && FlipRestriction.Length > 0) return Fail(FlipRestriction);
             if (UsedUp(id)) return Fail(TurnUsesExhausted(card) ? "이번 턴 사용 한도에 도달했습니다." :
                 $"이미 이 전투에서 {card.name} 사용 한도에 도달했습니다.");
@@ -367,6 +374,7 @@ namespace Yeobaek
                 GainShield(preview.CardShield);
             }
             if (preview.Counter > 0) counterDamage = preview.Counter;
+            VisitPageLink(Player);
             FinishPendingTears();
             CheckResult();
             return true;

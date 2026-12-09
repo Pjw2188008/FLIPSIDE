@@ -18,7 +18,7 @@ MonoBehaviour:
     description: "\uC591\uBA74 \uACF5\uC720 \uCCB4\uB825. \uD3ED\uD48D\uC5D0 \uCCB4\uB825\uC744 \uC783\uC73C\uBA74 \uD544\uC555 \uBD95\uAD34\uAC00 \uBC1C\uC0DD\uD569\uB2C8\uB2E4."
     pattern: boss
     ai: recordDestroyer
-    hp: 108
+    hp: 150
     damage: 0
     movement: 0
     range: 0

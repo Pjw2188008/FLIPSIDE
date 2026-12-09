@@ -86,12 +86,19 @@ namespace Yeobaek
     }
     [Serializable] public class Placement { public string kind; public Cell at; }
     [Serializable] public class Tile { public string id; public Cell at; }
+    public enum BossActionLock { None, Flip, Guard }
+
     [Serializable] public class BossPattern
     {
         public string id, name, shape, description;
+        public string frontShape, backShape;
         public int damage, radius = 1, center = 3, backCenter = 3;
+        public BossActionLock actionLock;
+        public bool interruptOnBothFaces;
     }
     [Serializable] public class RewardGroup { public string label; public string[] cards; }
+    [Serializable] public sealed class PageLink { public int x, y, shield = 3; }
+    [Serializable] public sealed class BossWave { public Placement[] foes = Array.Empty<Placement>(); }
     [Serializable] public class Stage
     {
         public string name, subtitle;
@@ -102,6 +109,9 @@ namespace Yeobaek
         public Tile[] map;
         public string[] rewards;
         public MapEffectRules mapEffect;
+        public PageLink pageLink;
+        public int summonInterval, summonLimit;
+        public BossWave[] bossWaves = Array.Empty<BossWave>();
     }
 
     [Serializable] public class AllyType
@@ -198,6 +208,7 @@ namespace Yeobaek
         public bool Done;
         internal Plan Intent;
         public int ExposedTurn;
+        public bool Summoned;
         public bool MirrorBoss => Type.Ai == "keeper" || Type.sharedBoss;
         public bool Twin => Type.Ai == "twin";
         public bool Boss => MirrorBoss || Twin;
@@ -282,6 +293,8 @@ namespace Yeobaek
         public Cell[] Tiles;
         public Cell? Target;
         public bool Stain, Resonance;
+        public BossPattern Pattern;
+        public int LockedSide = -1;
     }
 
     internal class Plan

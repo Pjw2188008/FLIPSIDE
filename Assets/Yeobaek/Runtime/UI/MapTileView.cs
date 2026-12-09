@@ -4,10 +4,28 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    public enum SideMark { Link, Linked, Summon }
+
     public sealed class MapTileView : MonoBehaviour
     {
         [SerializeField] private Image wash, outline, forecastOutline, icon;
         [SerializeField] private TMP_Text symbol;
+        [SerializeField] private Color linkInk = new Color(.13f, .39f, .44f);
+        [SerializeField] private Color summonInk = new Color(.56f, .23f, .56f);
+
+        public void Present(SideMark mark)
+        {
+            bool summon = mark == SideMark.Summon;
+            var ink = summon ? summonInk : linkInk;
+            wash.enabled = icon.enabled = false;
+            outline.enabled = !summon;
+            forecastOutline.enabled = summon;
+            outline.color = forecastOutline.color = symbol.color = ink;
+            symbol.enabled = true;
+            symbol.rectTransform.anchorMin = new Vector2(.03f, .57f);
+            symbol.rectTransform.anchorMax = new Vector2(.37f, .98f);
+            symbol.text = summon ? "+" : mark == SideMark.Linked ? "✓" : "↔";
+        }
 
         public void Present(MapEffectAsset asset, MapMark mark)
         {

@@ -24,7 +24,7 @@ namespace Yeobaek.Tests
             }));
             Assert.That(rules.pages.All(p => p.width == 9 && p.height == 9), Is.True);
             Assert.That(rules.pages.Select(p => p.foes.Length), Is.EqualTo(new[] { 8, 9, 10, 1 }));
-            Assert.That(rules.patterns.Select(p => p.damage), Is.EqualTo(new[] { 6, 5, 4 }));
+            Assert.That(rules.patterns.Select(p => p.damage), Is.EqualTo(new[] { 6, 5, 4, 5, 7 }));
             Assert.That((rules.diceRollCount, rules.diceKeepCount), Is.EqualTo((7, 5)));
             Assert.That(rules.recruits, Is.Empty);
             const string effects = "Assets/Yeobaek/Data/MapEffects";

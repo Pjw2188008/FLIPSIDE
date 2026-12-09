@@ -57,3 +57,8 @@ MonoBehaviour:
     - terrain: {fileID: 11400000, guid: 510e08bb4ad1eae458111c820edeef64, type: 2}
       coordinate: {x: 2, y: 4}
   rewards: 01000000
+  usePageLink: 1
+  pageLink:
+    x: 4
+    y: 5
+    shield: 3

@@ -462,6 +462,31 @@ namespace Yeobaek.Tests
             Assert.That(game.Battle.Party[1].Type.id, Is.EqualTo("shooter"));
             Assert.That(game.Battle.Alive.Count(e => e.Twin), Is.EqualTo(2));
             Canvas.ForceUpdateCanvases();
+            var boards = Object.FindObjectsByType<BattleBoardView>(FindObjectsSortMode.None);
+            int[] VisibleBossMarks() => boards.Select(view => view.GetComponentsInChildren<RangeView>()
+                .Count(mark => mark.name is "AttackRange(Clone)" or "PierceRange(Clone)")).ToArray();
+            var beforeToggle = VisibleBossMarks();
+            Assert.That(beforeToggle.Length, Is.EqualTo(2));
+            Assert.That(beforeToggle.All(count => count > 0), Is.True);
+            var toggle = GameObject.Find("ToggleBossRanges");
+            var rect = (RectTransform)toggle.transform;
+            Assert.That(rect.GetSiblingIndex(), Is.EqualTo(rect.parent.childCount - 1));
+            var pointer = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center))
+            };
+            var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            UnityEngine.EventSystems.EventSystem.current.RaycastAll(pointer, hits);
+            Assert.That(hits.Count, Is.GreaterThan(0));
+            var hitButton = hits[0].gameObject.GetComponentInParent<Button>();
+            Assert.That(hitButton, Is.SameAs(toggle.GetComponent<Button>()));
+            var turnsBeforeToggle = game.Battle.Turn;
+            Click(toggle);
+            Assert.That(VisibleBossMarks(), Is.EqualTo(new[] { 0, 0 }));
+            Assert.That(HasText("ToggleBossRanges", GameLanguage.Text("보스 범위 꺼짐")), Is.True);
+            Click(toggle);
+            Assert.That(VisibleBossMarks(), Is.EqualTo(beforeToggle));
+            Assert.That(game.Battle.Turn, Is.EqualTo(turnsBeforeToggle));
             var stageHeader = GameObject.Find("StageHeader").GetComponent<RectTransform>();
             var board = GameObject.Find("MainBoard").GetComponent<RectTransform>();
             var allies = GameObject.Find("AlliedUnits").GetComponent<RectTransform>();

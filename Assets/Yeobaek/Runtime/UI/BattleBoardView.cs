@@ -137,6 +137,7 @@ namespace Yeobaek
                 var mode = controller.Threat;
                 foreach (var enemy in battle.Alive)
                 {
+                    if (enemy.Boss && !controller.ShowBossRanges) continue;
                     if (!enemy.Boss && (mode == NotebookGame.ThreatMode.Off ||
                         mode != NotebookGame.ThreatMode.All && enemy != focus || preview != null)) continue;
                     var range = battle.EnemyRanges(enemy);
@@ -158,6 +159,13 @@ namespace Yeobaek
                         foreach (var q in tiles.Where(q => q.side != enemy.At.side || enemy.Boss)) Mark(q, Marker.Pierce);
                     }
                 }
+            }
+            if (battle.Phase == Phase.Battle && mapTilePrefab != null)
+            {
+                if (battle.Stage.pageLink != null && battle.LinkCell(side) is Cell link && battle.Contains(link))
+                    View(link).MarkSide(mapTilePrefab, battle.LinkVisited(side) ? SideMark.Linked : SideMark.Link);
+                foreach (var summon in battle.PlannedSummons.Where(summon => summon.at.side == side))
+                    View(summon.at).MarkSide(mapTilePrefab, SideMark.Summon);
             }
             foreach (var actor in actors.Values) actor.gameObject.SetActive(false);
             if (battle.Phase != Phase.Title)

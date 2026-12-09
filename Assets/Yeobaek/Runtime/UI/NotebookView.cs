@@ -20,8 +20,8 @@ namespace Yeobaek
         }
         [Serializable] private class Page
         {
-            public TMP_Text status, mapSide, mapStatus, hint, terrain;
-            public Button front, back, tear;
+            public TMP_Text status, mapSide, mapStatus, hint, terrain, bossRangeLabel;
+            public Button front, back, tear, bossRanges;
             public BattleBoardView main, mini;
             public Animator animator;
         }
@@ -74,6 +74,8 @@ namespace Yeobaek
         [SerializeField] private Sprite heroPortrait;
         [SerializeField] private Sprite collapseIcon;
         [SerializeField] private TMP_Text collapseStatus;
+        [SerializeField] private TMP_Text sideObjectives;
+        private TMP_Text passageLabel;
         [Header("선택 상태와 카드 색상")]
         [SerializeField] private Color tabOn, tabOff, tabDone, moveAccent, attackAccent, guardAccent, flipAccent, specialAccent;
         private NotebookGame game;
@@ -117,6 +119,8 @@ namespace Yeobaek
             page.front.onClick.AddListener(() => game.InspectSide(0));
             page.back.onClick.AddListener(() => game.InspectSide(1));
             page.tear.onClick.AddListener(game.UseTear);
+            page.bossRanges.onClick.AddListener(game.ToggleBossRanges);
+            passageLabel = page.tear.GetComponentInChildren<TMP_Text>(true);
             sidebar.move.onClick.AddListener(() => game.SetThreat(NotebookGame.ThreatMode.Movement));
             sidebar.now.onClick.AddListener(() => game.SetThreat(NotebookGame.ThreatMode.Attack));
             sidebar.after.onClick.AddListener(() => game.SetThreat(NotebookGame.ThreatMode.AfterMove));
@@ -285,14 +289,37 @@ namespace Yeobaek
             page.mapStatus.text = L.Format("{0} 상세 열람", L.Side(1 - side)) +
                 $"\n{L.Position(mirror)} · {L.Text(tile)}\n{restriction}" +
                 (warning != null ? $"\n{L.Text(s.BossWarning(warning))}" +
-                    (warning.MirrorBoss && !warning.Type.sharedBoss ? $" · {L.Format("{0}페이즈", warning.BossPhase)}" : "") : "");
+                    (s.ActiveBossPattern(warning) is BossPattern pattern ? $" · {BossShapeText(pattern, 1 - side)}" :
+                        warning.MirrorBoss ? $" · {L.Format("{0}페이즈", warning.BossPhase)}" : "") : "");
             var step = game.GuideStep;
             guide.Render(game.Guide, unlocked, !s.DraftPending);
             page.hint.text = step == FirstBattleGuide.Step.None ? game.Prompt : "";
+            if (step == FirstBattleGuide.Step.None && s.Phase == Phase.Battle)
+            {
+                var bossHints = s.BossLocks.Select(rule => L.Format(rule.action == BossActionLock.Flip
+                    ? "{0} · 이번 턴 양면 전환 봉인" : "{0} · 이번 턴 방어 카드 봉인", L.Side(rule.side))).ToList();
+                if (s.BossCanBeInterrupted) bossHints.Add(L.Text("이번 턴 양면의 보스에게 피해를 주면 공명 취소"));
+                if (bossHints.Count > 0) page.hint.text = string.Join("\n", bossHints);
+            }
             page.terrain.text = game.Hovered is Cell q && s.Rules.Terrain(s.TerrainAt(q)) is Terrain terrain
                 ? $"{L.Position(q)} · {L.Text(terrain.name)} · {L.Text(terrain.description)}" : "";
-            page.tear.gameObject.SetActive(s.TerrainAt(s.Player.At) == "tear");
+            page.tear.gameObject.SetActive(s.AtPagePassage);
             page.tear.interactable = unlocked && s.TearError().Length == 0;
+            page.bossRanges.gameObject.SetActive(s.Alive.Any(enemy => enemy.Boss));
+            page.bossRanges.interactable = game.CanInspectEnemy;
+            page.bossRangeLabel.text = L.Text(game.ShowBossRanges ? "보스 범위 켜짐" : "보스 범위 꺼짐");
+            Select(page.bossRanges, game.ShowBossRanges);
+            passageLabel.text = L.Text(s.AtPageLink ? "연결점 통과 · 무료" : "찢어진 종이 통과");
+            var link = s.Stage.pageLink;
+            sideObjectives.gameObject.SetActive(link != null || s.Stage.summonInterval > 0);
+            string objectives = link == null ? "" : (s.LinkedSides == 3 ? L.Text("↔ 양면 연결 완료") :
+                L.Format("↔ 양면 연결 {0}/2\n양면의 표시 칸에 도착하면 보호막 +{1}", s.LinkedSides == 0 ? 0 : 1, link.shield))
+                + "\n" + L.Text("연결점에서 무료 전환");
+            if (s.PlannedSummons.Count > 0)
+                objectives += "\n" + L.Text("+ 이번 턴 소환 예정\n예고 칸을 점유하면 소환 차단");
+            else if (s.Stage.summonInterval > 0 && s.RoundsUntilSummon > 0)
+                objectives += "\n" + L.Format("+ 소환까지 {0}라운드", s.RoundsUntilSummon);
+            sideObjectives.text = objectives.TrimStart();
         }
 
         private void RenderSidebar(Battle s, Enemy focus)
@@ -315,10 +342,11 @@ namespace Yeobaek
             {
                 var pattern = s.SharedBossPattern(focus);
                 sidebar.summary.text = pattern == null ? "" :
-                    $"{L.Text(pattern.name)} · {L.Format("피해 {0}", pattern.damage)}\n{L.Text(pattern.description)}";
+                    $"{L.Text(pattern.name)} · {L.Format("피해 {0}", pattern.damage)}\n{BossFaceSummary(pattern)}";
             }
             else if (focus.MirrorBoss) sidebar.summary.text = $"{L.Text(s.BossWarning(focus))} · {L.Format("약점 {0}", L.Side(s.Turn % 2 == 1 ? 0 : 1))}";
-            else if (focus.Twin) sidebar.summary.text = $"{L.Text(s.BossWarning(focus))} · {focus.Hp}/{focus.Max}";
+            else if (focus.Twin && s.ActiveBossPattern(focus) is BossPattern twinPattern)
+                sidebar.summary.text = $"{L.Text(twinPattern.name)} · {L.Format("피해 {0}", twinPattern.damage)}\n{BossFaceSummary(twinPattern)}";
             else
             {
                 var type = focus.Type;
@@ -607,7 +635,7 @@ namespace Yeobaek
                 var row = ItemAt(bossRows, i, allyTabPrefab, bossBar);
                 string health = $"{L.Text(boss.Type.sharedBoss ? "양면" : Cell.SideName(boss.At.side))} · ♥ {boss.Hp}/{boss.Max}";
                 string warning = L.Text(battle.BossWarning(boss));
-                if (battle.SharedBossPattern(boss) is BossPattern pattern) warning += $" · {L.Format("피해 {0}", pattern.damage)}";
+                if (battle.ActiveBossPattern(boss) is BossPattern pattern) warning += $" · {L.Format("피해 {0}", pattern.damage)}";
                 row.Bind(L.Text(boss.Type.name), health,
                     boss.Hp <= 0 ? L.Text("처치") : battle.ResonanceCancelled ? L.Text("공명 취소") : warning,
                     art: battle.CollapseBonus(boss) > 0 ? collapseIcon : null);
@@ -629,6 +657,27 @@ namespace Yeobaek
             "linkedArea" => "양면 인접 공격", "linkedLine" => "양면 직선 공격",
             "knight" => "돌진 · 회전", "tracker" => "근접 · 관통", _ => "근접"
         });
+
+        private static string BossFaceSummary(BossPattern pattern) =>
+            L.Format("앞 {0} · 뒤 {1}", BossShapeText(pattern, 0), BossShapeText(pattern, 1));
+
+        private static string BossShapeText(BossPattern pattern, int side) =>
+            L.Text(Battle.BossFaceShape(pattern, side) switch
+            {
+                "rowBand" => "가로 띠",
+                "columnBand" => "세로 띠",
+                "cross" => "십자",
+                "wideCross" => "넓은 십자",
+                "diamond" => "마름모",
+                "diamondRing" => "마름모 테두리",
+                "square" => "사각 범위",
+                "squareRing" => "사각 테두리",
+                "diagonals" => "대각선",
+                "checker" => "체크무늬",
+                "splitRows" => "갈라진 가로줄",
+                "splitColumns" => "갈라진 세로줄",
+                _ => ""
+            });
 
         private void BindCard(NotebookItem item, Battle battle, Card card, ActionPreview preview, Hit hit,
             string status, bool used = false)
@@ -656,6 +705,8 @@ namespace Yeobaek
         {
             if (reason == "미사용 주사위를 선택하세요.") return L.Text("주사위 필요");
             if (reason == "현재 사용할 수 있는 대상이 없습니다.") return L.Text("대상 없음");
+            if (reason == "이번 턴 이 면에서는 방어 카드가 봉인됐습니다.") return L.Text("방어 봉인");
+            if (reason == "이번 턴 이 면에서는 양면 전환이 봉인됐습니다.") return L.Text("전환 봉인");
             if (card.Cross) return L.Text("전환 불가");
             return L.Text("사용 불가");
         }
@@ -692,7 +743,8 @@ namespace Yeobaek
                             "damage" => $"-{e.Amount}", "heal" => $"+{e.Amount}", "shield" => $"◇ +{e.Amount}",
                             "absorb" => $"◇ -{e.Amount}", "evade" => L.Text("회피"), _ => null
                         };
-                        board.DrawEffect(e.Kind, at, label, game.Speed);
+                        string effect = e.Kind is "summon" or "pageLink" ? "flip" : e.Kind;
+                        board.DrawEffect(effect, at, label, game.Speed);
                     }
                 }
             }

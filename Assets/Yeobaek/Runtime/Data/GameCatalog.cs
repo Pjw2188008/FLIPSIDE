@@ -52,7 +52,10 @@ namespace Yeobaek
             // Unity's inline serialization may turn a null reference into a default object.
             foreach (var pair in rules.stages.Concat(rules.chapters.SelectMany(c => c.pages))
                 .Zip(copy.stages.Concat(copy.chapters.SelectMany(c => c.pages)), (source, target) => (source, target)))
+            {
                 if (pair.source.mapEffect == null) pair.target.mapEffect = null;
+                if (pair.source.pageLink == null) pair.target.pageLink = null;
+            }
             return copy;
         }
     }

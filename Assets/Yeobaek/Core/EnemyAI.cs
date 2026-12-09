@@ -65,14 +65,23 @@ namespace Yeobaek
         }
 
         public string BossWarning(Enemy e) => e?.Boss == true ? e.Intent?.Attack?.Name : null;
+        public BossPattern ActiveBossPattern(Enemy e) => e?.Boss == true ? e.Intent?.Attack?.Pattern : null;
+        public bool BossCanBeInterrupted => !ResonanceCancelled &&
+            Alive.Any(e => e.Boss && e.Intent?.Attack?.Resonance == true);
+        public IEnumerable<(BossActionLock action, int side)> BossLocks => Phase == Phase.Battle
+            ? Alive.Where(e => e.Boss).Select(e => e.Intent?.Attack)
+                .Where(attack => attack?.Pattern != null && attack.Pattern.actionLock != BossActionLock.None && attack.LockedSide >= 0)
+                .Select(attack => (attack.Pattern.actionLock, attack.LockedSide)).Distinct()
+            : Enumerable.Empty<(BossActionLock, int)>();
+
+        private bool BossBlocks(BossActionLock action, int side) => BossLocks.Contains((action, side));
+
         public int CollapseBonus(Enemy e) => e.Type.sharedBoss && e.ExposedTurn == Turn && Phase == Phase.Battle
             ? e.Type.stormExposureBonus : 0;
 
         public BossPattern SharedBossPattern(Enemy enemy)
         {
-            var patterns = Chapter?.patterns;
-            return enemy.Type.sharedBoss && patterns?.Length > 0 && enemy.PatternIndex > 0
-                ? patterns[(enemy.PatternIndex - 1) % patterns.Length] : null;
+            return enemy.Type.sharedBoss ? enemy.Intent?.Attack?.Pattern : null;
         }
 
         private Attack SharedBossAttack(Enemy boss)
@@ -80,68 +89,126 @@ namespace Yeobaek
             var patterns = Chapter?.patterns;
             if (patterns == null || patterns.Length == 0) return null;
             var pattern = patterns[boss.PatternIndex++ % patterns.Length];
-            Cell Center(int side)
-            {
-                var origin = new Cell(side, boss.At.x, boss.At.y);
-                return LivingAllies.Where(ally => ally.At.side == side).OrderBy(ally => ally.At.Distance(origin))
-                    .Select(ally => ally.At).DefaultIfEmpty(origin).First();
-            }
-            IEnumerable<Cell> Near(Cell center, bool diagonal) => BoardCells(center.side).Where(q => diagonal
-                ? q != center && Math.Max(Math.Abs(q.x - center.x), Math.Abs(q.y - center.y)) <= Math.Max(0, pattern.radius)
-                : q.Distance(center) <= Math.Max(0, pattern.radius));
-            var tiles = pattern.shape switch
-            {
-                "splitCut" => BoardCells(0).Where(q => q.y == pattern.center)
-                    .Concat(BoardCells(1).Where(q => q.x == pattern.backCenter)),
-                "foldedCross" => Near(Center(0), false).Concat(Near(Center(1), false)),
-                "pressureBurst" => Near(boss.At, true).Concat(Near(boss.At.Reverse, true)),
-                _ => Enumerable.Empty<Cell>()
-            };
-            return MakeAttack(pattern.name, pattern.damage, tiles, "pierce");
+            var tiles = DualBossTiles(pattern, boss.At, boss.At.Reverse);
+            return SetBossPattern(MakeAttack(pattern.name, pattern.damage, tiles, "pierce"), pattern, Player.At.side);
         }
 
-        private int twinPattern, twinHitMask;
+        private int twinPattern, bossHitMask;
+        private bool twinsSplitEnemyTurn;
         public bool ResonanceCancelled { get; private set; }
+
+        private static Attack SetBossPattern(Attack attack, BossPattern pattern, int lockedSide)
+        {
+            attack.Pattern = pattern;
+            attack.LockedSide = lockedSide;
+            attack.Stain = pattern.shape == "stain";
+            attack.Resonance = pattern.shape == "resonance" || pattern.interruptOnBothFaces;
+            return attack;
+        }
 
         private void PrepareTwinAttacks()
         {
             ResonanceCancelled = false;
-            twinHitMask = 0;
+            bossHitMask = 0;
             var twins = Alive.Where(e => e.Twin).ToArray();
             var patterns = Chapter?.patterns;
             if (twins.Length == 0 || patterns == null || patterns.Length == 0) return;
             var pattern = Enumerable.Range(0, patterns.Length)
                 .Select(_ => patterns[twinPattern++ % patterns.Length])
                 .FirstOrDefault(p => p.shape != "resonance" || twins.Length > 1);
+            if (pattern == null) return;
+            var front = twins.FirstOrDefault(twin => twin.At.side == 0)?.At ?? twins[0].At.Reverse;
+            var back = twins.FirstOrDefault(twin => twin.At.side == 1)?.At ?? twins[0].At.Reverse;
+            var tiles = DualBossTiles(pattern, front, back);
             foreach (var twin in twins)
             {
                 twin.Intent = MakePlan(twin.At);
-                if (pattern == null) continue;
                 int side = twin.At.side;
-                var aim = LivingAllies.Where(a => a.At.side == side).OrderBy(a => a.At.Distance(twin.At))
-                    .Select(a => a.At).DefaultIfEmpty(new Cell(side, Hero.At.x, Hero.At.y)).First();
-                if (pattern.shape == "pulse")
-                    aim = new Cell(side, Hero.At.x, Hero.At.y);
-                var tiles = pattern.shape switch
-                {
-                    "cut" => BoardCells(side).Where(q => side == 0 ? q.y == Math.Min(Height - 1, pattern.center) : q.x == Math.Min(Width - 1, pattern.center)),
-                    "pulse" or "resonance" => BoardCells(side).Where(q => q.Distance(aim) <= pattern.radius),
-                    _ => new[] { aim }.Where(Contains)
-                };
-                twin.Intent.Attack = MakeAttack(pattern.name, pattern.damage, tiles, "pierce");
-                twin.Intent.Attack.Stain = pattern.shape == "stain";
-                twin.Intent.Attack.Resonance = pattern.shape == "resonance";
+                int lockedSide = twins.Length == 1 || side == Player.At.side ? Player.At.side : -1;
+                twin.Intent.Attack = SetBossPattern(MakeAttack(pattern.name, pattern.damage, tiles, "pierce"), pattern, lockedSide);
             }
         }
 
-        private void NoteTwinHit(Enemy twin)
+        public static string BossFaceShape(BossPattern pattern, int side)
         {
-            twinHitMask |= 1 << twin.At.side;
-            if ((twinHitMask != 3 && twin.Hp > 0) || ResonanceCancelled ||
-                !Enemies.Any(e => e.Twin && e.Intent?.Attack?.Resonance == true)) return;
+            var front = string.IsNullOrEmpty(pattern.frontShape) ? "rowBand" : pattern.frontShape;
+            return side == 0 ? front : string.IsNullOrEmpty(pattern.backShape) || front == pattern.backShape
+                ? front == "columnBand" ? "rowBand" : "columnBand"
+                : pattern.backShape;
+        }
+
+        private Cell[] DualBossTiles(BossPattern pattern, Cell front, Cell back)
+        {
+            return BossFaceTiles(pattern, front).Concat(BossFaceTiles(pattern, back)).ToArray();
+        }
+
+        private IEnumerable<Cell> BossFaceTiles(BossPattern pattern, Cell origin)
+        {
+            int side = origin.side;
+            var allies = LivingAllies.ToArray();
+            var aim = pattern.shape switch
+            {
+                "cut" or "splitCut" => new Cell(side, Math.Max(0, Math.Min(Width - 1, pattern.backCenter)),
+                    Math.Max(0, Math.Min(Height - 1, pattern.center))),
+                "pressureBurst" => origin,
+                "mirrorVeil" => allies.Where(ally => ally.At.side != side).OrderBy(ally => ally.At.Distance(origin))
+                    .Select(ally => ally.At.Reverse).DefaultIfEmpty(origin).First(),
+                _ => allies.Where(ally => ally.At.side == side).OrderBy(ally => ally.At.Distance(origin))
+                    .Select(ally => ally.At).DefaultIfEmpty(origin).First()
+            };
+            var shape = BossFaceShape(pattern, side);
+            int radius = Math.Max(2, pattern.radius);
+            bool Attacks(Cell q)
+            {
+                int dx = Math.Abs(q.x - aim.x);
+                int dy = Math.Abs(q.y - aim.y);
+                return shape switch
+                {
+                    "rowBand" => dy <= 1,
+                    "columnBand" => dx <= 1,
+                    "cross" => Math.Min(dx, dy) == 0 && Math.Max(dx, dy) <= radius,
+                    "wideCross" => Math.Min(dx, dy) <= 1 && Math.Max(dx, dy) <= radius,
+                    "diamond" => dx + dy <= radius,
+                    "diamondRing" => dx + dy == radius || dx + dy == radius - 1,
+                    "square" => Math.Max(dx, dy) <= radius,
+                    "squareRing" => Math.Max(dx, dy) == radius,
+                    "diagonals" => Math.Abs(dx - dy) <= 1 && Math.Max(dx, dy) <= radius,
+                    "checker" => q.Distance(aim) % 2 == 0 && Math.Max(dx, dy) <= radius,
+                    "splitRows" => dy == 1 || dy == 2,
+                    "splitColumns" => dx == 2 || dx == 3,
+                    _ => false
+                };
+            }
+            var threatened = new HashSet<Cell>(BoardCells(side).Where(Attacks));
+            // A telegraph must allow a normal move when there is a passable route.
+            foreach (var ally in allies.Where(ally => ally.At.side == side && threatened.Contains(ally.At)))
+            {
+                int move = Math.Max(2, Rules.Card("move")?.distance ?? 3);
+                var exits = Points(ally.At, move).Where(step =>
+                    MapEffect?.kind != MapEffectKind.Storm || !MapEffect.allies || !mapForecast.Contains(step.At)).ToArray();
+                if (exits.Length == 0 || exits.Any(step => !threatened.Contains(step.At))) continue;
+                var opening = exits.OrderBy(step => Math.Abs(move - step.Distance)).ThenBy(step => step.At.y)
+                    .ThenBy(step => step.At.x).First();
+                threatened.Remove(opening.At);
+            }
+            return BoardCells(side).Where(threatened.Contains);
+        }
+
+        private Cell[] BossAttackTiles(Enemy boss, Attack attack)
+        {
+            bool split = Phase == Phase.Enemy ? twinsSplitEnemyTurn : Alive.Count(enemy => enemy.Twin) > 1;
+            return boss.Twin && split ? attack.Tiles.Where(q => q.side == boss.At.side).ToArray() : attack.Tiles;
+        }
+
+        private void NoteBossHit(Enemy boss, Cell at)
+        {
+            if (boss.Twin) bossHitMask |= 1 << boss.At.side;
+            else if (boss.Type.sharedBoss) bossHitMask |= 1 << at.side;
+            if ((bossHitMask != 3 && (!boss.Twin || boss.Hp > 0)) || ResonanceCancelled ||
+                !Enemies.Any(e => e.Boss && e.Intent?.Attack?.Resonance == true)) return;
             ResonanceCancelled = true;
             Log("공명 공격이 취소되었습니다.");
-            Emit("resonanceCancelled", twin.At);
+            Emit("resonanceCancelled", at);
         }
 
         private List<Charge> Charges(Enemy e, HashSet<Cell> held)
@@ -261,7 +328,7 @@ namespace Yeobaek
             {
                 var attack = e.Intent?.Attack;
                 if (attack?.Resonance == true && ResonanceCancelled) return result;
-                result.Now = result.After = attack?.Tiles ?? Array.Empty<Cell>();
+                result.Now = result.After = attack == null ? Array.Empty<Cell>() : BossAttackTiles(e, attack);
                 result.Piercing = attack?.Style == "pierce";
                 return result;
             }

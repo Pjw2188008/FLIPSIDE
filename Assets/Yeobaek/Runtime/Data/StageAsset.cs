@@ -30,6 +30,11 @@ namespace Yeobaek
 
         public enum Reward { Card, Augment }
 
+        [Serializable] private sealed class SummonWave
+        {
+            public EnemyPlacement[] front = Array.Empty<EnemyPlacement>(), back = Array.Empty<EnemyPlacement>();
+        }
+
         [SerializeField] private string title, subtitle;
         [Min(1)] [SerializeField] private int width = 7, height = 7;
         [Tooltip("0 = 앞면, 1 = 뒷면. x와 y는 왼쪽 위 (0, 0) 기준입니다.")]
@@ -40,6 +45,10 @@ namespace Yeobaek
         [SerializeField] private MapEffectAsset mapEffect;
         [SerializeField] private MapZone[] mapZones = Array.Empty<MapZone>();
         [SerializeField] private MapLine[] mapLines = Array.Empty<MapLine>();
+        [SerializeField] private bool usePageLink;
+        [SerializeField] private PageLink pageLink = new PageLink();
+        [Min(0)] [SerializeField] private int summonInterval, summonLimit;
+        [SerializeField] private SummonWave[] bossWaves = Array.Empty<SummonWave>();
         public MapEffectAsset MapEffect => mapEffect;
 
         public Stage ToRules()
@@ -52,7 +61,14 @@ namespace Yeobaek
                 map = new[] { front, back }.SelectMany((face, side) => face.terrain
                     .Where(p => p.terrain != null).Select(p => new Tile { id = p.terrain.Rules.id, at = At(side, p.coordinate) })).ToArray(),
                 rewards = rewards.Select(r => r == Reward.Card ? "card" : "augment").ToArray(),
-                mapEffect = mapEffect == null ? null : mapEffect.Rules.WithLayout(mapZones, mapLines)
+                mapEffect = mapEffect == null ? null : mapEffect.Rules.WithLayout(mapZones, mapLines),
+                pageLink = usePageLink ? pageLink : null,
+                summonInterval = summonInterval, summonLimit = summonLimit,
+                bossWaves = bossWaves.Select(wave => new BossWave
+                {
+                    foes = new[] { wave.front, wave.back }.SelectMany((face, side) => face.Where(p => p.enemy != null)
+                        .Select(p => new Placement { kind = p.enemy.Rules.id, at = At(side, p.coordinate) })).ToArray()
+                }).ToArray()
             };
         }
 

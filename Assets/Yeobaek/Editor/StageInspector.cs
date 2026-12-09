@@ -17,6 +17,13 @@ namespace Yeobaek
             EditorGUILayout.PropertyField(serializedObject.FindProperty("width"), new GUIContent("전장 너비"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("height"), new GUIContent("전장 높이"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("mapEffect"), new GUIContent("맵 효과"));
+            var usePageLink = serializedObject.FindProperty("usePageLink");
+            EditorGUILayout.PropertyField(usePageLink, new GUIContent("양면 연결점 사용"));
+            if (usePageLink.boolValue)
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("pageLink"), new GUIContent("연결점 좌표와 보호막"), true);
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("summonInterval"), new GUIContent("보스 소환 주기"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("summonLimit"), new GUIContent("소환된 적 동시 한도"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("bossWaves"), new GUIContent("보스 소환 파동"), true);
             if (serializedObject.FindProperty("mapEffect").objectReferenceValue != null)
             {
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("mapZones"), new GUIContent("구역 덮어쓰기 (선택)"), true);

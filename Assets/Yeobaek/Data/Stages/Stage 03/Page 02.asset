@@ -119,3 +119,8 @@ MonoBehaviour:
     - side: 1
       x: 6
       y: 4
+  usePageLink: 1
+  pageLink:
+    x: 4
+    y: 6
+    shield: 3

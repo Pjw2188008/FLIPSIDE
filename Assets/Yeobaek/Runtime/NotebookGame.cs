@@ -17,6 +17,7 @@ namespace Yeobaek
         [SerializeField] private GameSettings settings;
         [SerializeField] private GameAudio audioPlayer;
         [SerializeField] private StageAsset practiceStage;
+        [Tooltip("고정 시드와 원본 전장 배치로 캠페인을 시작합니다.")]
         [SerializeField] private bool fixedSeed;
         [SerializeField] private uint seed = 42;
 
@@ -46,6 +47,7 @@ namespace Yeobaek
         public enum LeaveChoice { None, Title, Quit }
         public enum ThreatMode { Off, Attack, Movement, AfterMove, All }
         public ThreatMode Threat { get; private set; }
+        public bool ShowBossRanges { get; private set; } = true;
         public Battle Battle { get; private set; }
         public int ViewedSide { get; private set; }
         public int Speed { get; private set; } = 1;
@@ -177,7 +179,7 @@ namespace Yeobaek
         private void StartCampaign()
         {
             guide.Reset();
-            Battle = new Battle(catalog.CreateRules(), fixedSeed ? seed : (uint?)null);
+            Battle = new Battle(catalog.CreateRules(), fixedSeed ? seed : (uint?)null, varyEncounters: !fixedSeed);
             Battle.StartStage();
             audioPlayer.SetMenuMusic(false);
             EnterBattle();
@@ -189,10 +191,10 @@ namespace Yeobaek
             Battle.Phase == Phase.Battle && !Battle.ChoosingReroll;
         public int DeveloperDiceCount => Battle.DraftPending ? Battle.DiceToKeep : Battle.Dice.Length;
 
-        public bool StartDeveloperPage(int chapterIndex, int pageIndex, string recruitId, uint runSeed)
+        public bool StartDeveloperPage(int chapterIndex, int pageIndex, string recruitId, uint runSeed, bool varyEncounters = false)
         {
             if (!CanUseDeveloperTools) return false;
-            var preview = new Battle(catalog.CreateRules(), runSeed);
+            var preview = new Battle(catalog.CreateRules(), runSeed, varyEncounters: varyEncounters);
             if (!preview.StartDeveloperPage(chapterIndex, pageIndex, recruitId)) return false;
             guide.Reset();
             Battle = preview;
@@ -556,6 +558,13 @@ namespace Yeobaek
         public void HoverAugment(string description) { if (AugmentHint != description) { AugmentHint = description; Refresh(); } }
         public void ClearFocus() { FocusId = -1; Threat = ThreatMode.Off; Refresh(); }
 
+        public void ToggleBossRanges()
+        {
+            if (!CanInspectEnemy || !Battle.Alive.Any(enemy => enemy.Boss)) return;
+            ShowBossRanges = !ShowBossRanges;
+            Refresh();
+        }
+
         public void SetThreat(ThreatMode mode)
         {
             if (!CanInspectEnemy) return;
@@ -691,7 +700,7 @@ namespace Yeobaek
                 float duration = frame.Kind switch
                 {
                     "move" => enemyStep, "flip" => pageTurnTime, "attack" => attackTime,
-                    "impact" or "guard" or "settle" => damageTime, _ => framePause
+                    "impact" or "guard" or "settle" or "summon" => damageTime, _ => framePause
                 };
                 yield return Animate(duration, null);
             }
@@ -780,7 +789,7 @@ namespace Yeobaek
             {
                 if (HoveredCard != null && DieIndex >= 0 && !CardAvailable(HoveredCard))
                     return GameLanguage.RuleMessage(Battle.Describe(HoveredCard, DieIndex).Reason);
-                return Battle.TerrainAt(Battle.Player.At) == "tear" ? GameLanguage.RuleMessage(Battle.TearError()) : "";
+                return Battle.AtPagePassage ? GameLanguage.RuleMessage(Battle.TearError()) : "";
             }
             if (action.Reason.Length > 0) return GameLanguage.RuleMessage(action.Reason);
             if (GuideStep == FirstBattleGuide.Step.Pierce && !action.Pierce) return GameLanguage.Text("양면 관통을 선택하세요.");

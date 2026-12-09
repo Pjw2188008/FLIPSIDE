@@ -9,6 +9,7 @@ namespace Yeobaek
     {
         [SerializeField] private int chapterIndex, pageIndex, recruitIndex = 1;
         [SerializeField] private long seed = 42;
+        [SerializeField] private bool varyEncounters = true;
         [SerializeField] private string dice = "";
         private GameCatalog catalog;
         private Rules rules;
@@ -78,9 +79,10 @@ namespace Yeobaek
                 if (recruitIndex > 0) recruitId = availableRecruits[recruitIndex - 1].id;
             }
             seed = Math.Max(0L, Math.Min(uint.MaxValue, EditorGUILayout.LongField("고정 시드", seed)));
+            varyEncounters = EditorGUILayout.Toggle("전장 배치 섞기", varyEncounters);
             using (new EditorGUI.DisabledScope(!game.CanUseDeveloperTools || pages.Length == 0))
                 if (GUILayout.Button("이 페이지 시작"))
-                    feedback = game.StartDeveloperPage(chapterIndex, pageIndex, recruitId, (uint)seed)
+                    feedback = game.StartDeveloperPage(chapterIndex, pageIndex, recruitId, (uint)seed, varyEncounters)
                         ? null : "선택한 페이지나 영입 데이터를 확인하세요.";
         }
 

@@ -60,3 +60,8 @@ MonoBehaviour:
       coordinate: {x: 8, y: 2}
   rewards: 00000000
   mapEffect: {fileID: 11400000, guid: 3a7af3008ca3b994ab9b84f335f8ddb9, type: 2}
+  usePageLink: 1
+  pageLink:
+    x: 4
+    y: 6
+    shield: 3

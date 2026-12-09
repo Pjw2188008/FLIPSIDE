@@ -78,6 +78,7 @@ namespace Yeobaek
         public string FlipRestriction => FlipRestrictionFor(Player);
         private string FlipRestrictionFor(Ally ally)
         {
+            if (BossBlocks(BossActionLock.Flip, ally.At.side)) return "이번 턴 이 면에서는 양면 전환이 봉인됐습니다.";
             if (ally.Flips >= Math.Max(1, Rules.tactics.flipsPerTurn)) return "이번 턴 양면 전환 완료";
             if (ally.LastFlip != int.MinValue && ally.LastFlip < Turn && Turn - ally.LastFlip <= Math.Max(0, Rules.tactics.flipCooldown))
                 return "이전 턴에 전환하여 현재 사용 불가";
@@ -90,6 +91,8 @@ namespace Yeobaek
             Blocked(Player.At.Reverse) || MapPreventsEntry(Player.At.Reverse) ? "반대 면에 장애물 존재" : "";
 
         private uint seed;
+        private readonly uint encounterSeed;
+        private readonly bool varyEncounters;
         private readonly Func<int> injectedDie;
         private readonly Queue<string> rewards = new Queue<string>();
         private int lastFlip { get => Player.LastFlip; set => Player.LastFlip = value; }
@@ -148,10 +151,12 @@ namespace Yeobaek
         private static int CountUses(Dictionary<string, int> uses, string id)
             => uses.TryGetValue(id, out int count) ? count : 0;
 
-        public Battle(Rules rules, uint? seed = null, Func<int> injectedDie = null)
+        public Battle(Rules rules, uint? seed = null, Func<int> injectedDie = null, bool varyEncounters = false)
         {
             Rules = rules;
             this.seed = seed ?? unchecked((uint)DateTime.UtcNow.Ticks);
+            encounterSeed = this.seed;
+            this.varyEncounters = varyEncounters;
             this.injectedDie = injectedDie;
             Player = new Ally { Id = -1, At = new Cell(0, 2, 4), Hp = rules.playerHp, Max = rules.playerHp };
             Player.Collection.AddRange(rules.starter);
@@ -201,11 +206,15 @@ namespace Yeobaek
             Events.Clear();
             Map.Clear();
             ResetMapEffect();
+            plannedSummons.Clear();
+            LinkedSides = 0;
             Player = Hero;
             foreach (var tile in Stage.map.Where(t => Contains(t.at))) Map[tile.at] = tile.id;
-            Enemies.Clear();
-            Enemies.AddRange(Stage.foes.Where(f => Contains(f.at)).Select((foe, id) => Spawn(foe.kind, foe.at, id)));
+            var foes = Stage.foes.Where(f => Contains(f.at)).ToArray();
             var starts = new[] { Stage.start }.Concat(Stage.allyStarts ?? Array.Empty<Cell>()).ToArray();
+            if (varyEncounters) foes = VaryEncounter(foes, starts);
+            Enemies.Clear();
+            Enemies.AddRange(foes.Select((foe, id) => Spawn(foe.kind, foe.at, id)));
             var occupied = new HashSet<Cell>();
             for (int i = 0; i < party.Count; i++)
             {
@@ -234,6 +243,7 @@ namespace Yeobaek
             trackerFallback = null;
             Turn++;
             ForecastMapEffect();
+            ForecastSummons();
             Stats.Turns++;
             if (Player.Hp == 0) Player = Hero;
             foreach (var ally in party)
@@ -380,6 +390,7 @@ namespace Yeobaek
                 Log("[패배] 기록이 여기서 끝났습니다.");
                 return true;
             }
+            DismissSummons();
             if (Alive.Any()) return false;
             ResetMapEffect();
             if (Effect(AugmentEffect.VictoryHeal) is Augment recovery)
