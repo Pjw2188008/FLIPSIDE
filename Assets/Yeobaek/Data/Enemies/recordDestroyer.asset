@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c2a190b9764ac54e9a76214ebbc5e0e, type: 3}
+  m_Name: recordDestroyer
+  m_EditorClassIdentifier:
+  rules:
+    id: recordDestroyer
+    name: "\uAE30\uB85D\uC758 \uD30C\uAD34\uC790"
+    description: "\uC591\uBA74 \uACF5\uC720 \uCCB4\uB825. \uD3ED\uD48D\uC5D0 \uCCB4\uB825\uC744 \uC783\uC73C\uBA74 \uD544\uC555 \uBD95\uAD34\uAC00 \uBC1C\uC0DD\uD569\uB2C8\uB2E4."
+    pattern: boss
+    ai: recordDestroyer
+    hp: 108
+    damage: 0
+    movement: 0
+    range: 0
+    shield: 0
+    charge: 0
+    sweep: 0
+    pulse: 0
+    push: 0
+    stormExposureBonus: 2
+    crossMovement: 0
+    crossAttack: 1
+    sharedBoss: 1
+    preferPressureEcho: 0
+  unitPrefab: {fileID: 9106479331883738267, guid: 94c1e06535df4c429aac1b5738b86224, type: 3}

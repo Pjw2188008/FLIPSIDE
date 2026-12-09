@@ -31,9 +31,9 @@ namespace Yeobaek
         public Ally AllyAt(Cell at) => LivingAllies.FirstOrDefault(a => a.At == at);
 
         public string TerrainAt(Cell at) => Map.TryGetValue(at, out string id) ? id : null;
-        public bool Blocked(Cell at) => TerrainAt(at) is "wall" or "erasable" or "linked";
+        public bool Blocked(Cell at) => mapRemoved.Contains(at) || TerrainAt(at) is "wall" or "erasable" or "linked";
         public bool Free(Cell at, Enemy except = null)
-            => Contains(at) && !Blocked(at) && FoeAt(at, except) == null && AllyAt(at) == null;
+            => Contains(at) && !Blocked(at) && !MapPreventsEntry(at) && FoeAt(at, except) == null && AllyAt(at) == null;
 
         private static Cell[] Append(Cell[] path, Cell at)
         {

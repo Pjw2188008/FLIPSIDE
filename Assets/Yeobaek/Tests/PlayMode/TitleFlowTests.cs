@@ -487,6 +487,25 @@ namespace Yeobaek.Tests
             Assert.That(game.Battle.Hero.Hp, Is.EqualTo(game.Battle.Hero.Max));
             Assert.That(game.ClearDeveloperEncounter(), Is.True);
             yield return Unlocked(game);
+            Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Loadout));
+            game.NextPage();
+            yield return Unlocked(game);
+            Assert.That((game.Battle.ChapterNumber, game.Battle.PageNumber), Is.EqualTo((3, 1)));
+            Assert.That(game.Battle.Alive.Count(), Is.EqualTo(8));
+            Assert.That(GameObject.Find("MainBoard").GetComponentsInChildren<BoardCellView>().Length, Is.EqualTo(81));
+            Assert.That(GameObject.Find("MapEffect"), Is.Not.Null);
+            Assert.That(game.Battle.Rules.DeveloperRecruits(2).Select(a => a.id), Is.EquivalentTo(new[] { "stylus", "shooter" }));
+            Assert.That(game.StartDeveloperPage(0, 0, "stylus", 42), Is.False);
+            Assert.That(game.StartDeveloperPage(2, 0, "stylus", 42), Is.True);
+            yield return Unlocked(game);
+            Assert.That(game.Battle.Party[1].Type.id, Is.EqualTo("stylus"));
+            Assert.That(GameObject.Find("AlliedUnits").transform.childCount, Is.EqualTo(2));
+            Assert.That(game.StartDeveloperPage(2, 3, "shooter", 42), Is.True);
+            yield return Unlocked(game);
+            Assert.That(game.Battle.Party[1].Type.id, Is.EqualTo("shooter"));
+            Assert.That(HasText("TwinHealth", GameLanguage.Text("기록의 파괴자")), Is.True);
+            Assert.That(game.ClearDeveloperEncounter(), Is.True);
+            yield return Unlocked(game);
             Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Won));
             Assert.That(GameObject.Find("ResultPanel"), Is.Not.Null);
 

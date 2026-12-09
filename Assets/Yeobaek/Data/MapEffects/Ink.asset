@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a99ac4939805514391059ee3aed0f1a, type: 3}
+  m_Name: Ink
+  m_EditorClassIdentifier: 
+  rules:
+    kind: 0
+    title: "\uC789\uD06C \uCE68\uC2DD"
+    summary: "\uC789\uD06C \uC704\uC5D0\uC11C \uB77C\uC6B4\uB4DC \uC885\uB8CC \uC2DC
+      \uD53C\uD574 {0}."
+    details: "\uB9E4 \uB77C\uC6B4\uB4DC \uC885\uB8CC \uC2DC \uAE30\uC874 \uC789\uD06C\uAC00
+      \uC544\uAD70\uACFC \uC801\uC5D0\uAC8C \uD53C\uD574 {0}\uC744 \uC90D\uB2C8\uB2E4.
+      {2}\uB77C\uC6B4\uB4DC\uB9C8\uB2E4 \uBCF4\uB77C\uC0C9 \uC608\uC815 \uCE78\uC73C\uB85C
+      \uD655\uC0B0\uD569\uB2C8\uB2E4."
+    interval: 3
+    damage: 2
+    shield: 0
+    maxPerFace: 20
+    cellsPerFace: 0
+    allies: 1
+    enemies: 1
+    zones:
+    - cells:
+      - side: 0
+        x: 1
+        y: 2
+      - side: 0
+        x: 7
+        y: 6
+      - side: 1
+        x: 1
+        y: 2
+      - side: 1
+        x: 7
+        y: 6
+    - cells:
+      - side: 0
+        x: 1
+        y: 1
+      - side: 0
+        x: 2
+        y: 2
+      - side: 0
+        x: 1
+        y: 3
+      - side: 0
+        x: 0
+        y: 2
+      - side: 0
+        x: 7
+        y: 5
+      - side: 0
+        x: 8
+        y: 6
+      - side: 0
+        x: 7
+        y: 7
+      - side: 0
+        x: 6
+        y: 6
+      - side: 1
+        x: 1
+        y: 1
+      - side: 1
+        x: 2
+        y: 2
+      - side: 1
+        x: 1
+        y: 3
+      - side: 1
+        x: 0
+        y: 2
+      - side: 1
+        x: 7
+        y: 5
+      - side: 1
+        x: 8
+        y: 6
+      - side: 1
+        x: 7
+        y: 7
+      - side: 1
+        x: 6
+        y: 6
+    lines: []
+    protectedCells: []
+  icon: {fileID: 21300000, guid: eac9f6519b97b304088d9d7a3bb8b544, type: 3}
+  mark: "\u25CF"
+  ink: {r: 0.27, g: 0.21, b: 0.32, a: 1}
+  forecast: {r: 0.56, g: 0.32, b: 0.66, a: 1}
+  activation: {fileID: 119161275886888367, guid: bc550603d375e864b9ea81f4a0bce430, type: 3}

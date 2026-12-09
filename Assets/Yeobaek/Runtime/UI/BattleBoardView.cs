@@ -22,6 +22,7 @@ namespace Yeobaek
         [SerializeField] private Sprite frontPaper, backPaper;
         [SerializeField] private MarkerPrefab[] markerPrefabs;
         [SerializeField] private EffectPrefab[] effectPrefabs;
+        [SerializeField] private MapTileView mapTilePrefab;
 
         private readonly List<BoardCellView> cells = new List<BoardCellView>();
         private int width, height;
@@ -102,6 +103,8 @@ namespace Yeobaek
             faceBacking.sprite = face == 0 ? frontPaper : backPaper;
             var battle = controller.Battle;
             Resize(battle.Width, battle.Height);
+            var mapAsset = battle.MapEffect == null ? null : controller.Catalog.MapEffect(battle.StageIndex);
+            var pressure = battle.MapPressurePreview(target).ToDictionary(hit => hit.cell, hit => hit.damage);
             foreach (var q in battle.BoardCells(side))
             {
                 var cell = View(q);
@@ -118,8 +121,17 @@ namespace Yeobaek
                     if (target?.Path?.Contains(q) == true) Mark(q, Marker.Path);
                 }
                 var hit = target?.Hits?.FirstOrDefault(x => x.At == q);
-                cell.Preview(hit != null && !miniature ? $"-{hit.Total}" : "");
+                string prediction = hit != null && !miniature ? $"-{hit.Total}" : "";
+                if (pressure.TryGetValue(q, out int echo)) prediction += $" ↔-{echo}";
+                if (!miniature && preview == null && focus?.Type.push > 0 &&
+                    controller.Threat == NotebookGame.ThreatMode.Attack && battle.Phase == Phase.Battle &&
+                    battle.EnemyPushPreview(focus, q) is Cell pushed)
+                    prediction = pushed.x > q.x ? "→" : pushed.x < q.x ? "←" : pushed.y > q.y ? "↓" : "↑";
+                cell.Preview(prediction.TrimStart());
             }
+            if (mapAsset != null && mapTilePrefab != null)
+                foreach (var mark in battle.MapMarks.Where(mark => mark.cell.side == side))
+                    View(mark.cell).MarkMap(mapTilePrefab, mapAsset, mark.kind);
             if (battle.Phase == Phase.Battle)
             {
                 var mode = controller.Threat;
@@ -154,7 +166,8 @@ namespace Yeobaek
                         ally, ally.At, false, battle.Party.Count > 1 && ally == battle.Player);
             foreach (var enemy in battle.Alive.Where(e => e.MirrorBoss || e.At.side == side))
                 Present(enemy.Id, controller.Catalog.Enemy(enemy.Type.id)?.UnitPrefab, enemy,
-                    new Cell(side, enemy.At.x, enemy.At.y), enemy.MirrorBoss && side == (battle.Turn % 2 == 1 ? 0 : 1),
+                    new Cell(side, enemy.At.x, enemy.At.y), enemy.Type.sharedBoss ? battle.CollapseBonus(enemy) > 0 :
+                        enemy.MirrorBoss && side == (battle.Turn % 2 == 1 ? 0 : 1),
                     focus == enemy || controller.Frame?.Enemy == enemy);
         }
 
@@ -202,7 +215,8 @@ namespace Yeobaek
         public void DrawEffect(string kind, Cell at, string label, int speed, Cell? from = null)
         {
             if (at.side != face || !game.Battle.Contains(at)) return;
-            var prefab = effectPrefabs.FirstOrDefault(p => p.kind == kind)?.prefab;
+            var prefab = kind == "mapEffect" ? game.Catalog.MapEffect(game.Battle.StageIndex)?.Activation :
+                effectPrefabs.FirstOrDefault(p => p.kind == kind)?.prefab;
             if (prefab == null) return;
             var item = Instantiate(prefab, effects, false);
             if (label == null) ((RectTransform)item.transform).sizeDelta = layout.cellSize;

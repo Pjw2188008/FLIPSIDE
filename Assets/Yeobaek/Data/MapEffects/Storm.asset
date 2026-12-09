@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a99ac4939805514391059ee3aed0f1a, type: 3}
+  m_Name: Storm
+  m_EditorClassIdentifier: 
+  rules:
+    kind: 4
+    title: "\uC9C0\uC6B0\uAC1C \uD3ED\uD48D"
+    summary: "\uC608\uC815\uB41C \uC904\uC758 \uC720\uB2DB\uC5D0 \uD53C\uD574 {0}.
+      \uC9C0\uC6B8 \uC218 \uC788\uB294 \uC7A5\uC560\uBB3C \uC81C\uAC70."
+    details: "{2}\uB77C\uC6B4\uB4DC\uB9C8\uB2E4 \uAC01 \uBA74\uC5D0 \uC9C0\uC815\uB41C
+      \uC904\uC744 \uACF5\uACA9\uD569\uB2C8\uB2E4. \uD53C\uD574 {0}\uC744 \uC8FC\uACE0
+      \uC9C0\uC6B8 \uC218 \uC788\uB294 \uC7A5\uC560\uBB3C\uB9CC \uC81C\uAC70\uD569\uB2C8\uB2E4.
+      \uC8FC\uD669\uC0C9 \uD45C\uC2DC\uAC00 \uBC1C\uB3D9 \uBC94\uC704\uC785\uB2C8\uB2E4."
+    interval: 3
+    damage: 3
+    shield: 0
+    maxPerFace: 0
+    cellsPerFace: 0
+    allies: 1
+    enemies: 1
+    zones: []
+    lines:
+    - side: 0
+      index: 3
+      column: 0
+    - side: 1
+      index: 5
+      column: 1
+    protectedCells: []
+  icon: {fileID: 21300000, guid: a5dc5a6e50d693a48b25a67a4c16c2a8, type: 3}
+  mark: '!'
+  ink: {r: 0.74, g: 0.36, b: 0.11, a: 1}
+  forecast: {r: 0.74, g: 0.36, b: 0.11, a: 1}
+  activation: {fileID: 5332701637379670277, guid: 77c34c7c45905e148bc3c1bedaa950b4, type: 3}

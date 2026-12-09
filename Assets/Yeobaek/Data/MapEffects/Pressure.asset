@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a99ac4939805514391059ee3aed0f1a, type: 3}
+  m_Name: Pressure
+  m_EditorClassIdentifier: 
+  rules:
+    kind: 3
+    title: "\uBC88\uC9C0\uB294 \uD544\uC555"
+    summary: "\uC9C1\uC811 \uACF5\uACA9\uC774 \uBC18\uB300 \uBA74 \uAC19\uC740 \uC88C\uD45C\uC5D0
+      \uD53C\uD574 {0}\uC744 \uC90D\uB2C8\uB2E4."
+    details: "\uD544\uC555 \uCE78\uC5D0\uC11C \uC544\uAD70\uC774\uB098 \uC801\uC774
+      \uC9C1\uC811 \uACF5\uACA9\uC744 \uBC1B\uC73C\uBA74 \uBC18\uB300 \uBA74 \uAC19\uC740
+      \uCE78\uC758 \uC720\uB2DB\uC774 \uD53C\uD574 {0}\uC744 \uBC1B\uC2B5\uB2C8\uB2E4.
+      \uD544\uC555 \uD53C\uD574\uB294 \uB2E4\uC2DC \uC804\uD30C\uB418\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
+    interval: 3
+    damage: 2
+    shield: 0
+    maxPerFace: 0
+    cellsPerFace: 0
+    allies: 1
+    enemies: 1
+    zones:
+    - cells:
+      - side: 0
+        x: 2
+        y: 2
+      - side: 0
+        x: 4
+        y: 2
+      - side: 0
+        x: 6
+        y: 2
+      - side: 0
+        x: 2
+        y: 4
+      - side: 0
+        x: 4
+        y: 4
+      - side: 0
+        x: 6
+        y: 4
+      - side: 0
+        x: 2
+        y: 6
+      - side: 0
+        x: 4
+        y: 6
+      - side: 0
+        x: 6
+        y: 6
+      - side: 1
+        x: 2
+        y: 2
+      - side: 1
+        x: 4
+        y: 2
+      - side: 1
+        x: 6
+        y: 2
+      - side: 1
+        x: 2
+        y: 4
+      - side: 1
+        x: 4
+        y: 4
+      - side: 1
+        x: 6
+        y: 4
+      - side: 1
+        x: 2
+        y: 6
+      - side: 1
+        x: 4
+        y: 6
+      - side: 1
+        x: 6
+        y: 6
+    lines: []
+    protectedCells: []
+  icon: {fileID: 21300000, guid: 42814e9cd26165242b11fab9ff65f7f8, type: 3}
+  mark: "\u2194"
+  ink: {r: 0.64, g: 0.23, b: 0.28, a: 1}
+  forecast: {r: 0.56, g: 0.32, b: 0.66, a: 1}
+  activation: {fileID: 4585085306647499730, guid: c3148a4b1904d75499b9ba8c5f9a3514, type: 3}

@@ -12,6 +12,33 @@ namespace Yeobaek.Tests
     public sealed class AuthoredAssetsTests
     {
         [Test]
+        public void ThirdNotebookRegistersFourEncountersAndKeepsEarlierBoards()
+        {
+            const string folder = "Assets/Yeobaek/Data/Stages/Stage 03";
+            var chapter = AssetDatabase.LoadAssetAtPath<CampaignStageAsset>(folder + "/Stage 03.asset");
+            Assert.That(chapter, Is.Not.Null);
+            var rules = chapter.ToRules();
+            Assert.That(rules.maxAllies, Is.EqualTo(2));
+            Assert.That(rules.pages.Select(p => p.mapEffect.kind), Is.EqualTo(new[] {
+                MapEffectKind.Blessing, MapEffectKind.Ink, MapEffectKind.Pressure, MapEffectKind.Storm
+            }));
+            Assert.That(rules.pages.All(p => p.width == 9 && p.height == 9), Is.True);
+            Assert.That(rules.pages.Select(p => p.foes.Length), Is.EqualTo(new[] { 8, 9, 10, 1 }));
+            Assert.That(rules.patterns.Select(p => p.damage), Is.EqualTo(new[] { 6, 5, 4 }));
+            Assert.That((rules.diceRollCount, rules.diceKeepCount), Is.EqualTo((7, 5)));
+            Assert.That(rules.recruits, Is.Empty);
+            const string effects = "Assets/Yeobaek/Data/MapEffects";
+            var assets = AssetDatabase.FindAssets("t:MapEffectAsset", new[] { effects })
+                .Select(guid => AssetDatabase.LoadAssetAtPath<MapEffectAsset>(AssetDatabase.GUIDToAssetPath(guid))).ToArray();
+            Assert.That(assets.Select(a => a.Rules.kind).Distinct().Count(), Is.EqualTo(6));
+            Assert.That(assets.All(a => a.Icon != null && a.Activation != null), Is.True);
+            var campaign = AuthoredBattle.Catalog().CreateRules();
+            Assert.That(campaign.chapters.Select(c => c.name).Last(), Is.EqualTo(rules.name));
+            Assert.That(campaign.stages.Concat(campaign.chapters[0].pages)
+                .All(p => p.width == 7 && p.height == 7 && p.mapEffect == null), Is.True);
+        }
+
+        [Test]
         public void InspectorTacticsSettingsReachNewBattles()
         {
             var catalog = Object.Instantiate(AuthoredBattle.Catalog());
@@ -42,7 +69,7 @@ namespace Yeobaek.Tests
             var data = AuthoredBattle.Catalog().CreateRules();
             Assert.That(data.cards.Length, Is.EqualTo(30));
             Assert.That(data.augments.Length, Is.EqualTo(20));
-            Assert.That(data.enemies.Length, Is.EqualTo(15));
+            Assert.That(data.enemies.Length, Is.EqualTo(19));
             Assert.That(data.stages.Select(s => s.foes.Length), Is.EqualTo(new[] { 4, 5, 6, 1 }));
             foreach (var stage in data.stages)
             {
@@ -93,7 +120,7 @@ namespace Yeobaek.Tests
         {
             var catalog = AuthoredBattle.Catalog();
             var rules = catalog.CreateRules();
-            var pages = rules.chapters.Single().pages;
+            var pages = rules.chapters[0].pages;
             Assert.That(pages.Select(p => p.foes.Length), Is.EqualTo(new[] { 4, 5, 6, 2 }));
             foreach (var page in pages)
             {

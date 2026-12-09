@@ -70,11 +70,12 @@ namespace Yeobaek
                 pageIndex = EditorGUILayout.Popup("페이지", Mathf.Clamp(pageIndex, 0, pages.Length - 1), pageLabels);
 
             string recruitId = null;
-            if (chapter?.maxAllies > 1 && chapter.recruits?.Length > 0)
+            var availableRecruits = rules.DeveloperRecruits(chapterIndex);
+            if (availableRecruits.Length > 0)
             {
-                var recruits = new[] { "주인공만" }.Concat(chapter.recruits.Select(a => a.name)).ToArray();
+                var recruits = new[] { "주인공만" }.Concat(availableRecruits.Select(a => a.name)).ToArray();
                 recruitIndex = EditorGUILayout.Popup("영입 아군", Mathf.Clamp(recruitIndex, 0, recruits.Length - 1), recruits);
-                if (recruitIndex > 0) recruitId = chapter.recruits[recruitIndex - 1].id;
+                if (recruitIndex > 0) recruitId = availableRecruits[recruitIndex - 1].id;
             }
             seed = Math.Max(0L, Math.Min(uint.MaxValue, EditorGUILayout.LongField("고정 시드", seed)));
             using (new EditorGUI.DisabledScope(!game.CanUseDeveloperTools || pages.Length == 0))

@@ -15,6 +15,7 @@ namespace Yeobaek
         private string terrainId;
         private TerrainView terrainView;
         private readonly Dictionary<Marker, RangeView> markers = new Dictionary<Marker, RangeView>();
+        private readonly Dictionary<MapMark, MapTileView> mapMarks = new Dictionary<MapMark, MapTileView>();
         private Action click, enter, exit;
         public RectTransform Rect => (RectTransform)transform;
 
@@ -38,7 +39,23 @@ namespace Yeobaek
             if (terrainView != null) terrainView.Present(terrain.Rules.mark, miniature);
         }
 
-        public void RefreshMarkers() { foreach (var marker in markers.Values) marker.gameObject.SetActive(false); }
+        public void RefreshMarkers()
+        {
+            foreach (var marker in markers.Values) marker.gameObject.SetActive(false);
+            foreach (var mark in mapMarks.Values) mark.gameObject.SetActive(false);
+        }
+
+        public void MarkMap(MapTileView prefab, MapEffectAsset asset, MapMark mark)
+        {
+            if (!mapMarks.TryGetValue(mark, out var view))
+            {
+                view = Instantiate(prefab, ranges, false);
+                mapMarks.Add(mark, view);
+            }
+            view.gameObject.SetActive(true);
+            view.transform.SetAsLastSibling();
+            view.Present(asset, mark);
+        }
         public void Mark(Marker key, RangeView prefab, bool miniature, int count)
         {
             if (prefab == null) return;

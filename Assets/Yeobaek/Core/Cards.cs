@@ -20,6 +20,7 @@ namespace Yeobaek
             tearUsed = true;
             Log("찢어진 종이를 통과했습니다.");
             Flip(Player.At.Reverse);
+            FinishPendingTears();
             return true;
         }
 
@@ -69,7 +70,7 @@ namespace Yeobaek
             int lost = Math.Min(enemy.Hp, amount - absorbed);
             enemy.Shield -= absorbed;
             enemy.Hp -= lost;
-            if (lost > 0 && enemy.Twin && Phase == Phase.Battle) NoteTwinHit(enemy);
+            if (count && lost > 0 && enemy.Twin && Phase == Phase.Battle) NoteTwinHit(enemy);
             if (count) Stats.Dealt += lost;
             Log($"{source} · {enemy.Type.name} 보호막 흡수 {absorbed}, 체력 감소 {lost}.");
             if (absorbed > 0) Emit("absorb", at, absorbed);
@@ -100,8 +101,10 @@ namespace Yeobaek
             Add(AugmentEffect.LowHpDamage, a => LowHp(a.threshold));
             Add(AugmentEffect.AfterMoveDamage, _ => momentum);
             Add(AugmentEffect.AfterFlipDamage, _ => bleed);
-            Add(AugmentEffect.CrossDamage, _ => at.side != Player.At.side);
-            hit.Weakness = enemy.MirrorBoss && at.side == (Turn % 2 == 1 ? 0 : 1) ? Rules.bossWeakness : 0;
+            Add(AugmentEffect.CrossDamage, _ => at.side != Player.At.side &&
+                (action.Pierce || card.id is "ink" or "pierce" || card.Cross));
+            hit.Weakness = enemy.Type.sharedBoss ? CollapseBonus(enemy) :
+                enemy.MirrorBoss && at.side == (Turn % 2 == 1 ? 0 : 1) ? Rules.bossWeakness : 0;
             hit.Total = Math.Max(0, action.Damage + situation + hit.Bonuses.Sum(b => b.value) + hit.Weakness);
             hit.Absorbed = Math.Min(enemy.Shield, hit.Total);
             hit.Lost = Math.Min(enemy.Hp, hit.Total - hit.Absorbed);
@@ -143,8 +146,13 @@ namespace Yeobaek
                 }
             }
             else if (card.id == "pierce") Add(new[] { at.Reverse }, at.Reverse);
-            else foreach (var q in BoardCells(at.side))
-                if (at.Distance(q) > 0 && at.Distance(q) <= preview.RangeLimit && ClearRay(at, q)) Add(new[] { q }, q);
+            else
+            {
+                foreach (var q in BoardCells(at.side))
+                    if (at.Distance(q) > 0 && at.Distance(q) <= preview.RangeLimit && ClearRay(at, q)) Add(new[] { q }, q);
+                foreach (var q in mapActive.Where(q => FoldAttack(at, q, preview.RangeLimit, enemy: false)))
+                    Add(new[] { q }, q);
+            }
         }
 
         private IEnumerable<Step> MoveOptions(Card card, int distance)
@@ -252,10 +260,11 @@ namespace Yeobaek
                     var enemy = FoeAt(reverse);
                     if (id == "swap")
                     {
-                        if (enemy?.Boss != false)
+                        if (enemy?.Boss != false || MapPreventsEntry(reverse) || MapPreventsEntry(at))
                         {
                             preview.Blocked.Add(reverse);
-                            return Fail(enemy != null ? "고정형 보스와 교환할 수 없습니다." : "대응 좌표에 교환할 적이 없습니다.");
+                            return Fail(MapPreventsEntry(reverse) || MapPreventsEntry(at) ? "반대 면에 장애물 존재" :
+                                enemy != null ? "고정형 보스와 교환할 수 없습니다." : "대응 좌표에 교환할 적이 없습니다.");
                         }
                         var hit = preview.Damage > 0 ? new List<Hit> { PreviewHit(preview, enemy, reverse) } : null;
                         preview.Options.Add(new Target { At = reverse, Swap = enemy, Hits = hit });
@@ -358,6 +367,7 @@ namespace Yeobaek
                 GainShield(preview.CardShield);
             }
             if (preview.Counter > 0) counterDamage = preview.Counter;
+            FinishPendingTears();
             CheckResult();
             return true;
         }
@@ -369,10 +379,12 @@ namespace Yeobaek
                 id == "throw" ? "projectile" : id == "slash" ? "line" : id == "spin" ? "area" : "melee";
             if (!preview.Card.Cross)
                 Emit("attack", target.At, detail: style, from: Player.At, tiles: target.Tiles);
+            var pressure = UniquePressure(target.Hits.Select(hit => PressureVictim(hit.Enemy, hit.At, hit.Total))).ToArray();
             foreach (var hit in target.Hits)
             {
                 foreach (var bonus in hit.Bonuses) Aug(bonus.id, $"피해 +{bonus.value}");
                 var enemy = hit.Enemy;
+                if (hit.Total > 0 && CollapseBonus(enemy) > 0) enemy.ExposedTurn = 0;
                 HurtEnemy(enemy, hit.Total, preview.Card.Cross ? enemy.At : hit.At, $"{preview.Card.name} · 피해 {hit.Total}");
                 if (preview.Push <= 0 || enemy.Hp <= 0 || enemy.Boss) continue;
                 var to = hit.At;
@@ -383,6 +395,7 @@ namespace Yeobaek
                 enemy.At = to;
                 Emit("push", to, from: hit.At, detail: enemy.Type.id);
             }
+            foreach (var hit in pressure) MapDamage(hit.unit, hit.at);
             first = momentum = bleed = false;
         }
 

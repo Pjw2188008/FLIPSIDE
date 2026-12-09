@@ -79,6 +79,10 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f73703690b3cf894b8fa0f77c3f5275b, type: 2}
   - {fileID: 11400000, guid: 085cf7a6d94e65541bde5c02a12dee6e, type: 2}
   - {fileID: 11400000, guid: 840f5f477f3a0cc41bd85d5b96254396, type: 2}
+  - {fileID: 11400000, guid: d95d3d6b5fa94763b6bc403454d2cbbc, type: 2}
+  - {fileID: 11400000, guid: fc77609586624bcca7c825827352e195, type: 2}
+  - {fileID: 11400000, guid: bc91ac53c9cb4ae08b7b10662799dc48, type: 2}
+  - {fileID: 11400000, guid: e8ab180f4be4485392e9d4df1dec11bc, type: 2}
   terrain:
   - {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
   - {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
@@ -93,6 +97,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0e42916059ab9154bbf768c504f59c04, type: 2}
   chapters:
   - {fileID: 11400000, guid: b23f662ab076a044ba68c0a8d2ba047c, type: 2}
+  - {fileID: 11400000, guid: f8de46cabe6b66348964bfe90286503d, type: 2}
   boss: {fileID: 11400000, guid: e290cda157033664ba87ca8f0c70b890, type: 2}
   starterCards:
   - {fileID: 11400000, guid: 0626df1927aa01a438cc99da1f1f9862, type: 2}

@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a99ac4939805514391059ee3aed0f1a, type: 3}
+  m_Name: Blessing
+  m_EditorClassIdentifier: 
+  rules:
+    kind: 5
+    title: "\uC5EC\uBC31\uC758 \uCD95\uBCF5"
+    summary: "\uCD95\uBCF5 \uCE78 \uC704\uC5D0\uC11C \uB77C\uC6B4\uB4DC \uC885\uB8CC
+      \uC2DC \uBCF4\uD638\uB9C9 +{1}."
+    details: "\uC544\uAD70\uACFC \uC801 \uBAA8\uB450 \uB9E4 \uB77C\uC6B4\uB4DC \uC885\uB8CC
+      \uC2DC \uCD95\uBCF5 \uCE78\uC5D0\uC11C \uBCF4\uD638\uB9C9 {1}\uC744 \uC5BB\uC2B5\uB2C8\uB2E4.
+      {2}\uB77C\uC6B4\uB4DC\uB9C8\uB2E4 \uC608\uC815\uB41C \uAD6C\uC5ED\uC73C\uB85C
+      \uC62E\uAE41\uB2C8\uB2E4."
+    interval: 3
+    damage: 0
+    shield: 3
+    maxPerFace: 4
+    cellsPerFace: 0
+    allies: 1
+    enemies: 1
+    zones:
+    - cells:
+      - side: 0
+        x: 2
+        y: 3
+      - side: 0
+        x: 6
+        y: 3
+      - side: 0
+        x: 2
+        y: 5
+      - side: 0
+        x: 6
+        y: 5
+      - side: 1
+        x: 2
+        y: 3
+      - side: 1
+        x: 6
+        y: 3
+      - side: 1
+        x: 2
+        y: 5
+      - side: 1
+        x: 6
+        y: 5
+    - cells:
+      - side: 0
+        x: 3
+        y: 2
+      - side: 0
+        x: 5
+        y: 2
+      - side: 0
+        x: 3
+        y: 6
+      - side: 0
+        x: 5
+        y: 6
+      - side: 1
+        x: 3
+        y: 2
+      - side: 1
+        x: 5
+        y: 2
+      - side: 1
+        x: 3
+        y: 6
+      - side: 1
+        x: 5
+        y: 6
+    lines: []
+    protectedCells: []
+  icon: {fileID: 21300000, guid: 5d0ffc30cae961a47ab06238497d5d0f, type: 3}
+  mark: "\u25C7"
+  ink: {r: 0.18, g: 0.5, b: 0.32, a: 1}
+  forecast: {r: 0.56, g: 0.32, b: 0.66, a: 1}
+  activation: {fileID: 8847224143878527273, guid: 8d9b9b96f65ca4c458b8e174d30e8aa2, type: 3}

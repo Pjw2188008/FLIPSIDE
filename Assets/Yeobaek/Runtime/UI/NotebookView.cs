@@ -62,6 +62,7 @@ namespace Yeobaek
         [Header("씬 참조")]
         [SerializeField] private CanvasGroup battlePanel;
         [SerializeField] private Header header;
+        [SerializeField] private MapEffectHeader mapEffectHeader;
         [SerializeField] private Page page;
         [SerializeField] private Sidebar sidebar;
         [SerializeField] private Tray tray;
@@ -71,6 +72,8 @@ namespace Yeobaek
         [SerializeField] private RectTransform partyBar, rewardRecipients, inventoryTabs, bossBar;
         [SerializeField] private NotebookItem allyTabPrefab;
         [SerializeField] private Sprite heroPortrait;
+        [SerializeField] private Sprite collapseIcon;
+        [SerializeField] private TMP_Text collapseStatus;
         [Header("선택 상태와 카드 색상")]
         [SerializeField] private Color tabOn, tabOff, tabDone, moveAccent, attackAccent, guardAccent, flipAccent, specialAccent;
         private NotebookGame game;
@@ -84,6 +87,8 @@ namespace Yeobaek
         private float dieWidth;
         private GameObject current;
         private string inspectedCard;
+        private bool compactStageTitle;
+        private (float width, float size, float min, float max, bool autoSize) stageTitleLayout;
         private CanvasGroup titleInteraction;
         private readonly List<(TMP_Text label, string text, bool autoSize, float min, float max, float size)> staticLabels =
             new List<(TMP_Text, string, bool, float, float, float)>();
@@ -92,6 +97,8 @@ namespace Yeobaek
         {
             game = controller;
             diceDraft.Connect(game);
+            stageTitleLayout = (header.stage.rectTransform.sizeDelta.x, header.stage.fontSize,
+                header.stage.fontSizeMin, header.stage.fontSizeMax, header.stage.enableAutoSizing);
             foreach (var label in GetComponentsInChildren<TMP_Text>(true))
                 if (L.HasTranslation(label.text))
                     staticLabels.Add((label, label.text, label.enableAutoSizing, label.fontSizeMin, label.fontSizeMax, label.fontSize));
@@ -158,6 +165,7 @@ namespace Yeobaek
             foreach (var entry in staticLabels)
             {
                 entry.label.text = L.Text(entry.text);
+                if (entry.label == header.stage && compactStageTitle) continue;
                 entry.label.enableAutoSizing = L.English || entry.autoSize;
                 entry.label.fontSizeMin = L.English && !entry.autoSize
                     ? Mathf.Min(entry.size, Mathf.Max(12, entry.size * .8f)) : entry.min;
@@ -222,7 +230,7 @@ namespace Yeobaek
             battlePanel.blocksRaycasts = !title && current == null;
             RenderHeader(s);
             RenderParty(s, partyBar, partyRows, s.Phase == Phase.Battle && !game.InputLocked, true);
-            RenderTwins(s, focus);
+            RenderBosses(s, focus);
             RenderPage(s, unlocked);
             RenderSidebar(s, focus);
             RenderTray(s, action, target, unlocked);
@@ -234,7 +242,22 @@ namespace Yeobaek
 
         private void RenderHeader(Battle s)
         {
+            mapEffectHeader?.Present(s, s.MapEffect == null ? null : game.Catalog.MapEffect(s.StageIndex));
+            bool hasMap = s.MapEffect != null && mapEffectHeader != null;
+            if (compactStageTitle != hasMap)
+            {
+                compactStageTitle = hasMap;
+                var label = header.stage;
+                float width = hasMap ? ((RectTransform)mapEffectHeader.transform).anchoredPosition.x - 12 : stageTitleLayout.width;
+                label.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+                bool englishFit = L.English && !stageTitleLayout.autoSize;
+                label.enableAutoSizing = hasMap || englishFit || stageTitleLayout.autoSize;
+                label.fontSizeMin = hasMap ? 22 : englishFit ? stageTitleLayout.size * .8f : stageTitleLayout.min;
+                label.fontSizeMax = hasMap || englishFit ? stageTitleLayout.size : stageTitleLayout.max;
+                if (!hasMap) label.fontSize = stageTitleLayout.size;
+            }
             header.page.text = game.InPractice ? L.Text("튜토리얼") : $"STAGE {s.ChapterNumber:00} · {s.PageNumber:00}/{s.PageCount:00}";
+            if (s.Stage.mapEffect != null && s.Chapter != null) header.page.text += $" · {L.Text(s.Chapter.name)}";
             header.stage.text = L.Text(s.Stage.subtitle);
             header.turn.text = $"{s.Turn:00}";
             header.hp.text = $"♥ {s.Player.Hp} / {s.Player.Max}";
@@ -261,7 +284,8 @@ namespace Yeobaek
             string tile = s.FoeAt(mirror)?.Type.name ?? s.Rules.Terrain(s.TerrainAt(mirror))?.name ?? "빈 칸";
             page.mapStatus.text = L.Format("{0} 상세 열람", L.Side(1 - side)) +
                 $"\n{L.Position(mirror)} · {L.Text(tile)}\n{restriction}" +
-                (warning != null ? $"\n{L.Text(s.BossWarning(warning))}" + (warning.MirrorBoss ? $" · {L.Format("{0}페이즈", warning.BossPhase)}" : "") : "");
+                (warning != null ? $"\n{L.Text(s.BossWarning(warning))}" +
+                    (warning.MirrorBoss && !warning.Type.sharedBoss ? $" · {L.Format("{0}페이즈", warning.BossPhase)}" : "") : "");
             var step = game.GuideStep;
             guide.Render(game.Guide, unlocked, !s.DraftPending);
             page.hint.text = step == FirstBattleGuide.Step.None ? game.Prompt : "";
@@ -287,14 +311,22 @@ namespace Yeobaek
             var frame = game.Frame;
             sidebar.enemyAction.text = frame?.Enemy != null ? $"{L.Text(frame.Enemy.Type.name)} · {L.Text(frame.Action)}" : L.Text(frame?.Action) ?? game.MotionMessage;
             if (focus == null) sidebar.summary.text = L.Text("적을 선택하면 능력과 범위가 표시됩니다.");
+            else if (focus.Type.sharedBoss)
+            {
+                var pattern = s.SharedBossPattern(focus);
+                sidebar.summary.text = pattern == null ? "" :
+                    $"{L.Text(pattern.name)} · {L.Format("피해 {0}", pattern.damage)}\n{L.Text(pattern.description)}";
+            }
             else if (focus.MirrorBoss) sidebar.summary.text = $"{L.Text(s.BossWarning(focus))} · {L.Format("약점 {0}", L.Side(s.Turn % 2 == 1 ? 0 : 1))}";
             else if (focus.Twin) sidebar.summary.text = $"{L.Text(s.BossWarning(focus))} · {focus.Hp}/{focus.Max}";
             else
             {
                 var type = focus.Type;
                 string detail = (type.CanCross ? " · " + L.Text("양면 이동") : "") + (type.CanPierce ? " · " + L.Text("관통") : "");
-                sidebar.summary.text = $"{L.Text(focus.Type.name)} · {Pattern(type.pattern)}{detail}\n" +
-                    L.Format("공격 {0}   이동 {1}   사거리 {2}", type.damage, type.movement, type.range);
+                sidebar.summary.text = string.IsNullOrEmpty(type.description)
+                    ? $"{L.Text(focus.Type.name)} · {Pattern(type.pattern)}{detail}\n" + L.Format("공격 {0}   이동 {1}   사거리 {2}", type.damage, type.movement, type.range)
+                    : L.Format("공격 {0}   이동 {1}   사거리 {2}", type.damage, type.movement, type.range) +
+                        $" · {L.Text(type.CanPierce ? "양면" : "같은 면")}\n{L.Format(type.description, type.push)}";
             }
             sidebar.legend.text = L.Text(mode switch
             {
@@ -561,21 +593,28 @@ namespace Yeobaek
             HideTail(rows, battle.Party.Count);
         }
 
-        private void RenderTwins(Battle battle, Enemy focus)
+        private void RenderBosses(Battle battle, Enemy focus)
         {
             if (bossBar == null) return;
-            var twins = battle.Enemies.Where(e => e.Twin).OrderBy(e => e.At.side).ToArray();
-            bossBar.gameObject.SetActive(twins.Length > 0);
-            for (int i = 0; i < twins.Length; i++)
+            var bosses = battle.Enemies.Where(e => e.Twin || e.Type.sharedBoss).OrderBy(e => e.At.side).ToArray();
+            bossBar.gameObject.SetActive(bosses.Length > 0);
+            int collapse = bosses.Where(boss => boss.Hp > 0).Select(battle.CollapseBonus).DefaultIfEmpty().Max();
+            collapseStatus.gameObject.SetActive(collapse > 0);
+            if (collapse > 0) collapseStatus.text = L.Format("◆ 필압 붕괴 · 다음 공격 +{0}", collapse);
+            for (int i = 0; i < bosses.Length; i++)
             {
-                var twin = twins[i];
+                var boss = bosses[i];
                 var row = ItemAt(bossRows, i, allyTabPrefab, bossBar);
-                row.Bind(L.Text(twin.Type.name), $"{L.Side(twin.At.side)} · ♥ {twin.Hp}/{twin.Max}",
-                    twin.Hp <= 0 ? L.Text("처치") : battle.ResonanceCancelled ? L.Text("공명 취소") : L.Text(battle.BossWarning(twin)));
-                row.ShowState(twin == focus, dim: twin.Hp <= 0, enabled: twin.Hp > 0 && game.CanInspectEnemy);
-                row.Clicked = () => game.SelectEnemy(twin);
+                string health = $"{L.Text(boss.Type.sharedBoss ? "양면" : Cell.SideName(boss.At.side))} · ♥ {boss.Hp}/{boss.Max}";
+                string warning = L.Text(battle.BossWarning(boss));
+                if (battle.SharedBossPattern(boss) is BossPattern pattern) warning += $" · {L.Format("피해 {0}", pattern.damage)}";
+                row.Bind(L.Text(boss.Type.name), health,
+                    boss.Hp <= 0 ? L.Text("처치") : battle.ResonanceCancelled ? L.Text("공명 취소") : warning,
+                    art: battle.CollapseBonus(boss) > 0 ? collapseIcon : null);
+                row.ShowState(boss == focus, dim: boss.Hp <= 0, enabled: boss.Hp > 0 && game.CanInspectEnemy);
+                row.Clicked = () => game.SelectEnemy(boss);
             }
-            HideTail(bossRows, twins.Length);
+            HideTail(bossRows, bosses.Length);
         }
 
         private List<NotebookItem> Choices(NotebookDialog panel)

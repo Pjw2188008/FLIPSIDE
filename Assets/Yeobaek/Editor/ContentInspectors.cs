@@ -108,6 +108,12 @@ namespace Yeobaek
                 new[] { "슬라임", "창병", "궁수", "망령", "눈동자", "골렘", "기사", "추적자", "보스" });
             ContentFields.Show(rules, "crossMovement", "양면 이동");
             ContentFields.Show(rules, "crossAttack", "양면 공격");
+            ContentFields.Show(rules, "description", "전투 정보");
+            ContentFields.Show(rules, "push", "공격 후 밀치기");
+            ContentFields.Show(rules, "preferPressureEcho", "필압 공격 우선");
+            ContentFields.Show(rules, "sharedBoss", "양면 공유 체력 보스");
+            if (rules.FindPropertyRelative("sharedBoss").boolValue)
+                ContentFields.Show(rules, "stormExposureBonus", "폭풍 후 최초 공격 추가 피해");
             string ai = rules.FindPropertyRelative("ai").stringValue;
             if (ai == "knight")
             {

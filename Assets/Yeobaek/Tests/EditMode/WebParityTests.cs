@@ -309,7 +309,81 @@ namespace Yeobaek.Tests
             foreach (var twin in twins) twin.Hp = 1;
             battle.InjectDice(2, 2, 2, 2, 2);
             Assert.That(battle.Use("ink", 0), Is.True);
-            Assert.That(battle.Phase, Is.EqualTo(Phase.Won));
+            Assert.That(battle.Phase, Is.EqualTo(Phase.Loadout));
+            hero.Loadout.Remove("ink");
+            var ally = battle.Party[1];
+            var before = battle.Party.Select(a => (a.Hp, cards: string.Join(",", a.Loadout), owned: string.Join(",", a.Collection))).ToArray();
+            var augments = battle.Augments.ToArray();
+            Assert.That(battle.NextStage(), Is.True);
+            Assert.That((battle.ChapterNumber, battle.PageNumber, battle.Width, battle.Height), Is.EqualTo((3, 1, 9, 9)));
+            Assert.That((battle.RolledDice.Count, battle.DiceToKeep), Is.EqualTo((7, 5)));
+            Assert.That(battle.Party[1], Is.SameAs(ally));
+            Assert.That(battle.Party.Select(a => (a.Hp, string.Join(",", a.Loadout), string.Join(",", a.Collection))), Is.EqualTo(before));
+            Assert.That(battle.Augments, Is.EqualTo(augments));
+        }
+
+        [Test]
+        public void DestroyerTelegraphsBothSidesAndItsStormExposureIsSharedAndConsumedOnce()
+        {
+            var battle = EnterSecondStage("shooter");
+            battle.StartStage(11);
+            var boss = battle.Alive.Single();
+            Assert.That(boss.Max, Is.EqualTo(108));
+            Assert.That(battle.FoeAt(boss.At.Reverse), Is.SameAs(boss));
+            var cut = battle.EnemyRanges(boss).Now.ToArray();
+            Assert.That(cut.Length, Is.EqualTo(18));
+            Assert.That(battle.SharedBossPattern(boss).damage, Is.EqualTo(6));
+            battle.Hero.At = new Cell(0, 0, 8);
+            battle.Party[1].At = new Cell(1, 8, 8);
+            Assert.That(battle.EnemyRanges(boss).Now, Is.EqualTo(cut));
+            battle.InjectDice(1, 1, 1, 1, 1);
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.SharedBossPattern(boss).damage, Is.EqualTo(5));
+            Assert.That(battle.EnemyRanges(boss).Now, Does.Contain(battle.Hero.At));
+            Assert.That(battle.EnemyRanges(boss).Now, Does.Contain(battle.Party[1].At));
+            battle.Hero.At = new Cell(0, 2, 8);
+            battle.Party[1].At = new Cell(1, 6, 8);
+            battle.InjectDice(1, 1, 1, 1, 1);
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.SharedBossPattern(boss).damage, Is.EqualTo(4));
+            Assert.That(battle.EnemyRanges(boss).Now.Length, Is.EqualTo(16));
+            battle.InjectDice(1, 1, 1, 1, 1);
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(boss.Hp, Is.EqualTo(105));
+            Assert.That(battle.CollapseBonus(boss), Is.EqualTo(2));
+
+            battle.Hero.At = boss.At.Offset(0, 1);
+            battle.Hero.Loadout.Add("ink");
+            battle.InjectDice(1, 1, 1, 1, 1);
+            var option = battle.Describe("ink", 0).Options.Single();
+            var hit = option.Hits.Single();
+            Assert.That(hit.Weakness, Is.EqualTo(2));
+            Assert.That(battle.Use("ink", 0), Is.True);
+            Assert.That(boss.Hp, Is.EqualTo(105 - hit.Total));
+            Assert.That(battle.CollapseBonus(boss), Is.Zero);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void PredatorPushesTowardInkAndStopsAtABlockedTile(bool blocked)
+        {
+            var battle = EnterSecondStage("shooter");
+            battle.StartStage(9);
+            var predator = battle.Alive.First(e => e.Type.id == "erosionPredator");
+            battle.Enemies.RemoveAll(e => e != predator);
+            battle.Map.Clear();
+            battle.Hero.At = new Cell(0, 3, 5);
+            battle.Party[1].At = new Cell(1, 8, 8);
+            predator.At = battle.Hero.At.Offset(0, 1);
+            predator.Type.movement = 0;
+            var destination = battle.Hero.At.Offset(0, -1);
+            if (blocked) battle.Map[destination] = "wall";
+            Cell before = battle.Hero.At;
+            int hp = battle.Hero.Hp;
+            battle.InjectDice(1, 1, 1, 1, 1);
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.Hero.At, Is.EqualTo(blocked ? before : destination));
+            Assert.That(battle.Hero.Hp, Is.EqualTo(hp - (blocked ? 3 : 5)));
         }
     }
 }

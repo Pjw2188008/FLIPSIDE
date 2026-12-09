@@ -29,6 +29,8 @@ namespace Yeobaek
         public TerrainAsset Terrain(string id) => terrain.FirstOrDefault(x => x.Rules.id == id);
         public EnemyAsset Enemy(string id) => boss.Enemy.Rules.id == id ? boss.Enemy : enemies.FirstOrDefault(x => x.Rules.id == id);
         public AllyAsset Ally(string id) => chapters.SelectMany(c => c.Recruits).FirstOrDefault(a => a.Id == id);
+        public MapEffectAsset MapEffect(int stageIndex) => stages.Concat(chapters.SelectMany(c => c.Pages.Where(p => p != null)))
+            .ElementAtOrDefault(stageIndex)?.MapEffect;
 
         public Rules CreateRules()
         {
@@ -46,7 +48,12 @@ namespace Yeobaek
             };
             boss.Configure(rules);
             // The engine owns its copy. It never mutates an authored asset or another run.
-            return JsonUtility.FromJson<Rules>(JsonUtility.ToJson(rules));
+            var copy = JsonUtility.FromJson<Rules>(JsonUtility.ToJson(rules));
+            // Unity's inline serialization may turn a null reference into a default object.
+            foreach (var pair in rules.stages.Concat(rules.chapters.SelectMany(c => c.pages))
+                .Zip(copy.stages.Concat(copy.chapters.SelectMany(c => c.pages)), (source, target) => (source, target)))
+                if (pair.source.mapEffect == null) pair.target.mapEffect = null;
+            return copy;
         }
     }
 }

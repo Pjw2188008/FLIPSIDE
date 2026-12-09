@@ -87,7 +87,7 @@ namespace Yeobaek
 
         public string ReverseBlocker => AllyAt(Player.At.Reverse) != null ? "반대 면에 아군 존재" :
             FoeAt(Player.At.Reverse) != null ? "반대 면에 적 존재" :
-            Blocked(Player.At.Reverse) ? "반대 면에 장애물 존재" : "";
+            Blocked(Player.At.Reverse) || MapPreventsEntry(Player.At.Reverse) ? "반대 면에 장애물 존재" : "";
 
         private uint seed;
         private readonly Func<int> injectedDie;
@@ -200,6 +200,7 @@ namespace Yeobaek
             Phase = Phase.Battle;
             Events.Clear();
             Map.Clear();
+            ResetMapEffect();
             Player = Hero;
             foreach (var tile in Stage.map.Where(t => Contains(t.at))) Map[tile.at] = tile.id;
             Enemies.Clear();
@@ -220,6 +221,7 @@ namespace Yeobaek
                 occupied.Add(ally.At);
             }
             twinPattern = 0;
+            ResetMapEffect(Stage.mapEffect);
             Log($"[PAGE {index + 1:00}] {Stage.name} 시작.");
             if (Enemies.Any(e => e.Boss)) Emit("boss", Enemies.First(e => e.Boss).At);
             BeginTurn();
@@ -231,6 +233,7 @@ namespace Yeobaek
             activeEnemy = -1;
             trackerFallback = null;
             Turn++;
+            ForecastMapEffect();
             Stats.Turns++;
             if (Player.Hp == 0) Player = Hero;
             foreach (var ally in party)
@@ -249,7 +252,8 @@ namespace Yeobaek
             foreach (var enemy in Alive)
             {
                 enemy.Done = false;
-                if (enemy.MirrorBoss) enemy.Intent = MakePlan(enemy.At, attack: BossAttack(enemy));
+                if (enemy.MirrorBoss)
+                    enemy.Intent = MakePlan(enemy.At, attack: enemy.Type.sharedBoss ? SharedBossAttack(enemy) : BossAttack(enemy));
             }
             PrepareTwinAttacks();
 
@@ -258,8 +262,10 @@ namespace Yeobaek
             int chance = Turn == 1 ? Value(AugmentEffect.FirstTurnDie) : 0;
             int bonus = extra + chance;
             int additional = Math.Max(0, LivingAllies.Count() - 1);
-            int rolled = Math.Max(1, Rules.diceRollCount + additional * Rules.extraRollPerAlly + bonus * Math.Max(0, Rules.extraDiceRolled));
-            int keep = Math.Max(1, Math.Min(rolled, Rules.dicePerTurn + additional * Rules.extraKeepPerAlly + bonus * Math.Max(0, Rules.extraDiceKept)));
+            int baseRoll = Chapter?.diceRollCount > 0 ? Chapter.diceRollCount : Rules.diceRollCount + additional * Rules.extraRollPerAlly;
+            int baseKeep = Chapter?.diceKeepCount > 0 ? Chapter.diceKeepCount : Rules.dicePerTurn + additional * Rules.extraKeepPerAlly;
+            int rolled = Math.Max(1, baseRoll + bonus * Math.Max(0, Rules.extraDiceRolled));
+            int keep = Math.Max(1, Math.Min(rolled, baseKeep + bonus * Math.Max(0, Rules.extraDiceKept)));
             OpenDraft(Enumerable.Range(0, rolled).Select(_ => Roll()).ToArray(), keep);
             Log($"[TURN {Turn:00}] 주사위 {string.Join(", ", RolledDice)}을 굴렸습니다.");
             if (extra > 0) Aug(periodic.id, "주사위 선택 확장");
@@ -368,12 +374,14 @@ namespace Yeobaek
         {
             if (Hero.Hp <= 0)
             {
+                ResetMapEffect();
                 Phase = Phase.Lost;
                 Stats.End = DateTime.UtcNow;
                 Log("[패배] 기록이 여기서 끝났습니다.");
                 return true;
             }
             if (Alive.Any()) return false;
+            ResetMapEffect();
             if (Effect(AugmentEffect.VictoryHeal) is Augment recovery)
             {
                 Aug(recovery.id, $"체력 +{recovery.value}");
@@ -510,8 +518,8 @@ namespace Yeobaek
             if (pageIndex >= (chapter?.pages ?? Rules.stages).Length) return false;
             if (!string.IsNullOrEmpty(recruitId))
             {
-                var recruit = chapter?.recruits?.FirstOrDefault(a => a.id == recruitId);
-                if (recruit == null || chapter.maxAllies < 2) return false;
+                var recruit = Rules.DeveloperRecruits(chapterIndex).FirstOrDefault(a => a.id == recruitId);
+                if (recruit == null) return false;
                 AddRecruit(recruit);
             }
             int offset = chapterIndex == 0 ? 0 : Rules.stages.Length + chapters.Take(chapterIndex - 1).Sum(c => c.pages.Length);

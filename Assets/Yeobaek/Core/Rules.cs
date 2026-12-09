@@ -77,16 +77,20 @@ namespace Yeobaek
     [Serializable]
     public class EnemyType
     {
-        public string id, name, pattern, ai;
-        public int hp, damage, movement, range, shield, charge, sweep, pulse;
-        public bool crossMovement, crossAttack;
+        public string id, name, pattern, ai, description;
+        public int hp, damage, movement, range, shield, charge, sweep, pulse, push, stormExposureBonus;
+        public bool crossMovement, crossAttack, sharedBoss, preferPressureEcho;
         public string Ai => string.IsNullOrEmpty(ai) ? id : ai;
         public bool CanCross => string.IsNullOrEmpty(ai) ? id is "ghost" or "tracker" : crossMovement;
         public bool CanPierce => string.IsNullOrEmpty(ai) ? id is "eye" or "tracker" or "keeper" : crossAttack;
     }
     [Serializable] public class Placement { public string kind; public Cell at; }
     [Serializable] public class Tile { public string id; public Cell at; }
-    [Serializable] public class BossPattern { public string id, name, shape; public int damage, radius = 1, center = 3; }
+    [Serializable] public class BossPattern
+    {
+        public string id, name, shape, description;
+        public int damage, radius = 1, center = 3, backCenter = 3;
+    }
     [Serializable] public class RewardGroup { public string label; public string[] cards; }
     [Serializable] public class Stage
     {
@@ -97,6 +101,7 @@ namespace Yeobaek
         public Placement[] foes;
         public Tile[] map;
         public string[] rewards;
+        public MapEffectRules mapEffect;
     }
 
     [Serializable] public class AllyType
@@ -110,6 +115,7 @@ namespace Yeobaek
     {
         public string name;
         public int maxAllies = 2;
+        public int diceRollCount, diceKeepCount;
         public Stage[] pages;
         public AllyType[] recruits;
         public BossPattern[] patterns;
@@ -152,6 +158,16 @@ namespace Yeobaek
         public Augment Augment(string id) => augments.FirstOrDefault(a => a.id == id);
         public Terrain Terrain(string id) => terrain.FirstOrDefault(t => t.id == id);
         public EnemyType Enemy(string id) => enemies.First(e => e.id == id);
+
+#if UNITY_EDITOR
+        public AllyType[] DeveloperRecruits(int chapterIndex)
+        {
+            if (chapters == null || chapterIndex < 1 || chapterIndex > chapters.Length ||
+                chapters[chapterIndex - 1].maxAllies < 2) return Array.Empty<AllyType>();
+            return chapters.Take(chapterIndex).SelectMany(chapter => chapter.recruits ?? Array.Empty<AllyType>())
+                .GroupBy(ally => ally.id).Select(group => group.First()).ToArray();
+        }
+#endif
     }
 
     public enum Phase { Title, Battle, Enemy, Reward, Loadout, Won, Lost, Recruit }
@@ -181,7 +197,8 @@ namespace Yeobaek
         public int Id, PatternIndex, BossPhase = 1, GuardExpires, LastRetreat = -1;
         public bool Done;
         internal Plan Intent;
-        public bool MirrorBoss => Type.Ai == "keeper";
+        public int ExposedTurn;
+        public bool MirrorBoss => Type.Ai == "keeper" || Type.sharedBoss;
         public bool Twin => Type.Ai == "twin";
         public bool Boss => MirrorBoss || Twin;
     }

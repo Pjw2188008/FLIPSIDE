@@ -16,6 +16,12 @@ namespace Yeobaek
             EditorGUILayout.PropertyField(serializedObject.FindProperty("subtitle"), new GUIContent("전투 제목"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("width"), new GUIContent("전장 너비"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("height"), new GUIContent("전장 높이"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("mapEffect"), new GUIContent("맵 효과"));
+            if (serializedObject.FindProperty("mapEffect").objectReferenceValue != null)
+            {
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("mapZones"), new GUIContent("구역 덮어쓰기 (선택)"), true);
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("mapLines"), new GUIContent("폭풍 줄 덮어쓰기 (선택)"), true);
+            }
             EditorGUILayout.PropertyField(serializedObject.FindProperty("allyStarts"), new GUIContent("추가 아군 시작 위치"), true);
             EditorGUILayout.PropertyField(serializedObject.FindProperty("rewards"), new GUIContent("보상 순서"));
             EditorGUILayout.Space();

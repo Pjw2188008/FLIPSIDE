@@ -6,6 +6,22 @@ namespace Yeobaek
 {
     public sealed partial class Battle
     {
+        public Cell? EnemyPushPreview(Enemy enemy, Cell target) =>
+            Blocked(target) ? null : PushDestination(enemy, enemy.At, target);
+
+        private Cell? PushDestination(Enemy enemy, Cell from, Cell target)
+        {
+            if (enemy.Type.push <= 0 || from.side != target.side || from.Distance(target) != 1) return null;
+            var to = target;
+            for (int i = 0; i < enemy.Type.push; i++)
+            {
+                var next = to.Offset(target.x - from.x, target.y - from.y);
+                if (!Free(next, enemy)) break;
+                to = next;
+            }
+            return to == target ? (Cell?)null : to;
+        }
+
         private Cell[] ExecutableTiles(Enemy e, Plan plan)
         {
             if (e.At != plan.At) return Array.Empty<Cell>();
@@ -66,9 +82,11 @@ namespace Yeobaek
                         }
                         var from = enemy.At;
                         enemy.At = q;
+                        FinishPendingTears();
                         if (plan.Movement == "후퇴") enemy.LastRetreat = Turn;
                         bool flip = q.side != from.side;
                         yield return Frame(flip ? "flip" : "move", flip ? "이면 전환" : plan.Movement, q, from);
+                        if (MapEffect?.kind == MapEffectKind.Tear) Events.Clear();
                     }
                     if (enemy.At != plan.Origin) Log($"{enemy.Type.name} 이동 · {plan.Origin} → {enemy.At}.");
                 }
@@ -99,16 +117,28 @@ namespace Yeobaek
                         }
                         if (hit.Length > 0)
                         {
+                            var pressure = UniquePressure(hit.Select(ally => PressureVictim(ally, ally.At, attack.Damage))).ToArray();
                             foreach (var ally in hit)
                             {
                                 HurtPlayer(ally, attack.Damage, $"{enemy.Type.name}의 {attack.Name}");
                                 if (ally.Hp > 0 && enemy.Hp > 0 && ally.Counter > 0 &&
                                     (enemy.At.side == ally.At.side || enemy.MirrorBoss) && enemy.At.Distance(ally.At) == 1)
                                 {
-                                    HurtEnemy(enemy, ally.Counter, new Cell(ally.At.side, enemy.At.x, enemy.At.y), "반격");
+                                    var counterAt = new Cell(ally.At.side, enemy.At.x, enemy.At.y);
+                                    var echo = PressureVictim(enemy, counterAt, ally.Counter);
+                                    HurtEnemy(enemy, ally.Counter, counterAt, "반격");
+                                    if (echo.unit != null) MapDamage(echo.unit, echo.at);
                                     ally.Counter = 0;
                                 }
+                                if (ally.Hp > 0 && PushDestination(enemy, enemy.At, ally.At) is Cell displaced)
+                                {
+                                    var origin = ally.At;
+                                    ally.At = displaced;
+                                    Emit("push", displaced, from: origin);
+                                }
                             }
+                            foreach (var echo in pressure) MapDamage(echo.unit, echo.at);
+                            FinishPendingTears();
                             yield return Frame("impact", "피해 정산", hit[0].At);
                             Events.Clear();
                             if (CheckResult()) yield break;
@@ -144,21 +174,43 @@ namespace Yeobaek
                 Cell? stain = TerrainAt(e.At) == "stain" ? e.At :
                     e.MirrorBoss && TerrainAt(e.At.Reverse) == "stain" ? e.At.Reverse : (Cell?)null;
                 if (stain.HasValue) HurtEnemy(e, stainDamage, stain.Value, "잉크 번짐 지형", false);
-                if (e.GuardExpires != 0 && e.GuardExpires <= Turn) { e.Shield = 0; e.GuardExpires = 0; }
             }
+            bool blessing = MapEffect?.kind == MapEffectKind.Blessing;
+            if (blessing)
+            {
+                ExpireEnemyGuards();
+                ClearAllyShields();
+            }
+            ResolveMapRound();
+            if (!blessing) ExpireEnemyGuards();
+            FinishPendingTears();
             if (Events.Count > 0)
             {
                 yield return new TurnFrame { Kind = "settle", Action = "지형 피해 정산" };
                 Events.Clear();
                 if (CheckResult()) yield break;
             }
+            if (!blessing) ClearAllyShields();
+            Phase = Phase.Battle;
+            BeginTurn();
+        }
+
+        private void ExpireEnemyGuards()
+        {
+            foreach (var enemy in Enemies.Where(e => e.GuardExpires != 0 && e.GuardExpires <= Turn))
+            {
+                enemy.Shield = 0;
+                enemy.GuardExpires = 0;
+            }
+        }
+
+        private void ClearAllyShields()
+        {
             foreach (var ally in party)
             {
                 if (ally.Shield > 0) Log($"턴 정산으로 남은 보호막 {ally.Shield} 제거.");
                 ally.Shield = 0;
             }
-            Phase = Phase.Battle;
-            BeginTurn();
         }
 
         public bool EndTurn()

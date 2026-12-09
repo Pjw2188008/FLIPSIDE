@@ -27,6 +27,123 @@ namespace Yeobaek.Tests
         private static void KeepFirst(Battle battle)
             => Assert.That(battle.ConfirmDice(Enumerable.Range(0, battle.DiceToKeep)), Is.True);
 
+        private static Battle Environment(MapEffectRules effect, params Cell[] foes)
+        {
+            var rules = AuthoredBattle.Rules();
+            var stage = rules.stages[0];
+            stage.width = stage.height = 9;
+            stage.start = At(0, 4, 4);
+            stage.map = Array.Empty<Tile>();
+            stage.foes = foes.Select(at => new Placement { kind = "slime", at = at }).ToArray();
+            stage.mapEffect = effect;
+            var battle = new Battle(rules, 42);
+            battle.StartStage();
+            battle.InjectDice(1, 1, 1);
+            return battle;
+        }
+
+        [Test]
+        public void InkDamagesExistingTilesBeforeSpreadingAndBlessingCarriesIntoNextTurn()
+        {
+            var start = At(0, 4, 4);
+            var next = start.Offset(1, 0);
+            var enemy = At(1, 8, 8);
+            var initial = new MapZone { cells = new[] { start } };
+            var following = new MapZone { cells = new[] { next } };
+            var ink = Environment(new MapEffectRules {
+                kind = MapEffectKind.Ink, interval = 1, damage = 2, maxPerFace = 2, zones = new[] { initial, following }
+            }, enemy);
+            ink.Player.Shield = 1;
+            Assert.That(ink.MapMarks, Does.Contain((next, MapMark.Forecast)));
+            Assert.That(ink.EndTurn(), Is.True);
+            Assert.That(ink.Player.Hp, Is.EqualTo(ink.Player.Max - 1));
+            Assert.That(ink.MapMarks, Does.Contain((next, MapMark.Active)));
+
+            var blessing = Environment(new MapEffectRules {
+                kind = MapEffectKind.Blessing, interval = 1, shield = 3, zones = new[] { initial, following }
+            }, enemy);
+            blessing.Player.Shield = 7;
+            Assert.That(blessing.EndTurn(), Is.True);
+            Assert.That(blessing.Player.Shield, Is.EqualTo(3));
+            Assert.That(blessing.MapMarks, Does.Contain((next, MapMark.Active)));
+            Assert.That(blessing.MapMarks.Contains((start, MapMark.Active)), Is.False);
+        }
+
+        [Test]
+        public void TornTileWaitsForOccupantThenBlocksMovementAndRemovesTerrain()
+        {
+            var start = At(0, 4, 4);
+            var battle = Environment(new MapEffectRules {
+                kind = MapEffectKind.Tear, interval = 1, cellsPerFace = 2, maxPerFace = 6,
+                zones = new[] { new MapZone { cells = new[] { start } } }
+            }, At(1, 8, 8));
+            battle.Map[start] = "fold";
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.MapMarks, Does.Contain((start, MapMark.Pending)));
+            Assert.That(battle.Player.At, Is.EqualTo(start));
+            battle.InjectDice(1, 1, 1);
+            Use(battle, "move");
+            Assert.That(battle.MapMarks, Does.Contain((start, MapMark.Removed)));
+            Assert.That(battle.Blocked(start), Is.True);
+            Assert.That(battle.TerrainAt(start), Is.Null);
+        }
+
+        [Test]
+        public void FoldAllowsSingleTargetAcrossFacesWithoutFlippingAndPressureDoesNotChain()
+        {
+            var start = At(0, 4, 4);
+            var linked = At(1, 5, 4);
+            var fold = Environment(new MapEffectRules {
+                kind = MapEffectKind.Fold, zones = new[] { new MapZone { cells = new[] { start, linked } } }
+            }, linked, At(1, 8, 8));
+            var target = Use(fold, "attack", x => x.At == linked);
+            Assert.That(target.Hits.Count, Is.EqualTo(1));
+            Assert.That(fold.Player.At, Is.EqualTo(start));
+            Assert.That(fold.Dice[0], Is.Zero);
+
+            var struck = At(0, 5, 4);
+            var pressure = Environment(new MapEffectRules {
+                kind = MapEffectKind.Pressure, damage = 2, zones = new[] { new MapZone { cells = new[] { struck } } }
+            }, struck, struck.Reverse);
+            var direct = pressure.FoeAt(struck);
+            var echo = pressure.FoeAt(struck.Reverse);
+            direct.Hp = direct.Max = echo.Hp = echo.Max = 20;
+            echo.Shield = 1;
+            var preview = pressure.Describe("attack", 0);
+            Assert.That(pressure.MapPressurePreview(preview.Options.Single()), Does.Contain((struck.Reverse, 2)));
+            var hit = Use(pressure, "attack").Hits.Single();
+            Assert.That(direct.Hp, Is.EqualTo(20 - hit.Total));
+            Assert.That(echo.Hp, Is.EqualTo(19));
+            Assert.That(echo.Shield, Is.Zero);
+        }
+
+        [Test]
+        public void StormFixesAxesBeforeActionsAndRemovesOnlyErasableObstacles()
+        {
+            var battle = Environment(new MapEffectRules {
+                kind = MapEffectKind.Storm, interval = 1, damage = 3,
+                lines = new[] { new MapLine { side = 0, index = 4 }, new MapLine { side = 1, index = 8, column = true } }
+            }, At(1, 8, 8));
+            var erasable = At(0, 1, 4);
+            var wall = At(0, 2, 4);
+            var fold = At(1, 8, 0);
+            battle.Map[erasable] = "erasable";
+            battle.Map[wall] = "wall";
+            battle.Map[fold] = "fold";
+            var enemy = battle.Enemies.Single();
+            enemy.Type.pattern = "ranged";
+            enemy.Shield = 2;
+            enemy.GuardExpires = battle.Turn;
+            Assert.That(battle.MapMarks.Count(), Is.EqualTo(18));
+            Assert.That(battle.MapMarks, Does.Contain((At(1, 8, 0), MapMark.Forecast)));
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.Player.Hp, Is.EqualTo(battle.Player.Max - 3));
+            Assert.That(enemy.Hp, Is.EqualTo(enemy.Max - 1));
+            Assert.That(battle.TerrainAt(erasable), Is.Null);
+            Assert.That(battle.TerrainAt(wall), Is.EqualTo("wall"));
+            Assert.That(battle.TerrainAt(fold), Is.EqualTo("fold"));
+        }
+
         private static Target Use(Battle s, string id, Func<Target, bool> match = null, int die = 0, bool pierce = false)
         {
             var preview = s.Describe(id, die, pierce);

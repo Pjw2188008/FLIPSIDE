@@ -37,6 +37,10 @@ namespace Yeobaek
         [SerializeField] private Cell[] allyStarts = Array.Empty<Cell>();
         [SerializeField] private Face front = new Face(), back = new Face();
         [SerializeField] private Reward[] rewards = Array.Empty<Reward>();
+        [SerializeField] private MapEffectAsset mapEffect;
+        [SerializeField] private MapZone[] mapZones = Array.Empty<MapZone>();
+        [SerializeField] private MapLine[] mapLines = Array.Empty<MapLine>();
+        public MapEffectAsset MapEffect => mapEffect;
 
         public Stage ToRules()
         {
@@ -47,7 +51,8 @@ namespace Yeobaek
                     .Where(p => p.enemy != null).Select(p => new Placement { kind = p.enemy.Rules.id, at = At(side, p.coordinate) })).ToArray(),
                 map = new[] { front, back }.SelectMany((face, side) => face.terrain
                     .Where(p => p.terrain != null).Select(p => new Tile { id = p.terrain.Rules.id, at = At(side, p.coordinate) })).ToArray(),
-                rewards = rewards.Select(r => r == Reward.Card ? "card" : "augment").ToArray()
+                rewards = rewards.Select(r => r == Reward.Card ? "card" : "augment").ToArray(),
+                mapEffect = mapEffect == null ? null : mapEffect.Rules.WithLayout(mapZones, mapLines)
             };
         }
 

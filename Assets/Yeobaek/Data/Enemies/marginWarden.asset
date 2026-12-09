@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c2a190b9764ac54e9a76214ebbc5e0e, type: 3}
+  m_Name: marginWarden
+  m_EditorClassIdentifier:
+  rules:
+    id: marginWarden
+    name: "\uC5EC\uBC31 \uD30C\uC218\uAFBC"
+    description: "\uACF5\uACA9 \uC6B0\uC120 \u00B7 \uCD95\uBCF5 \uCE78 \uC120\uD638"
+    pattern: melee
+    ai: marginWarden
+    hp: 18
+    damage: 3
+    movement: 2
+    range: 1
+    shield: 0
+    charge: 0
+    sweep: 0
+    pulse: 0
+    push: 0
+    stormExposureBonus: 0
+    crossMovement: 0
+    crossAttack: 0
+    sharedBoss: 0
+    preferPressureEcho: 0
+  unitPrefab: {fileID: 9106479331883738267, guid: 3a4db2fe22cd4d0d9528243b95c9098f, type: 3}

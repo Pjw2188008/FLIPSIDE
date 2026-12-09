@@ -65,6 +65,40 @@ namespace Yeobaek
         }
 
         public string BossWarning(Enemy e) => e?.Boss == true ? e.Intent?.Attack?.Name : null;
+        public int CollapseBonus(Enemy e) => e.Type.sharedBoss && e.ExposedTurn == Turn && Phase == Phase.Battle
+            ? e.Type.stormExposureBonus : 0;
+
+        public BossPattern SharedBossPattern(Enemy enemy)
+        {
+            var patterns = Chapter?.patterns;
+            return enemy.Type.sharedBoss && patterns?.Length > 0 && enemy.PatternIndex > 0
+                ? patterns[(enemy.PatternIndex - 1) % patterns.Length] : null;
+        }
+
+        private Attack SharedBossAttack(Enemy boss)
+        {
+            var patterns = Chapter?.patterns;
+            if (patterns == null || patterns.Length == 0) return null;
+            var pattern = patterns[boss.PatternIndex++ % patterns.Length];
+            Cell Center(int side)
+            {
+                var origin = new Cell(side, boss.At.x, boss.At.y);
+                return LivingAllies.Where(ally => ally.At.side == side).OrderBy(ally => ally.At.Distance(origin))
+                    .Select(ally => ally.At).DefaultIfEmpty(origin).First();
+            }
+            IEnumerable<Cell> Near(Cell center, bool diagonal) => BoardCells(center.side).Where(q => diagonal
+                ? q != center && Math.Max(Math.Abs(q.x - center.x), Math.Abs(q.y - center.y)) <= Math.Max(0, pattern.radius)
+                : q.Distance(center) <= Math.Max(0, pattern.radius));
+            var tiles = pattern.shape switch
+            {
+                "splitCut" => BoardCells(0).Where(q => q.y == pattern.center)
+                    .Concat(BoardCells(1).Where(q => q.x == pattern.backCenter)),
+                "foldedCross" => Near(Center(0), false).Concat(Near(Center(1), false)),
+                "pressureBurst" => Near(boss.At, true).Concat(Near(boss.At.Reverse, true)),
+                _ => Enumerable.Empty<Cell>()
+            };
+            return MakeAttack(pattern.name, pattern.damage, tiles, "pierce");
+        }
 
         private int twinPattern, twinHitMask;
         public bool ResonanceCancelled { get; private set; }
@@ -168,6 +202,10 @@ namespace Yeobaek
             else if (type.pattern == "area")
                 yield return MakeAttack("강타", type.damage, Around(from).Where(q => !Blocked(q)), "area", from);
             else yield return MakeAttack(type.Ai == "tracker" ? "그림자 베기" : "인접 공격", type.damage, Adjacent(from).Where(q => !Blocked(q)), "melee");
+            if (mode != "normal" || type.pattern is not ("melee" or "ranged")) yield break;
+            int range = type.pattern == "melee" ? 1 : type.range;
+            foreach (var q in mapActive.Where(q => (!target.HasValue || target.Value == q) && FoldAttack(from, q, range, enemy: true)))
+                yield return MakeAttack("종이 접힘", type.damage, new[] { q }, "melee", q);
         }
 
         private Attack Aim(Enemy e, Cell from, Cell at)
@@ -272,14 +310,15 @@ namespace Yeobaek
             var route = Enumerable.Range(0, Directions.Length).Select(i => Directions[(i + offset) % Directions.Length])
                 .Select(d => at.Offset(d.x, d.y))
                 .Where(q => steps.Any(s => s.Distance == 1 && s.At == q) && q.Distance(e.Home) <= 2)
-                .OrderBy(q => e.Type.pattern == "line" ? Math.Min(Math.Abs(q.x - e.Home.x), Math.Abs(q.y - e.Home.y)) : 0)
+                .OrderBy(EnemyMapPreference)
+                .ThenBy(q => e.Type.pattern == "line" ? Math.Min(Math.Abs(q.x - e.Home.x), Math.Abs(q.y - e.Home.y)) : 0)
                 .Take(1).ToArray();
             return MakePlan(at, route, movement: "순찰");
         }
 
         private Plan Decide(Enemy e, HashSet<Cell> held, List<Plan> allies)
         {
-            if (Chapter != null || Party.Count > 1) return DecideAgainstParty(e, held);
+            if (MapEffect != null || Chapter != null || Party.Count > 1) return DecideAgainstParty(e, held);
             var at = e.At;
             var hero = Player.At;
             var moves = EnemyMoves(e, held);
@@ -328,35 +367,62 @@ namespace Yeobaek
             var moves = EnemyMoves(enemy, held);
             var targets = LivingAllies.ToArray();
             int Hits(Attack attack) => targets.Count(a => attack.Tiles.Contains(a.At));
-            int Damage(Attack attack) => targets.Where(a => attack.Tiles.Contains(a.At))
-                .Sum(a => Math.Min(a.Hp, Math.Max(0, attack.Damage - a.Shield)));
+            int Damage(Attack attack)
+            {
+                var hit = targets.Where(a => attack.Tiles.Contains(a.At)).ToArray();
+                int direct = hit.Sum(a => Math.Min(a.Hp, Math.Max(0, attack.Damage - a.Shield)));
+                if (MapEffect?.kind != MapEffectKind.Pressure) return direct;
+                return direct + UniquePressure(hit.Select(a => PressureVictim(a, a.At, attack.Damage)))
+                    .Sum(echo => Math.Min(echo.unit.Hp, Math.Max(0, MapEffect.damage - echo.unit.Shield)) * (echo.unit is Ally ? 1 : -1));
+            }
             IEnumerable<Attack> Options(Cell q) =>
                 enemy.Type.pattern is "eye" or "ranged" || enemy.Type.pattern == "melee"
                     ? targets.Select(a => Aim(enemy, q, a.At)).Where(a => a != null)
                     : AttackOptions(enemy, q);
+            int PressureTargets(Attack attack) => enemy.Type.preferPressureEcho ? UniquePressure(targets
+                .Where(a => attack.Tiles.Contains(a.At)).Select(a => PressureVictim(a, a.At, attack.Damage)))
+                .Count(echo => echo.unit is Ally) : 0;
+            bool PushIntoInk(Cell from, Attack attack) => enemy.Type.push > 0 && MapEffect?.kind == MapEffectKind.Ink &&
+                targets.Any(a => attack.Tiles.Contains(a.At) && PushDestination(enemy, from, a.At) is Cell destination &&
+                    mapActive.Contains(destination));
             Attack Best(Cell q) => Options(q).Where(a => Hits(a) > 0)
-                .OrderByDescending(Hits).ThenByDescending(Damage).ThenBy(a => q.Distance(a.Target ?? q)).FirstOrDefault();
+                .OrderByDescending(Hits).ThenByDescending(PressureTargets).ThenByDescending(a => PushIntoInk(q, a))
+                .ThenByDescending(Damage).ThenBy(a => q.Distance(a.Target ?? q)).FirstOrDefault();
 
             if (moves.Mode == "guard") return MakePlan(at, guard: enemy.Type.shield);
             if (moves.Mode is "sweep" or "pulse") return MakePlan(at, attack: AttackOptions(enemy, at, moves.Mode).First());
-            if (moves.Mode == "cross") return moves.Cross.Length > 0 ? MakePlan(at, moves.Cross, movement: "이면 추적") :
-                MakePlan(at, moves.Walk.FirstOrDefault()?.Path, movement: "전환 지점 확보");
+            if (moves.Mode == "cross")
+            {
+                var linked = Best(at);
+                if (MapEffect?.kind == MapEffectKind.Fold && linked != null) return MakePlan(at, attack: linked);
+                return moves.Cross.Length > 0 ? MakePlan(at, moves.Cross, movement: "이면 추적") :
+                    MakePlan(at, moves.Walk.OrderBy(s => EnemyMapPreference(s.At)).FirstOrDefault()?.Path, movement: "전환 지점 확보");
+            }
             if (moves.Mode == "charge")
             {
                 var charge = moves.Charge.OrderBy(c => targets.Min(a => c.Front.Distance(a.At) + (a.At.side == c.Front.side ? 0 : Width)))
+                    .ThenBy(c => EnemyMapPreference(c.At))
                     .ThenBy(c => c.Path.Length).FirstOrDefault();
                 return charge == null ? MakePlan(at) : MakePlan(at, charge.Path,
                     AttackOptions(enemy, charge.At, "charge", charge.Front).FirstOrDefault(), movement: "돌진");
             }
             var current = Best(at);
-            if (current != null || !AttackAfterMove(enemy)) return MakePlan(at, attack: current);
+            bool seekEcho = current != null && enemy.Type.preferPressureEcho && MapEffect?.kind == MapEffectKind.Pressure &&
+                PressureTargets(current) == 0;
+            bool seekPush = current != null && enemy.Type.push > 0 && MapEffect?.kind == MapEffectKind.Ink && !PushIntoInk(at, current);
+            if (!AttackAfterMove(enemy) || current != null && !seekPush && !seekEcho) return MakePlan(at, attack: current);
             var firing = moves.Walk.Select(s => (step: s, attack: Best(s.At))).Where(x => x.attack != null)
-                .OrderByDescending(x => Hits(x.attack)).ThenByDescending(x => Damage(x.attack))
+                .Where(x => current == null || seekPush && PushIntoInk(x.step.At, x.attack) || seekEcho && PressureTargets(x.attack) > 0)
+                .OrderByDescending(x => Hits(x.attack)).ThenByDescending(x => PressureTargets(x.attack))
+                .ThenByDescending(x => PushIntoInk(x.step.At, x.attack)).ThenByDescending(x => Damage(x.attack))
+                .ThenBy(x => EnemyMapPreference(x.step.At))
                 .ThenBy(x => TerrainAt(x.step.At) == "stain").ThenBy(x => x.step.Distance).FirstOrDefault();
             if (firing.attack != null) return MakePlan(at, firing.step.Path, firing.attack);
+            if (current != null) return MakePlan(at, attack: current);
             var goals = BoardCells(at.side).Where(q => EnemyCell(enemy, q, held) && Best(q) != null);
             var cost = Distances(enemy, goals, held);
             var approach = moves.Walk.Where(s => cost(s.At) < cost(at)).OrderBy(s => cost(s.At))
+                .ThenBy(s => EnemyMapPreference(s.At))
                 .ThenBy(s => TerrainAt(s.At) == "stain").ThenBy(s => s.Distance).FirstOrDefault();
             return approach == null ? Patrol(enemy, moves.Walk) : MakePlan(at, approach.Path, movement: "공격 위치 확보");
         }

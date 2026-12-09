@@ -107,7 +107,9 @@ namespace Yeobaek
         public bool CanApply => CanAct && Preview is ActionPreview a && a.Reason.Length == 0 &&
             (option >= 0 || a.Options.Count == 1 && a.Options[0].At == null && a.Options[0].Die < 0) &&
             AllowsTarget(a, GetOption(a, Mathf.Max(0, option)));
-        public string MotionMessage => GameLanguage.Text(Flashes.Any(e => e.Kind == "clear") ? "이 페이지의 적을 모두 처치했습니다." :
+        public string MotionMessage => Flashes.Any(e => e.Kind == "boss") && Battle.Alive.FirstOrDefault(e => e.Type.sharedBoss) is Enemy shared
+            ? GameLanguage.Format("{0} 등장", GameLanguage.Text(shared.Type.name))
+            : GameLanguage.Text(Flashes.Any(e => e.Kind == "clear") ? "이 페이지의 적을 모두 처치했습니다." :
             Flashes.Any(e => e.Kind == "phase") ? "보스 2페이즈" :
             Battle.ResonanceCancelled ? "공명 공격이 취소되었습니다." :
             Flashes.Any(e => e.Kind == "boss") ? Battle.Chapter == null ? "양면의 관리자 등장" : "이중 필압 등장" : "");

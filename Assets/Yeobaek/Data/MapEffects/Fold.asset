@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a99ac4939805514391059ee3aed0f1a, type: 3}
+  m_Name: Fold
+  m_EditorClassIdentifier: 
+  rules:
+    kind: 1
+    title: "\uC885\uC774 \uC811\uD798"
+    summary: "\uC811\uD798 \uAD6C\uC5ED\uB07C\uB9AC \uB2E8\uC77C \uACF5\uACA9\uC744
+      \uC591\uBA74\uC5D0 \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
+    details: "\uACF5\uACA9\uC790\uC640 \uB300\uC0C1\uC774 \uBAA8\uB450 \uC811\uD798
+      \uAD6C\uC5ED\uC5D0 \uC788\uC73C\uBA74 \uBC18\uB300 \uBA74\uC758 \uC801 \uD55C
+      \uBA85\uC744 \uACF5\uACA9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uAE30\uC874
+      \uC0AC\uAC70\uB9AC\uC640 \uACBD\uB85C, \uCE74\uB4DC \uC18C\uBAA8\uB294 \uC720\uC9C0\uB429\uB2C8\uB2E4."
+    interval: 3
+    damage: 0
+    shield: 0
+    maxPerFace: 0
+    cellsPerFace: 0
+    allies: 1
+    enemies: 1
+    zones:
+    - cells:
+      - side: 0
+        x: 3
+        y: 3
+      - side: 0
+        x: 4
+        y: 3
+      - side: 0
+        x: 5
+        y: 3
+      - side: 0
+        x: 3
+        y: 4
+      - side: 0
+        x: 4
+        y: 4
+      - side: 0
+        x: 5
+        y: 4
+      - side: 1
+        x: 3
+        y: 3
+      - side: 1
+        x: 4
+        y: 3
+      - side: 1
+        x: 5
+        y: 3
+      - side: 1
+        x: 3
+        y: 4
+      - side: 1
+        x: 4
+        y: 4
+      - side: 1
+        x: 5
+        y: 4
+    lines: []
+    protectedCells: []
+  icon: {fileID: 21300000, guid: 4db1466edbb01a44bba06c7ee67e8926, type: 3}
+  mark: "\u2194"
+  ink: {r: 0.46, g: 0.25, b: 0.65, a: 1}
+  forecast: {r: 0.56, g: 0.32, b: 0.66, a: 1}
+  activation: {fileID: 1284391404272385791, guid: 8894d1329d9736040b617d039c10cbef, type: 3}
