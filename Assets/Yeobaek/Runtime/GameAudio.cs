@@ -8,6 +8,7 @@ namespace Yeobaek
         [SerializeField] private AudioSource musicSource, effectsSource;
         [SerializeField] private AudioClip menuMusic, battleMusic;
         [SerializeField] private AudioClip click, roll, move, attack, flip, reward, defeat;
+        [SerializeField] private AudioClip hit, heal, guard;
         private float master, effects;
 
         public void SetVolume(float masterLevel, float musicLevel, float effectsLevel)
@@ -29,6 +30,14 @@ namespace Yeobaek
         public void Click() => Play(click);
 
         public void PlayDefeat() => Play(defeat);
+        public void PlayPageFlip() => Play(flip);
+
+        public void PlayImpact(BattleEvent[] events)
+        {
+            if (events.Any(e => e.Kind == "damage")) Play(hit);
+            if (events.Any(e => e.Kind is "shield" or "absorb")) Play(guard);
+            if (events.Any(e => e.Kind == "heal")) Play(heal);
+        }
 
         public void PlayBattle(TurnFrame frame, BattleEvent[] events)
         {

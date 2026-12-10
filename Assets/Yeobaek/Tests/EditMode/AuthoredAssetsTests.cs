@@ -239,6 +239,15 @@ namespace Yeobaek.Tests
                 Assert.That(PrefabUtility.IsPartOfPrefabInstance(draft), Is.True);
                 var sceneBoard = root.GetComponentsInChildren<BattleBoardView>(true).First();
                 Assert.That(sceneBoard.GetComponentInChildren<GridLayoutGroup>(), Is.Not.Null);
+                var view = root.GetComponent<NotebookView>();
+                if (view == null) view = root.GetComponentInChildren<NotebookView>(true);
+                Assert.That(view.Presentation, Is.Not.Null);
+                Assert.That(view.Presentation.flecksPrefab, Is.Not.Null);
+                Assert.That(view.Presentation.turnSeconds, Is.InRange(.35f, .5f));
+                var paper = root.GetComponentInChildren<PaperTurnView>(true);
+                Assert.That(paper.transform.parent.name, Is.EqualTo("MainBoard"));
+                Assert.That(paper.transform.GetSiblingIndex(), Is.EqualTo(paper.transform.parent.childCount - 1));
+                Assert.That(paper.raycastTarget, Is.False);
                 Assert.That(root.GetComponentsInChildren<ScrollRect>(true).Length, Is.GreaterThanOrEqualTo(2));
             }
             finally

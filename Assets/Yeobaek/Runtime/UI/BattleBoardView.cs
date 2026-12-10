@@ -31,8 +31,14 @@ namespace Yeobaek
         private NotebookGame game;
         private int face;
         private readonly Dictionary<int, UnitView> actors = new Dictionary<int, UnitView>();
-        private readonly List<(BattleEffectView view, Vector3? from, Vector3 to)> activeEffects =
-            new List<(BattleEffectView, Vector3?, Vector3)>();
+        private readonly Dictionary<int, Cell> actorCells = new Dictionary<int, Cell>();
+        private readonly List<(BattleEffectView view, Vector3? from, Vector3 to, float delay, float duration)> activeEffects = new();
+        private readonly List<(PaperFlecks view, float delay, float duration)> activeFlecks = new();
+        private readonly List<(UnitView view, Vector3 home, Vector3 direction, bool ranged)> lunges = new();
+        private readonly List<(UnitView view, Vector3 home, Vector3 direction, float delay)> reactions = new();
+        private readonly List<(int id, UnitView view, float delay, float duration, bool reveal)> wipes = new();
+        private bool shaking;
+        private Vector2 rest;
 
         public void Connect(NotebookGame controller)
         {
@@ -189,6 +195,7 @@ namespace Yeobaek
         {
             foreach (var actor in actors.Values) { actor.gameObject.SetActive(false); Destroy(actor.gameObject); }
             actors.Clear();
+            actorCells.Clear();
         }
 
         private void Present(int id, UnitView prefab, Unit unit, Cell at, bool weak, bool acting)
@@ -200,6 +207,7 @@ namespace Yeobaek
                 actors.Add(id, view);
             }
             view.gameObject.SetActive(true);
+            actorCells[id] = at;
             var rect = (RectTransform)view.transform;
             rect.sizeDelta = layout.cellSize;
             rect.position = Center(at);
@@ -211,6 +219,61 @@ namespace Yeobaek
             if (actors.TryGetValue(id, out var actor)) actor.Pulse(speed);
         }
 
+        public void QueueLunge(int id, Cell? from, Cell? target, bool ranged)
+        {
+            if (miniature || from?.side != face || !target.HasValue || !actors.TryGetValue(id, out var view) ||
+                !view.gameObject.activeSelf || !game.Battle.Contains(from.Value) || !game.Battle.Contains(target.Value)) return;
+            var at = target.Value.side == face ? target.Value : target.Value.Reverse;
+            var center = Center(from.Value);
+            var direction = (Center(at) - center).normalized;
+            lunges.Add((view, view.transform.position, direction, ranged));
+        }
+
+        public void QueueReaction(Cell at, Cell? from, float delay)
+        {
+            if (miniature || at.side != face) return;
+            var rebound = from is Cell origin && game.Battle.Contains(origin)
+                ? (Center(at) - Center(origin.side == face ? origin : origin.Reverse)).normalized : Vector3.right;
+            foreach (var pair in actorCells.Where(pair => pair.Value == at))
+            {
+                var view = actors[pair.Key];
+                if (view.gameObject.activeSelf) reactions.Add((view, view.transform.position, rebound, delay));
+            }
+        }
+
+        public void QueueWipes(BattlePresentation profile, float delay, bool intro)
+        {
+            if (profile == null || !profile.enhanced || !profile.erase) return;
+            foreach (var entry in actorCells.Where(entry => entry.Value.side == face))
+            {
+                var enemy = game.Battle.Enemies.FirstOrDefault(unit => unit.Id == entry.Key);
+                var ally = game.Battle.Party.FirstOrDefault(unit => unit.Id == entry.Key);
+                bool dead = ((Unit)enemy ?? ally)?.Hp <= 0;
+                var actor = actors[entry.Key];
+                bool reveal = intro && enemy?.Boss == true && actor.gameObject.activeSelf;
+                if ((!dead || actor.gameObject.activeSelf) && !reveal) continue;
+                actor.gameObject.SetActive(true);
+                if (dead) actor.HideDeadLabels();
+                actor.DrawInk(reveal ? 0 : 1, 0, 0);
+                wipes.Add((entry.Key, actor, reveal ? 0 : delay,
+                    profile.eraseSeconds * (enemy?.Boss == true ? profile.bossEraseScale : 1), reveal));
+                DrawPaper(profile, entry.Value, reveal ? PaperFlecks.Style.Pencil : PaperFlecks.Style.Tear,
+                    profile.paper, enemy?.Boss == true, reveal ? 0 : delay, profile.eraseSeconds);
+            }
+        }
+
+        public void DrawPaper(BattlePresentation profile, Cell at, PaperFlecks.Style style, Color ink,
+            bool strong, float delay, float duration)
+        {
+            if (at.side != face || !game.Battle.Contains(at) || profile == null || !profile.enhanced ||
+                !profile.particles || profile.flecksPrefab == null) return;
+            var flecks = Instantiate(profile.flecksPrefab, effects, false);
+            flecks.rectTransform.sizeDelta = layout.cellSize;
+            flecks.transform.position = Center(at);
+            flecks.Present(style, ink, strong);
+            activeFlecks.Add((flecks, delay, duration));
+        }
+
         public void AnimateMove(int id, Cell from, Cell[] path, float t)
         {
             if (from.side != face || path == null || path.Length == 0 || !actors.TryGetValue(id, out var actor) || !actor.gameObject.activeSelf) return;
@@ -220,7 +283,8 @@ namespace Yeobaek
             actor.transform.position = Vector3.Lerp(Center(before), Center(path[i]), step - i);
         }
 
-        public void DrawEffect(string kind, Cell at, string label, int speed, Cell? from = null)
+        public void DrawEffect(string kind, Cell at, string label, int speed, Cell? from = null,
+            float delay = 0, float duration = 0, float textScale = 1, float alpha = 1)
         {
             if (at.side != face || !game.Battle.Contains(at)) return;
             var prefab = kind == "mapEffect" ? game.Catalog.MapEffect(game.Battle.StageIndex)?.Activation :
@@ -231,21 +295,80 @@ namespace Yeobaek
             Vector3 to = Center(at);
             Vector3? origin = from is Cell originCell && originCell.side == face && game.Battle.Contains(originCell)
                 ? Center(originCell) : (Vector3?)null;
-            item.Present(origin ?? to, label, speed);
-            activeEffects.Add((item, origin, to));
+            item.Present(origin ?? to, label, speed, textScale, alpha);
+            item.Animate(-1, null, 0);
+            activeEffects.Add((item, origin, to, delay, duration));
         }
 
-        public void AnimateEffects(float t)
+        public void AnimateEffects(float elapsed, float duration, BattlePresentation profile, bool strong, float contact)
         {
             float height = View(new Cell(face, 0, 0)).Rect.TransformVector(Vector3.up * layout.cellSize.y).magnitude;
             foreach (var e in activeEffects)
-                e.view.Animate(t, e.from.HasValue ? Vector3.Lerp(e.from.Value, e.to, t) : (Vector3?)null, height);
+            {
+                float t = (elapsed - e.delay) / Mathf.Max(.01f, e.duration > 0 ? e.duration : duration - e.delay);
+                var path = e.from.HasValue ? Vector3.Lerp(e.from.Value, e.to, t) : (Vector3?)null;
+                e.view.Animate(t, path, height, e.from.HasValue && profile != null && profile.enhanced);
+            }
+            foreach (var e in activeFlecks) e.view.Show((elapsed - e.delay) / Mathf.Max(.01f, e.duration));
+            if (profile == null || !profile.enhanced) return;
+
+            float prep = Mathf.Max(.025f, contact);
+            foreach (var p in lunges)
+            {
+                float t = elapsed < prep ? elapsed / prep : 1 - Mathf.SmoothStep(0, 1,
+                    Mathf.InverseLerp(prep, Mathf.Max(prep + .04f, duration * .86f), elapsed));
+                float thrust = elapsed < prep ? t * t - Mathf.Sin(t * Mathf.PI) * .28f : t;
+                p.view.transform.position = p.home + p.direction * (thrust * height * profile.meleeReach * (p.ranged ? .36f : 1));
+                p.view.DrawInk(1, 0, -p.direction.x * thrust * (p.ranged ? 9 : 15));
+            }
+            foreach (var p in reactions)
+            {
+                float t = Mathf.Clamp01((elapsed - p.delay) / Mathf.Max(.01f, profile.flashSeconds));
+                if (elapsed < p.delay) continue;
+                float kick = Mathf.Sin(t * Mathf.PI);
+                p.view.transform.position = p.home + p.direction * (kick * height * profile.hitRecoil) +
+                    Vector3.right * (Mathf.Sin(t * 23) * kick * height * .018f);
+                p.view.DrawInk(1, (1 - t) * .85f, kick * 7);
+            }
+            foreach (var p in wipes)
+            {
+                float t = Mathf.Clamp01((elapsed - p.delay) / Mathf.Max(.01f, p.duration));
+                p.view.DrawInk(p.reveal ? t : 1 - t, 0, 0);
+                p.view.gameObject.SetActive(p.reveal || t < 1);
+            }
+            if (strong && !miniature && profile.strongImpacts)
+            {
+                if (!shaking) rest = ((RectTransform)transform).anchoredPosition;
+                shaking = true;
+                float age = elapsed - contact;
+                float fade = age < 0 ? 0 : 1 - Mathf.Clamp01(age / .17f);
+                ((RectTransform)transform).anchoredPosition = rest + new Vector2(Mathf.Sin(age * 83),
+                    Mathf.Sin(age * 62) * .58f) * (fade * profile.shakePixels);
+            }
         }
 
         public void ClearEffects()
         {
             foreach (var e in activeEffects) { e.view.gameObject.SetActive(false); Destroy(e.view.gameObject); }
             activeEffects.Clear();
+            foreach (var e in activeFlecks) { e.view.gameObject.SetActive(false); Destroy(e.view.gameObject); }
+            activeFlecks.Clear();
+            foreach (var p in lunges) { p.view.transform.position = p.home; p.view.DrawInk(1, 0, 0); }
+            foreach (var p in reactions) { p.view.transform.position = p.home; p.view.DrawInk(1, 0, 0); }
+            foreach (var p in wipes)
+            {
+                if (p.reveal) p.view.DrawInk(1, 0, 0);
+                else
+                {
+                    p.view.gameObject.SetActive(false);
+                    actorCells.Remove(p.id);
+                }
+            }
+            lunges.Clear();
+            reactions.Clear();
+            wipes.Clear();
+            if (shaking) ((RectTransform)transform).anchoredPosition = rest;
+            shaking = false;
         }
     }
 }

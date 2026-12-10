@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb649759ac234f2eb7292f9fe946a6c9, type: 3}
+  m_Name: BattlePresentation
+  m_EditorClassIdentifier:
+  enhanced: 1
+  paperTurn: 1
+  attackMotion: 1
+  reactions: 1
+  erase: 1
+  particles: 1
+  strongImpacts: 1
+  inkOnReverse: 1
+  turnSeconds: 0.43
+  reverseTurnDirection: 0
+  curl: 0.23
+  shadow: 0.24
+  edgeFlutter: 0.012
+  attackSpeed: 1
+  meleeReach: 0.27
+  hitRecoil: 0.11
+  flashSeconds: 0.12
+  projectileSeconds: 0.19
+  damageTextSeconds: 0.39
+  damageTextScale: 1.1
+  strongDamage: 7
+  hitStopSeconds: 0.055
+  shakePixels: 3.2
+  eraseSeconds: 0.34
+  bossEraseScale: 1.45
+  flecksPrefab: {fileID: 100004, guid: 678f395926764f3db22a2e2075a9f383, type: 3}
+  graphite: {r: 0.31, g: 0.26, b: 0.31, a: 1}
+  heal: {r: 0.29, g: 0.51, b: 0.35, a: 1}
+  guard: {r: 0.31, g: 0.45, b: 0.48, a: 1}
+  reverseInk: {r: 0.37, g: 0.3, b: 0.49, a: 1}
+  paper: {r: 0.77, g: 0.68, b: 0.52, a: 1}

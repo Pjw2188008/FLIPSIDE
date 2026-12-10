@@ -146,7 +146,19 @@ namespace Yeobaek
                 RequestEndTurn();
         }
 
-        private void Refresh() => view.Render();
+        private void Refresh()
+        {
+            if (CanInteractBattle && view.CanTurnPage && view.PresentedSide != ViewedSide)
+                StartCoroutine(BrowsePage());
+            else view.Render();
+        }
+
+        private IEnumerator BrowsePage()
+        {
+            InputLocked = true;
+            yield return TurnPaper(view.PresentedSide, false);
+            Unlock();
+        }
 
         public void RefreshLanguage()
         {
@@ -680,6 +692,13 @@ namespace Yeobaek
             InputLocked = true;
             Flashes = Battle.Events.ToArray();
             var movement = Flashes.FirstOrDefault(e => e.Kind == "move");
+            var flip = Flashes.FirstOrDefault(e => e.Kind == "flip");
+            if (flip?.From is Cell from && view.CanTurnPage)
+            {
+                yield return TurnPaper(from.side, true);
+                Unlock();
+                yield break;
+            }
             float duration = Flashes.Any(e => e.Kind is "boss" or "phase" or "clear") ? bannerTime :
                 movement != null ? playerStep * movement.Tiles.Length :
                 Flashes.Any(e => e.Kind == "flip") ? pageTurnTime :
@@ -718,17 +737,86 @@ namespace Yeobaek
 
         private IEnumerator Animate(float duration, BattleEvent movement)
         {
+            var profile = view.Presentation;
+            bool enhanced = profile != null && profile.enhanced;
+            var attack = Flashes.FirstOrDefault(e => e.Kind == "attack");
+            bool attacking = Frame?.Kind == "attack" || attack != null;
+            bool text = Flashes.Any(e => e.Kind is "damage" or "heal" or "shield" or "absorb");
+            bool strong = enhanced && (Frame?.Enemy?.Boss == true && Frame.Kind is "attack" or "impact" ||
+                Flashes.Any(e => e.Kind == "damage" && e.Amount >= profile.strongDamage));
+            float contact = 0;
+            if (enhanced)
+            {
+                if (attacking)
+                {
+                    float speed = Mathf.Max(.5f, profile.attackSpeed);
+                    contact = (Frame?.Style ?? attack?.Detail) == "projectile" ? .035f + profile.projectileSeconds / speed : .11f / speed;
+                    duration = Mathf.Max(contact + .09f, duration / speed);
+                }
+                if (text) duration = Mathf.Max(duration, (attack == null ? 0 : contact) + profile.damageTextSeconds);
+                if (profile.erase && (Flashes.Any(e => e.Kind is "erase" or "knockout" or "boss") || Battle.Hero.Hp <= 0))
+                    duration = Mathf.Max(duration, (attack == null ? 0 : contact) + profile.eraseSeconds * profile.bossEraseScale);
+            }
             Refresh();
-            view.StartAnimation(Frame, Flashes);
+            view.StartAnimation(Frame, Flashes, contact, strong);
             audioPlayer.PlayBattle(Frame, Flashes);
-            for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime * Speed * presentationSpeed)
+            bool impactPlayed = false;
+            for (float elapsed = 0; elapsed < duration;)
             {
                 while (PauseOpen || SettingsOpen) yield return null;
-                view.Animate(Frame, movement, elapsed / duration);
+                if (!impactPlayed && elapsed >= (attack == null ? 0 : contact) && text)
+                {
+                    impactPlayed = true;
+                    if (enhanced) audioPlayer.PlayImpact(Flashes);
+                    if (strong && profile.strongImpacts && profile.hitStopSeconds > 0 && Flashes.Any(e => e.Kind == "damage"))
+                    {
+                        view.Animate(Frame, movement, elapsed, duration, strong, contact);
+                        for (float hold = 0; hold < profile.hitStopSeconds;)
+                        {
+                            yield return null;
+                            if (!PauseOpen && !SettingsOpen) hold += Time.unscaledDeltaTime * Speed * presentationSpeed;
+                        }
+                        while (PauseOpen || SettingsOpen) yield return null;
+                    }
+                }
+                view.Animate(Frame, movement, elapsed, duration, strong, contact);
                 yield return null;
+                if (!PauseOpen && !SettingsOpen) elapsed += Time.unscaledDeltaTime * Speed * presentationSpeed;
             }
             while (PauseOpen || SettingsOpen) yield return null;
-            view.Animate(Frame, movement, 1);
+            view.Animate(Frame, movement, duration, duration, strong, contact);
+        }
+
+        private IEnumerator TurnPaper(int fromSide, bool withEffects)
+        {
+            while (PauseOpen || SettingsOpen) yield return null;
+            yield return new WaitForEndOfFrame();
+            while (PauseOpen || SettingsOpen) yield return null;
+            bool captured = view.CapturePage(fromSide);
+            if (!captured && withEffects)
+            {
+                yield return Animate(pageTurnTime, null);
+                yield break;
+            }
+            Refresh();
+            if (!captured) yield break;
+            audioPlayer.PlayPageFlip();
+            float duration = Mathf.Max(.01f, view.Presentation.turnSeconds);
+            if (withEffects)
+            {
+                view.StartAnimation(null, Flashes, 0, false);
+                audioPlayer.PlayImpact(Flashes);
+            }
+            for (float elapsed = 0; elapsed < duration;)
+            {
+                while (PauseOpen || SettingsOpen) yield return null;
+                view.AnimatePage(elapsed / duration);
+                if (withEffects) view.Animate(null, null, elapsed, duration, false, 0);
+                yield return null;
+                if (!PauseOpen && !SettingsOpen) elapsed += Time.unscaledDeltaTime * Speed * presentationSpeed;
+            }
+            while (PauseOpen || SettingsOpen) yield return null;
+            view.FinishPage();
         }
 
         private void Unlock()

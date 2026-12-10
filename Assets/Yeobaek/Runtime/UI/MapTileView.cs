@@ -33,12 +33,18 @@ namespace Yeobaek
             var ink = active || mark == MapMark.Removed ? asset.Ink : asset.Forecast;
             wash.enabled = active || mark == MapMark.Removed;
             wash.color = new Color(ink.r, ink.g, ink.b, mark == MapMark.Removed ? .5f : .19f);
-            outline.enabled = active;
-            forecastOutline.enabled = !active;
+            bool fold = asset.Rules.kind == MapEffectKind.Fold;
+            outline.enabled = active && !fold;
+            forecastOutline.enabled = !active || fold;
             outline.color = forecastOutline.color = ink;
             icon.sprite = asset.Icon;
             icon.color = ink;
-            icon.enabled = icon.sprite != null && (active || asset.Rules.kind == MapEffectKind.Storm || mark == MapMark.Removed);
+            icon.enabled = icon.sprite != null && (active || asset.Rules.kind is MapEffectKind.Storm or MapEffectKind.Tear || mark == MapMark.Removed);
+            if (mark == MapMark.Removed)
+            {
+                icon.rectTransform.anchorMin = new Vector2(.09f, .09f);
+                icon.rectTransform.anchorMax = new Vector2(.91f, .91f);
+            }
             symbol.enabled = !active || !icon.enabled;
             symbol.color = ink;
             symbol.text = mark switch
