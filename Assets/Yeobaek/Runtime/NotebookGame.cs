@@ -847,6 +847,8 @@ namespace Yeobaek
                     return GameLanguage.Text("적을 잉크 위에 남겨 두면 턴 정산 때 지형 피해를 줄 수 있어요.");
                 if (Battle.StageIndex == 3 && Battle.Turn <= 2 && Battle.BossWarning(Battle.Enemies.FirstOrDefault()) == "엇갈린 줄")
                     return GameLanguage.Text("뒤집기 전에 도착할 면의 위험 칸도 확인하세요.");
+                if (Battle.FlipAttackBonus > 0 && SelectedCard == null)
+                    return GameLanguage.Format("페이지를 넘긴 아군은 이번 턴 도착한 면에서 첫 공격 피해 +{0}", Battle.FlipAttackBonus);
                 return "";
             }
         }

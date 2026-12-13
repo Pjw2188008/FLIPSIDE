@@ -461,6 +461,15 @@ namespace Yeobaek.Tests
             Assert.That(game.Battle.PageNumber, Is.EqualTo(4));
             Assert.That(game.Battle.Party[1].Type.id, Is.EqualTo("shooter"));
             Assert.That(game.Battle.Alive.Count(e => e.Twin), Is.EqualTo(2));
+            var frontBoss = game.Battle.Alive.First(e => e.Twin && e.At.side == 0);
+            game.SelectEnemy(frontBoss);
+            var summary = GameObject.Find("SelectedEnemySummary").GetComponent<TMP_Text>();
+            var bossName = GameLanguage.Text(game.Battle.BossWarning(frontBoss));
+            Assert.That(summary.text, Does.StartWith($"<b>{GameLanguage.Text("공격")}</b>\n"));
+            Assert.That(summary.text, Does.Not.Contain(bossName));
+            Assert.That(summary.text, Does.Contain(GameLanguage.Format("피해 {0}", game.Battle.ActiveBossPattern(frontBoss).damage)));
+            summary.ForceMeshUpdate();
+            Assert.That(summary.preferredHeight, Is.LessThanOrEqualTo(summary.rectTransform.rect.height));
             Canvas.ForceUpdateCanvases();
             var boards = Object.FindObjectsByType<BattleBoardView>(FindObjectsSortMode.None);
             int[] VisibleBossMarks() => boards.Select(view => view.GetComponentsInChildren<RangeView>()
@@ -529,6 +538,8 @@ namespace Yeobaek.Tests
             yield return Unlocked(game);
             Assert.That(game.Battle.Party[1].Type.id, Is.EqualTo("shooter"));
             Assert.That(HasText("TwinHealth", GameLanguage.Text("기록의 파괴자")), Is.True);
+            game.SelectEnemy(game.Battle.Alive.Single(e => e.Boss));
+            Assert.That(summary.text, Does.StartWith($"<b>{GameLanguage.Text("양면 공격")}</b>\n"));
             Assert.That(game.ClearDeveloperEncounter(), Is.True);
             yield return Unlocked(game);
             Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Won));

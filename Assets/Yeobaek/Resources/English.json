@@ -2203,6 +2203,25 @@
     {"ko":"갈라진 가로줄","en":"split rows"},
     {"ko":"갈라진 세로줄","en":"split columns"},
     { "ko": "보스 범위 켜짐", "en": "Boss Range: On" },
-    { "ko": "보스 범위 꺼짐", "en": "Boss Range: Off" }
+    { "ko": "보스 범위 꺼짐", "en": "Boss Range: Off" },
+    { "ko": "전환 공격 준비 · 피해 +{0}", "en": "Flip strike ready · Damage +{0}" },
+    { "ko": "페이지를 넘긴 아군은 이번 턴 도착한 면에서 첫 공격 피해 +{0}", "en": "After an ally flips, their first attack on the new side deals +{0} damage this turn." },
+    { "ko": "적을 선택하면 이번 턴 행동을 볼 수 있어요.", "en": "Select an enemy to see its next action." },
+    { "ko": "현재 행동은 아래에 표시됩니다.", "en": "The current action appears below." },
+    { "ko": "반대 면으로 이동", "en": "Cross to the other side" },
+    { "ko": "이동 후 공격", "en": "Move and attack" },
+    { "ko": "이동 후 양면 공격", "en": "Move and attack across pages" },
+    { "ko": "양면 공격", "en": "Cross-page attack" },
+    { "ko": "사거리 {0}칸", "en": "Range {0}" },
+    { "ko": "기본 피해 {0}", "en": "Base damage {0}" },
+    { "ko": "공격 후 밀치기 {0}칸", "en": "Push {0} after attacking" },
+    { "ko": "필압 연쇄 우선", "en": "Favors Pressure Echo" },
+    { "ko": "축복 칸 선호", "en": "Favors blessed tiles" },
+    { "ko": "양면 공격 · 양면 이동", "en": "Attacks and moves across sides" },
+    { "ko": "반대 면 공격 가능", "en": "Can attack across sides" },
+    { "ko": "{0} · 전환 봉인", "en": "{0} · Flip sealed" },
+    { "ko": "{0} · 방어 봉인", "en": "{0} · Guard sealed" },
+    { "ko": "붉은색 · 지금 공격 가능한 칸", "en": "Red · Tiles in attack range now" },
+    { "ko": "붉은 점선 · 이동하면 닿는 칸", "en": "Dashed red · Reachable after moving" }
   ]
 }

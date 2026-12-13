@@ -45,15 +45,15 @@ namespace Yeobaek
             return foes.Select(foe =>
             {
                 var at = foe.at;
-                if (Stage.mapEffect?.kind == MapEffectKind.Pressure && original.Contains(at.Reverse)) return foe;
+                if (foe.layoutRadius <= 0 || Stage.mapEffect?.kind == MapEffectKind.Pressure && original.Contains(at.Reverse)) return foe;
                 occupied.Remove(at);
-                var candidates = ReachableLayout(at).Where(q => q.Distance(at) <= 3 && !occupied.Contains(q) &&
+                var candidates = ReachableLayout(at).Where(q => q.Distance(at) <= foe.layoutRadius && !occupied.Contains(q) &&
                     !spawnArea.Contains(q) && SpawnDistance(q) >= Math.Min(4, SpawnDistance(at)) &&
                     StartingZone(q) == StartingZone(at))
                     .OrderBy(q => q.y).ThenBy(q => q.x).ToArray();
                 var to = candidates.Length == 0 ? at : candidates[random.Next(candidates.Length)];
                 occupied.Add(to);
-                return new Placement { kind = foe.kind, at = to };
+                return new Placement { kind = foe.kind, at = to, layoutRadius = foe.layoutRadius };
             }).ToArray();
         }
 

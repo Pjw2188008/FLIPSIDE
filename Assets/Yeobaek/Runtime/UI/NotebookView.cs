@@ -290,6 +290,8 @@ namespace Yeobaek
             Select(page.front, side == 0);
             Select(page.back, side == 1);
             page.status.text = s.Player.At.side == side ? L.Text("캐릭터가 있는 면") : L.Format("열람 중 · 캐릭터는 {0}", L.Side(s.Player.At.side));
+            if (s.Phase == Phase.Battle && s.ReadyFlipAttackBonus > 0 && s.Player.At.side == side)
+                page.status.text = L.Format("전환 공격 준비 · 피해 +{0}", s.ReadyFlipAttackBonus);
             page.mapSide.text = L.Side(1 - side);
             var mirror = s.Player.At.Reverse;
             string restriction = L.RuleMessage(s.FlipRestriction);
@@ -298,10 +300,10 @@ namespace Yeobaek
             var warning = s.Alive.FirstOrDefault(e => e.Boss && (e.MirrorBoss || e.At.side != side));
             string tile = s.FoeAt(mirror)?.Type.name ?? s.Rules.Terrain(s.TerrainAt(mirror))?.name ?? "빈 칸";
             page.mapStatus.text = L.Format("{0} 상세 열람", L.Side(1 - side)) +
-                $"\n{L.Position(mirror)} · {L.Text(tile)}\n{restriction}" +
-                (warning != null ? $"\n{L.Text(s.BossWarning(warning))}" +
-                    (s.ActiveBossPattern(warning) is BossPattern pattern ? $" · {BossShapeText(pattern, 1 - side)}" :
-                        warning.MirrorBoss ? $" · {L.Format("{0}페이즈", warning.BossPhase)}" : "") : "");
+                $"\n{L.Position(mirror)} · {L.Text(tile)}\n{restriction}";
+            if (s.PreviewEnemyAction(warning) is Battle.EnemyActionPreview bossAction &&
+                (bossAction.AttackFaces & (1 << (1 - side))) != 0)
+                page.mapStatus.text += $"\n{EnemyActionLabel(warning, bossAction)}";
             var step = game.GuideStep;
             guide.Render(game.Guide, unlocked, !s.DraftPending);
             page.hint.text = step == FirstBattleGuide.Step.None ? game.Prompt : "";
@@ -347,31 +349,13 @@ namespace Yeobaek
             sidebar.all.interactable = game.CanInspectEnemy && s.Alive.Any();
             sidebar.clear.interactable = game.FocusId >= 0 || mode != NotebookGame.ThreatMode.Off;
             var frame = game.Frame;
-            sidebar.enemyAction.text = frame?.Enemy != null ? $"{L.Text(frame.Enemy.Type.name)} · {L.Text(frame.Action)}" : L.Text(frame?.Action) ?? game.MotionMessage;
-            if (focus == null) sidebar.summary.text = L.Text("적을 선택하면 능력과 범위가 표시됩니다.");
-            else if (focus.Type.sharedBoss)
-            {
-                var pattern = s.SharedBossPattern(focus);
-                sidebar.summary.text = pattern == null ? "" :
-                    $"{L.Text(pattern.name)} · {L.Format("피해 {0}", pattern.damage)}\n{BossFaceSummary(pattern)}";
-            }
-            else if (focus.MirrorBoss) sidebar.summary.text = $"{L.Text(s.BossWarning(focus))} · {L.Format("약점 {0}", L.Side(s.Turn % 2 == 1 ? 0 : 1))}";
-            else if (focus.Twin && s.ActiveBossPattern(focus) is BossPattern twinPattern)
-                sidebar.summary.text = $"{L.Text(twinPattern.name)} · {L.Format("피해 {0}", twinPattern.damage)}\n{BossFaceSummary(twinPattern)}";
-            else
-            {
-                var type = focus.Type;
-                string detail = (type.CanCross ? " · " + L.Text("양면 이동") : "") + (type.CanPierce ? " · " + L.Text("관통") : "");
-                sidebar.summary.text = string.IsNullOrEmpty(type.description)
-                    ? $"{L.Text(focus.Type.name)} · {Pattern(type.pattern)}{detail}\n" + L.Format("공격 {0}   이동 {1}   사거리 {2}", type.damage, type.movement, type.range)
-                    : L.Format("공격 {0}   이동 {1}   사거리 {2}", type.damage, type.movement, type.range) +
-                        $" · {L.Text(type.CanPierce ? "양면" : "같은 면")}\n{L.Format(type.description, type.push)}";
-            }
+            sidebar.enemyAction.text = frame?.Enemy != null ? $"{L.Text(frame.Enemy.Type.name)} · {EnemyFrameLabel(frame)}" : L.Text(frame?.Action) ?? game.MotionMessage;
+            sidebar.summary.text = EnemySummary(s, focus);
             sidebar.legend.text = L.Text(mode switch
             {
-                NotebookGame.ThreatMode.Attack => "붉은색 · 현재 공격 범위",
+                NotebookGame.ThreatMode.Attack => "붉은색 · 지금 공격 가능한 칸",
                 NotebookGame.ThreatMode.Movement => "황색 · 이동 범위와 칸 수",
-                NotebookGame.ThreatMode.AfterMove => "붉은 점선 · 이동 후 추가 공격 범위",
+                NotebookGame.ThreatMode.AfterMove => "붉은 점선 · 이동하면 닿는 칸",
                 NotebookGame.ThreatMode.All => "붉은색 · 전체 적의 공격 위협",
                 _ => "적을 선택해 범위를 확인하세요."
             });
@@ -400,6 +384,74 @@ namespace Yeobaek
                 row.Exited = () => game.HoverAugment("");
             }
             HideTail(augments, s.Augments.Count);
+        }
+
+        private static string EnemySummary(Battle battle, Enemy enemy)
+        {
+            if (enemy == null) return L.Text("적을 선택하면 이번 턴 행동을 볼 수 있어요.");
+            var type = enemy.Type;
+            if (battle.PreviewEnemyAction(enemy) is not Battle.EnemyActionPreview preview)
+                return $"<b>{L.Text(type.name)}</b>\n{L.Text("현재 행동은 아래에 표시됩니다.")}";
+
+            string header = $"<b>{EnemyActionLabel(enemy, preview)}</b>";
+            if (preview.Cancelled) return header;
+
+            var numbers = new List<string>();
+            if (preview.Attacks) numbers.Add(L.Format("피해 {0}", preview.Damage));
+            if (preview.Guard > 0) numbers.Add(L.Format("보호막 {0}", Math.Max(enemy.Shield, preview.Guard)));
+            if (preview.Steps > 0 && !preview.ChangesSide) numbers.Add(L.Format("이동 {0}칸", preview.Steps));
+            if (!enemy.Boss && preview.Attacks && preview.Steps == 0) numbers.Add(L.Format("사거리 {0}칸", type.range));
+            if (!enemy.Boss && !preview.Attacks && preview.Guard == 0) numbers.Add(L.Format("기본 피해 {0}", type.damage));
+            if (preview.AttackFaces is 1 or 2 && (enemy.Boss || AttacksAcrossPages(enemy, preview.AttackFaces)))
+                numbers.Add(L.Side(preview.AttackFaces == 1 ? 0 : 1));
+
+            string detail = enemy.Boss ? BossDetail(battle, enemy, preview) : EnemyTrait(type, AttacksAcrossPages(enemy, preview.AttackFaces));
+            return header + (numbers.Count > 0 ? $"\n{string.Join(" · ", numbers)}" : "") +
+                (detail.Length > 0 ? $"\n{detail}" : "");
+        }
+
+        private static bool AttacksAcrossPages(Enemy enemy, int faces) =>
+            faces == 3 || !enemy.MirrorBoss && (faces & ~(1 << enemy.At.side)) != 0;
+
+        private static string EnemyActionLabel(Enemy enemy, Battle.EnemyActionPreview preview)
+        {
+            if (preview.Cancelled) return L.Text("공격 취소");
+            if (preview.Attacks)
+            {
+                bool across = AttacksAcrossPages(enemy, preview.AttackFaces);
+                if (preview.Steps > 0) return L.Text(across ? "이동 후 양면 공격" : "이동 후 공격");
+                return L.Text(across ? "양면 공격" : "공격");
+            }
+            return L.Text(preview.Guard > 0 ? "방어" : preview.ChangesSide ? "반대 면으로 이동" :
+                preview.Steps > 0 ? "이동" : "대기");
+        }
+
+        private static string EnemyFrameLabel(TurnFrame frame) => L.Text(frame.Kind switch
+        {
+            "attack" or "impact" => frame.Tiles?.Any(tile => tile.side != (frame.From?.side ?? frame.Enemy.At.side)) == true
+                ? "양면 공격" : "공격",
+            "move" => "이동",
+            "flip" => "반대 면으로 이동",
+            "guard" => "방어",
+            _ => frame.Action
+        });
+
+        private static string EnemyTrait(EnemyType type, bool showingCrossAttack)
+        {
+            if (type.push > 0) return L.Format("공격 후 밀치기 {0}칸", type.push);
+            if (type.preferPressureEcho) return L.Text("필압 연쇄 우선");
+            if (type.Ai == "marginWarden") return L.Text("축복 칸 선호");
+            if (type.CanPierce && !showingCrossAttack)
+                return L.Text(type.CanCross ? "양면 공격 · 양면 이동" : "반대 면 공격 가능");
+            return type.CanCross ? L.Text("양면 이동") : "";
+        }
+
+        private static string BossDetail(Battle battle, Enemy enemy, Battle.EnemyActionPreview preview)
+        {
+            if (preview.LockedSide >= 0 && preview.Lock != BossActionLock.None)
+                return L.Format(preview.Lock == BossActionLock.Flip ? "{0} · 전환 봉인" : "{0} · 방어 봉인", L.Side(preview.LockedSide));
+            return enemy.MirrorBoss && !enemy.Type.sharedBoss
+                ? L.Format("약점 {0}", L.Side(battle.Turn % 2 == 1 ? 0 : 1)) : "";
         }
 
         private void RenderTray(Battle s, ActionPreview action, Target target, bool unlocked)
@@ -645,10 +697,13 @@ namespace Yeobaek
                 var boss = bosses[i];
                 var row = ItemAt(bossRows, i, allyTabPrefab, bossBar);
                 string health = $"{L.Text(boss.Type.sharedBoss ? "양면" : Cell.SideName(boss.At.side))} · ♥ {boss.Hp}/{boss.Max}";
-                string warning = L.Text(battle.BossWarning(boss));
-                if (battle.ActiveBossPattern(boss) is BossPattern pattern) warning += $" · {L.Format("피해 {0}", pattern.damage)}";
-                row.Bind(L.Text(boss.Type.name), health,
-                    boss.Hp <= 0 ? L.Text("처치") : battle.ResonanceCancelled ? L.Text("공명 취소") : warning,
+                string action = boss.Hp <= 0 ? L.Text("처치") : "";
+                if (battle.PreviewEnemyAction(boss) is Battle.EnemyActionPreview preview)
+                {
+                    action = EnemyActionLabel(boss, preview);
+                    if (preview.Attacks && !preview.Cancelled) action += $" · {L.Format("피해 {0}", preview.Damage)}";
+                }
+                row.Bind(L.Text(boss.Type.name), health, action,
                     art: battle.CollapseBonus(boss) > 0 ? collapseIcon : null);
                 row.ShowState(boss == focus, dim: boss.Hp <= 0, enabled: boss.Hp > 0 && game.CanInspectEnemy);
                 row.Clicked = () => game.SelectEnemy(boss);
@@ -661,34 +716,6 @@ namespace Yeobaek
             if (!choices.TryGetValue(panel, out var rows)) { rows = new List<NotebookItem>(); choices.Add(panel, rows); }
             return rows;
         }
-
-        private static string Pattern(string type) => L.Text(type switch
-        {
-            "line" => "직선", "ranged" => "원거리", "eye" => "양면 응시", "area" => "범위",
-            "linkedArea" => "양면 인접 공격", "linkedLine" => "양면 직선 공격",
-            "knight" => "돌진 · 회전", "tracker" => "근접 · 관통", _ => "근접"
-        });
-
-        private static string BossFaceSummary(BossPattern pattern) =>
-            L.Format("앞 {0} · 뒤 {1}", BossShapeText(pattern, 0), BossShapeText(pattern, 1));
-
-        private static string BossShapeText(BossPattern pattern, int side) =>
-            L.Text(Battle.BossFaceShape(pattern, side) switch
-            {
-                "rowBand" => "가로 띠",
-                "columnBand" => "세로 띠",
-                "cross" => "십자",
-                "wideCross" => "넓은 십자",
-                "diamond" => "마름모",
-                "diamondRing" => "마름모 테두리",
-                "square" => "사각 범위",
-                "squareRing" => "사각 테두리",
-                "diagonals" => "대각선",
-                "checker" => "체크무늬",
-                "splitRows" => "갈라진 가로줄",
-                "splitColumns" => "갈라진 세로줄",
-                _ => ""
-            });
 
         private void BindCard(NotebookItem item, Battle battle, Card card, ActionPreview preview, Hit hit,
             string status, bool used = false)

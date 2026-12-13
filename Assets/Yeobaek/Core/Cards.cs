@@ -88,6 +88,9 @@ namespace Yeobaek
             }
         }
 
+        public int FlipAttackBonus => Math.Max(0, Chapter?.flipAttackBonus ?? 0);
+        public int ReadyFlipAttackBonus => switched && !Player.FlipAttackSpent ? FlipAttackBonus : 0;
+
         private Hit PreviewHit(ActionPreview action, Enemy enemy, Cell at)
         {
             bool LowHp(int percent) => enemy.Hp * 100L <= enemy.Max * (long)percent;
@@ -95,6 +98,7 @@ namespace Yeobaek
             int basis = action.Pierce ? card.pierceDamage : card.damage;
             int situation = (LowHp(50) ? card.lowHpBonus : 0) + (switched ? card.afterFlipBonus : 0);
             var hit = new Hit { Enemy = enemy, At = at, Base = basis, CardBonus = action.Damage - basis, SituationBonus = situation };
+            if (!card.Cross && at.side == Player.At.side) hit.FlipBonus = ReadyFlipAttackBonus;
             void Add(AugmentEffect effect, Func<Augment, bool> applies)
             {
                 var augment = Effect(effect);
@@ -110,7 +114,7 @@ namespace Yeobaek
                 (action.Pierce || card.id is "ink" or "pierce" || card.Cross));
             hit.Weakness = enemy.Type.sharedBoss ? CollapseBonus(enemy) :
                 enemy.MirrorBoss && at.side == (Turn % 2 == 1 ? 0 : 1) ? Rules.bossWeakness : 0;
-            hit.Total = Math.Max(0, action.Damage + situation + hit.Bonuses.Sum(b => b.value) + hit.Weakness);
+            hit.Total = Math.Max(0, action.Damage + situation + hit.FlipBonus + hit.Bonuses.Sum(b => b.value) + hit.Weakness);
             hit.Absorbed = Math.Min(enemy.Shield, hit.Total);
             hit.Lost = Math.Min(enemy.Hp, hit.Total - hit.Absorbed);
             return hit;
@@ -404,6 +408,7 @@ namespace Yeobaek
                 Emit("push", to, from: hit.At, detail: enemy.Type.id);
             }
             foreach (var hit in pressure) MapDamage(hit.unit, hit.at);
+            if (target.Hits.Any(hit => hit.FlipBonus > 0 && hit.Total > 0)) Player.FlipAttackSpent = true;
             first = momentum = bleed = false;
         }
 

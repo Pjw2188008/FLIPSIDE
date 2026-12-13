@@ -85,7 +85,12 @@ namespace Yeobaek
             EditorGUILayout.LabelField($"{Cell.SideName(side)} ({x + 1}, {y + 1})", EditorStyles.boldLabel);
             var coordinate = new Vector2Int(x, y);
             var layout = serializedObject.FindProperty(side == 0 ? "front" : "back");
-            SetAt<EnemyAsset>("적", layout.FindPropertyRelative("foes"), coordinate, "enemy");
+            var foes = layout.FindPropertyRelative("foes");
+            SetAt<EnemyAsset>("적", foes, coordinate, "enemy");
+            int enemyIndex = IndexOf(foes, coordinate);
+            if (enemyIndex >= 0)
+                EditorGUILayout.PropertyField(foes.GetArrayElementAtIndex(enemyIndex).FindPropertyRelative("layoutRadius"),
+                    new GUIContent("무작위 배치 반경", "이 칸에서 이동할 수 있는 최대 칸 수입니다. 0이면 시작 위치가 고정됩니다."));
             SetAt<TerrainAsset>("장애물 / 특수 지형", layout.FindPropertyRelative("terrain"), coordinate, "terrain");
             if (GUILayout.Button("플레이어 시작 칸으로 지정"))
             {
@@ -125,8 +130,10 @@ namespace Yeobaek
             var value = EditorGUILayout.ObjectField(label, old, typeof(T), false);
             if (value == old) return;
             if (value == null) { list.DeleteArrayElementAtIndex(i); return; }
-            if (i < 0) { i = list.arraySize; list.InsertArrayElementAtIndex(i); }
+            bool added = i < 0;
+            if (added) { i = list.arraySize; list.InsertArrayElementAtIndex(i); }
             var entry = list.GetArrayElementAtIndex(i);
+            if (added && field == "enemy") entry.FindPropertyRelative("layoutRadius").intValue = Placement.DefaultLayoutRadius;
             entry.FindPropertyRelative("coordinate").vector2IntValue = point;
             entry.FindPropertyRelative(field).objectReferenceValue = value;
         }

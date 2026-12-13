@@ -61,13 +61,13 @@ MonoBehaviour:
   bossWaves:
   - front:
     - enemy: {fileID: 11400000, guid: 0857e099dab048c489f10494dbae2095, type: 2}
-      coordinate: {x: 2, y: 2}
+      coordinate: {x: 3, y: 4}
     back:
     - enemy: {fileID: 11400000, guid: 91400cc1bb774ab43a2f5aab7252e511, type: 2}
-      coordinate: {x: 5, y: 4}
+      coordinate: {x: 4, y: 4}
   - front:
     - enemy: {fileID: 11400000, guid: e71d20e8e43a63f488fe6eaab99b6180, type: 2}
-      coordinate: {x: 6, y: 2}
+      coordinate: {x: 6, y: 5}
     back:
     - enemy: {fileID: 11400000, guid: 0857e099dab048c489f10494dbae2095, type: 2}
       coordinate: {x: 2, y: 4}

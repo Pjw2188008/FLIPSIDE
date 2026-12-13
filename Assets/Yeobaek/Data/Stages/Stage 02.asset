@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: "\uB450 \uBC88\uC9F8 \uACF5\uCC45"
   maxAllies: 2
+  flipAttackBonus: 2
   pages:
   - {fileID: 11400000, guid: 327bbb280ee07444ab67787c9ce6154d, type: 2}
   - {fileID: 11400000, guid: 0a1d1f786488e5b4dad54bdfc36b2d5a, type: 2}

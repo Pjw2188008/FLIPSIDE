@@ -28,8 +28,10 @@ MonoBehaviour:
     foes:
     - enemy: {fileID: 11400000, guid: 0857e099dab048c489f10494dbae2095, type: 2}
       coordinate: {x: 1, y: 3}
+      layoutRadius: 1
     - enemy: {fileID: 11400000, guid: 91400cc1bb774ab43a2f5aab7252e511, type: 2}
-      coordinate: {x: 5, y: 2}
+      coordinate: {x: 3, y: 3}
+      layoutRadius: 0
     terrain:
     - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
       coordinate: {x: 2, y: 2}
@@ -45,8 +47,10 @@ MonoBehaviour:
     foes:
     - enemy: {fileID: 11400000, guid: adbb6809033553240a41cc3cf56e09e4, type: 2}
       coordinate: {x: 4, y: 3}
+      layoutRadius: 0
     - enemy: {fileID: 11400000, guid: 0857e099dab048c489f10494dbae2095, type: 2}
-      coordinate: {x: 5, y: 5}
+      coordinate: {x: 2, y: 3}
+      layoutRadius: 1
     terrain:
     - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
       coordinate: {x: 1, y: 2}

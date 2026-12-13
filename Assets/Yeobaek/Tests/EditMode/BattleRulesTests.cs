@@ -179,16 +179,16 @@ namespace Yeobaek.Tests
         }
 
         [TestCase("attack", 6, 3)]
-        [TestCase("heavy", 5, 9)]
-        [TestCase("poke", 2, 3)]
-        [TestCase("throw", 4, 6)]
-        [TestCase("slash", 2, 5)]
-        [TestCase("spin", 4, 7)]
+        [TestCase("heavy", 5, 6)]
+        [TestCase("poke", 2, 2)]
+        [TestCase("throw", 4, 3)]
+        [TestCase("slash", 2, 3)]
+        [TestCase("spin", 4, 3)]
         [TestCase("push", 3, 3)]
-        [TestCase("finish", 3, 9)]
-        [TestCase("pierce", 4, 8)]
-        [TestCase("ink", 5, 8)]
-        [TestCase("shadow", 3, 8)]
+        [TestCase("finish", 3, 6)]
+        [TestCase("pierce", 4, 5)]
+        [TestCase("ink", 5, 3)]
+        [TestCase("shadow", 3, 5)]
         public void AttackCardsApplyPreviewDamage(string id, int die, int damage)
         {
             var s = Fixture(id, die);
@@ -197,7 +197,7 @@ namespace Yeobaek.Tests
             if (id == "finish") enemy.Hp = 12;
             if (id == "shadow")
             {
-                Assert.That(s.Describe(id, 0).Damage, Is.EqualTo(6));
+                Assert.That(s.Describe(id, 0).Damage, Is.EqualTo(3));
                 Use(s, "flip", die: 2);
                 enemy.At = enemy.At.Reverse;
             }
@@ -421,7 +421,7 @@ namespace Yeobaek.Tests
         }
 
         [TestCase(1, 4, 3, 3)]
-        [TestCase(2, 5, 6, 4)]
+        [TestCase(2, 4, 6, 3)]
         [TestCase(3, 3, 3, 2)]
         [TestCase(4, 3, 6, 2)]
         [TestCase(5, 3, 3, 2)]
@@ -508,7 +508,7 @@ namespace Yeobaek.Tests
             Assert.That(s.AdjustmentsLeft, Is.EqualTo(1));
             Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(4));
             Assert.That(s.AdjustDie(1, 1), Is.True);
-            Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(9));
+            Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(6));
             Assert.That(s.Dice, Is.EqualTo(new[] { 1, 5, 6 }));
             Assert.That(s.AdjustDie(1, -1), Is.False);
             Assert.That(s.AdjustmentsLeft, Is.Zero);
@@ -591,7 +591,7 @@ namespace Yeobaek.Tests
         }
 
         [Test]
-        public void ForecastUsesPathsAndDoesNotExposeEnemyPlanBeforeTurn()
+        public void ForecastReactsToAnOpenedPathBeforeTheEnemyActs()
         {
             var s = Fixture("erase", 3);
             s.Player.At = At(0, 2, 3);
@@ -602,13 +602,19 @@ namespace Yeobaek.Tests
             s.Map[At(0, 3, 3)] = "erasable";
             Assert.That(s.EnemyRanges(enemy).Walk, Is.Empty);
             Assert.That(s.EnemyRanges(enemy).After.Contains(s.Player.At), Is.False);
+            Assert.That(s.PreviewEnemyAction(enemy)?.Attacks, Is.False);
             Use(s, "erase");
             Assert.That(s.EnemyRanges(enemy).Now.Contains(s.Player.At), Is.False);
             Assert.That(s.EnemyRanges(enemy).After.Contains(s.Player.At), Is.True);
+            var preview = s.PreviewEnemyAction(enemy).Value;
+            Assert.That((preview.Steps, preview.Attacks, preview.Damage, preview.AttackFaces),
+                Is.EqualTo((1, true, enemy.Type.damage, 1)));
+            Assert.That(enemy.At, Is.EqualTo(At(0, 4, 3)));
             Assert.That(s.BossWarning(enemy), Is.Null);
             using var sequence = s.EnemyTurn().GetEnumerator();
             Assert.That(sequence.MoveNext(), Is.True);
             Assert.That(sequence.Current.Kind, Is.EqualTo("move"));
+            Assert.That(s.PreviewEnemyAction(enemy), Is.Null);
             Assert.That(s.Phase, Is.EqualTo(Phase.Enemy));
             Assert.That(s.Use("guard", 2), Is.False);
             Assert.That(s.EndTurn(), Is.False);

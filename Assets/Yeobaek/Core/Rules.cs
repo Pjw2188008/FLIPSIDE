@@ -84,7 +84,13 @@ namespace Yeobaek
         public bool CanCross => string.IsNullOrEmpty(ai) ? id is "ghost" or "tracker" : crossMovement;
         public bool CanPierce => string.IsNullOrEmpty(ai) ? id is "eye" or "tracker" or "keeper" : crossAttack;
     }
-    [Serializable] public class Placement { public string kind; public Cell at; }
+    [Serializable] public class Placement
+    {
+        public const int DefaultLayoutRadius = 3;
+        public string kind;
+        public Cell at;
+        public int layoutRadius = DefaultLayoutRadius;
+    }
     [Serializable] public class Tile { public string id; public Cell at; }
     public enum BossActionLock { None, Flip, Guard }
 
@@ -125,7 +131,7 @@ namespace Yeobaek
     {
         public string name;
         public int maxAllies = 2;
-        public int diceRollCount, diceKeepCount;
+        public int diceRollCount, diceKeepCount, flipAttackBonus;
         public Stage[] pages;
         public AllyType[] recruits;
         public BossPattern[] patterns;
@@ -197,7 +203,7 @@ namespace Yeobaek
         public readonly HashSet<string> Used = new HashSet<string>();
         internal readonly Dictionary<string, int> TurnUses = new Dictionary<string, int>(), BattleUses = new Dictionary<string, int>();
         internal int LastFlip = int.MinValue, Flips, Counter;
-        internal bool Switched, Momentum, Bleed, TearUsed, FoldRewarded;
+        internal bool Switched, FlipAttackSpent, Momentum, Bleed, TearUsed, FoldRewarded;
     }
 
     public class Enemy : Unit
@@ -267,7 +273,7 @@ namespace Yeobaek
     {
         public Enemy Enemy;
         public Cell At;
-        public int Base, CardBonus, SituationBonus, Weakness, Total, Absorbed, Lost;
+        public int Base, CardBonus, SituationBonus, FlipBonus, Weakness, Total, Absorbed, Lost;
         public bool Kill => Lost >= Enemy.Hp;
         public readonly List<(string id, int value)> Bonuses = new List<(string, int)>();
     }

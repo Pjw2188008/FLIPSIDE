@@ -251,7 +251,7 @@ namespace Yeobaek
                 ally.Used.Clear();
                 ally.TurnUses.Clear();
                 ally.Flips = ally.Counter = 0;
-                ally.TearUsed = ally.FoldRewarded = ally.Switched = ally.Momentum = ally.Bleed = false;
+                ally.TearUsed = ally.FoldRewarded = ally.Switched = ally.FlipAttackSpent = ally.Momentum = ally.Bleed = false;
             }
             AdjustmentsLeft = Rules.tactics.AdjustmentLimit;
             first = true;

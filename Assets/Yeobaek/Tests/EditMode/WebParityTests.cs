@@ -149,6 +149,7 @@ namespace Yeobaek.Tests
             }
             var planned = battle.PlannedSummons.ToArray();
             Assert.That(planned.Length, Is.EqualTo(2));
+            Assert.That(planned.Select(foe => foe.at.side), Is.EquivalentTo(new[] { 0, 1 }));
             battle.Hero.At = planned[0].at;
             battle.InjectDice(1, 1, 1, 1, 1);
             var frames = battle.EnemyTurn().ToArray();
@@ -184,6 +185,8 @@ namespace Yeobaek.Tests
                 Assert.That(first.Map, Is.EquivalentTo(repeat.Map), stage.name);
                 Assert.That(first.Enemies.Select(e => (e.At.side, e.Type.id)),
                     Is.EquivalentTo(stage.foes.Select(e => (e.at.side, e.kind))), stage.name);
+                Assert.That(stage.foes.Zip(first.Enemies, (foe, enemy) => foe.at.Distance(enemy.At) <= foe.layoutRadius),
+                    Is.All.True, stage.name);
                 Assert.That(first.Enemies.Select(e => e.At).Distinct().Count(), Is.EqualTo(stage.foes.Length), stage.name);
                 Assert.That(first.Enemies.All(e => first.Contains(e.At) && !first.Blocked(e.At)), Is.True, stage.name);
                 Assert.That(first.Hero.At, Is.EqualTo(stage.start), stage.name);
@@ -199,18 +202,63 @@ namespace Yeobaek.Tests
             }
         }
 
+        [TestCase(4, "spear", "reverseEye", 0)]
+        [TestCase(8, "spear", "eye", 0)]
+        [TestCase(5, "inkSpider", "archer", 1)]
+        public void RandomizedApproachesKeepThePlannedThreatAndAnOpenLanding(int page, string front, string back, int side)
+        {
+            var rules = AuthoredBattle.Rules();
+            for (uint seed = 1; seed <= 16; seed++)
+            {
+                var battle = new Battle(rules, seed, varyEncounters: true);
+                battle.StartStage(page);
+                var frontThreat = battle.Enemies.Single(e => e.At.side == 0 && e.Type.id == front);
+                var backThreat = battle.Enemies.Single(e => e.At.side == 1 && e.Type.id == back);
+                var frontLink = battle.LinkCell(0);
+                var backLink = battle.LinkCell(1);
+                Assert.That(battle.Free(frontLink) && battle.Free(backLink), Is.True, $"seed {seed}");
+                if (side == 0)
+                    Assert.That(battle.EnemyRanges(frontThreat).Now, Does.Contain(frontLink), $"seed {seed}");
+                else
+                    Assert.That(frontThreat.At.Distance(frontLink), Is.LessThanOrEqualTo(3), $"seed {seed}");
+                Assert.That(battle.EnemyRanges(backThreat).Now, Does.Contain(battle.LinkCell(side)), $"seed {seed}");
+            }
+        }
+
+        [Test]
+        public void InkAndPressurePagesKeepEnemiesOnTheirAuthoredEffectTiles()
+        {
+            var rules = AuthoredBattle.Rules();
+            var battle = new Battle(rules, 23, varyEncounters: true);
+            battle.StartStage(9);
+            foreach (var at in new[] { new Cell(0, 3, 4), new Cell(1, 5, 4) })
+            {
+                Assert.That(battle.MapMarks, Does.Contain((at, MapMark.Active)));
+                Assert.That(battle.FoeAt(at)?.Type.id, Is.EqualTo("erosionPredator"));
+            }
+            battle.StartStage(10);
+            foreach (var at in new[] { new Cell(0, 4, 4), new Cell(1, 4, 4) })
+            {
+                Assert.That(battle.MapMarks, Does.Contain((at, MapMark.Active)));
+                Assert.That(battle.FoeAt(at)?.Type.id, Is.EqualTo("reverseExecutor"));
+            }
+        }
+
         [Serializable] private class Run { public uint seed; public int hp; public Command[] actions; }
         [Serializable] private class Command { public string id, value; public int die, option; public bool pierce, free; }
 
         [Test]
-        public void AuthoredCampaignClearsEveryPageAndTheBossWithRotatingConditions()
+        public void HistoricalStarterReplayClearsEveryPageAndTheBossWithRotatingConditions()
         {
             var fixture = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Yeobaek/Tests/EditMode/TacticalStarterReplay.json");
             var run = JsonUtility.FromJson<Run>(fixture.text);
             var rules = AuthoredBattle.Rules();
-            // Keep the historical replay's encounter data and use the current combat rules.
+            // Keep the encounter and attack data used when this exact replay was recorded.
             rules.chapters = Array.Empty<CampaignStage>();
             rules.stages[1].foes.Single(e => e.kind == "eye").kind = "ghost";
+            var attack = rules.Card("attack");
+            attack.damageBoost = attack.pierceDamageBoost = DamageBoost.DieFace;
+            rules.Card("heavy").damageBoost = DamageBoost.DieFace;
             var battle = new Battle(rules, run.seed);
             battle.StartStage();
             var visited = new List<int> { battle.StageIndex };

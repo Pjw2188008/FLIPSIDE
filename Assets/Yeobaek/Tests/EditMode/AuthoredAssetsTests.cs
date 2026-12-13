@@ -97,9 +97,9 @@ namespace Yeobaek.Tests
                 Assert.That(copy.Card("heavy").damage, Is.EqualTo(original + 5));
                 var battle = new Battle(copy);
                 Assert.That(battle.CardEffects(copy.Card("heavy"), 1).Damage, Is.EqualTo(original + 5));
-                Assert.That(battle.CardEffects(copy.Card("heavy"), 6).Damage, Is.EqualTo(original + 11));
-                copy.Card("heavy").damageBoost = DamageBoost.Fixed;
                 Assert.That(battle.CardEffects(copy.Card("heavy"), 6).Damage, Is.EqualTo(original + 5 + originalBoost + 2));
+                copy.Card("heavy").damageBoost = DamageBoost.DieFace;
+                Assert.That(battle.CardEffects(copy.Card("heavy"), 6).Damage, Is.EqualTo(original + 11));
                 copy.Card("heavy").damage = 0;
                 Assert.That(card.Rules.damage, Is.EqualTo(original + 5));
                 data.Enemy("keeper").hp = 0;

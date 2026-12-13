@@ -12,6 +12,7 @@ namespace Yeobaek
         {
             public EnemyAsset enemy;
             public Vector2Int coordinate;
+            [Min(0)] public int layoutRadius = Placement.DefaultLayoutRadius;
         }
 
         [Serializable]
@@ -57,7 +58,8 @@ namespace Yeobaek
             {
                 name = title, subtitle = subtitle, start = playerStart, width = width, height = height, allyStarts = allyStarts,
                 foes = new[] { front, back }.SelectMany((face, side) => face.foes
-                    .Where(p => p.enemy != null).Select(p => new Placement { kind = p.enemy.Rules.id, at = At(side, p.coordinate) })).ToArray(),
+                    .Where(p => p.enemy != null).Select(p => new Placement
+                    { kind = p.enemy.Rules.id, at = At(side, p.coordinate), layoutRadius = p.layoutRadius })).ToArray(),
                 map = new[] { front, back }.SelectMany((face, side) => face.terrain
                     .Where(p => p.terrain != null).Select(p => new Tile { id = p.terrain.Rules.id, at = At(side, p.coordinate) })).ToArray(),
                 rewards = rewards.Select(r => r == Reward.Card ? "card" : "augment").ToArray(),

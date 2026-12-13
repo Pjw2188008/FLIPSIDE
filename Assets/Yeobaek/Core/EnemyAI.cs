@@ -84,6 +84,36 @@ namespace Yeobaek
             return enemy.Type.sharedBoss ? enemy.Intent?.Attack?.Pattern : null;
         }
 
+        public readonly struct EnemyActionPreview
+        {
+            public readonly int Steps, Damage, Guard, AttackFaces, LockedSide;
+            public readonly BossActionLock Lock;
+            public readonly bool Attacks, ChangesSide, Cancelled;
+
+            internal EnemyActionPreview(Plan plan, Cell[] tiles, bool cancelled)
+            {
+                Steps = plan.Path.Length;
+                Attacks = plan.Attack != null;
+                Damage = plan.Attack?.Damage ?? 0;
+                Guard = plan.Guard;
+                AttackFaces = tiles.Aggregate(0, (mask, cell) => mask | (1 << cell.side));
+                LockedSide = plan.Attack?.LockedSide ?? -1;
+                Lock = plan.Attack?.Pattern?.actionLock ?? BossActionLock.None;
+                ChangesSide = plan.At.side != plan.Origin.side;
+                Cancelled = cancelled;
+            }
+        }
+
+        public EnemyActionPreview? PreviewEnemyAction(Enemy enemy)
+        {
+            if (Phase != Phase.Battle || enemy == null || enemy.Hp <= 0) return null;
+            var plan = enemy.Boss ? enemy.Intent : Decide(enemy, Reservations(enemy), new List<Plan>());
+            if (plan == null) return null;
+            var tiles = plan.Attack == null ? Array.Empty<Cell>() :
+                enemy.Boss ? BossAttackTiles(enemy, plan.Attack) : plan.Attack.Tiles;
+            return new EnemyActionPreview(plan, tiles, plan.Attack?.Resonance == true && ResonanceCancelled);
+        }
+
         private Attack SharedBossAttack(Enemy boss)
         {
             var patterns = Chapter?.patterns;
