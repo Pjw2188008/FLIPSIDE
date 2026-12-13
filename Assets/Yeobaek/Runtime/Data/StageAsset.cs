@@ -50,6 +50,9 @@ namespace Yeobaek
         [SerializeField] private PageLink pageLink = new PageLink();
         [Min(0)] [SerializeField] private int summonInterval, summonLimit;
         [SerializeField] private SummonWave[] bossWaves = Array.Empty<SummonWave>();
+        [SerializeField] private EncounterGoal goal;
+        [Min(1)] [SerializeField] private int survivalRounds = 1;
+        [SerializeField] private Cell escape;
         public MapEffectAsset MapEffect => mapEffect;
 
         public Stage ToRules()
@@ -65,6 +68,7 @@ namespace Yeobaek
                 rewards = rewards.Select(r => r == Reward.Card ? "card" : "augment").ToArray(),
                 mapEffect = mapEffect == null ? null : mapEffect.Rules.WithLayout(mapZones, mapLines),
                 pageLink = usePageLink ? pageLink : null,
+                goal = goal, survivalRounds = survivalRounds, escape = escape,
                 summonInterval = summonInterval, summonLimit = summonLimit,
                 bossWaves = bossWaves.Select(wave => new BossWave
                 {

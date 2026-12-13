@@ -16,6 +16,12 @@ namespace Yeobaek
             EditorGUILayout.PropertyField(serializedObject.FindProperty("subtitle"), new GUIContent("전투 제목"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("width"), new GUIContent("전장 너비"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("height"), new GUIContent("전장 높이"));
+            var goal = serializedObject.FindProperty("goal");
+            EditorGUILayout.PropertyField(goal, new GUIContent("전투 목표"));
+            if (goal.enumValueIndex == (int)EncounterGoal.Survive)
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("survivalRounds"), new GUIContent("생존 라운드"));
+            if (goal.enumValueIndex == (int)EncounterGoal.Escape)
+                EditorGUILayout.PropertyField(serializedObject.FindProperty("escape"), new GUIContent("주인공 탈출 칸"), true);
             EditorGUILayout.PropertyField(serializedObject.FindProperty("mapEffect"), new GUIContent("맵 효과"));
             var usePageLink = serializedObject.FindProperty("usePageLink");
             EditorGUILayout.PropertyField(usePageLink, new GUIContent("양면 연결점 사용"));

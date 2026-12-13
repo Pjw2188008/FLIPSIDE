@@ -7,18 +7,18 @@ namespace Yeobaek.Tests
 {
     public sealed class CardEnhancementTests
     {
-        // ID, boosting faces, base value, boosted value for the principal effect.
-        private static readonly (string id, string faces, int basic, int boosted)[] cards =
+        // ID, boosting faces, base value, boosted value (null for roll-based damage).
+        private static readonly (string id, string faces, int basic, int? boosted)[] cards =
         {
             ("move", "456", 3, 5), ("step", "12", 3, 4), ("rush", "246", 3, 5),
             ("leap", "3456", 2, 3), ("dodge", "135", 2, 4), ("pursue", "456", 3, 5),
-            ("attack", "12", 3, 4), ("heavy", "56", 4, 6), ("poke", "135", 2, 3),
-            ("throw", "246", 2, 3), ("slash", "246", 2, 3), ("spin", "456", 2, 3),
-            ("push", "246", 1, 2), ("finish", "3456", 3, 4), ("guard", "246", 3, 6),
+            ("attack", "12", 3, null), ("heavy", "56", 4, null), ("poke", "135", 2, null),
+            ("throw", "246", 2, null), ("slash", "246", 2, null), ("spin", "456", 2, null),
+            ("push", "246", 1, 2), ("finish", "3456", 3, null), ("guard", "246", 3, 6),
             ("quickGuard", "12", 3, 6), ("wall", "56", 4, 9), ("counter", "246", 3, 6),
             ("heal", "3456", 2, 4), ("flip", "12", 0, 3), ("escape", "135", 2, 4),
-            ("sideLeap", "246", 0, 3), ("pierce", "456", 3, 5), ("ink", "56", 2, 3),
-            ("swap", "6", 0, 4), ("shadow", "135", 2, 3), ("reroll", "12", 1, 2),
+            ("sideLeap", "246", 0, 3), ("pierce", "56", 1, null), ("ink", "56", 2, null),
+            ("swap", "6", 0, 4), ("shadow", "135", 2, null), ("reroll", "12", 1, 2),
             ("raise", "12", 3, 4), ("invert", "246", 0, 1), ("erase", "3456", 2, 3)
         };
 
@@ -28,7 +28,8 @@ namespace Yeobaek.Tests
                 for (int die = 1; die <= 6; die++)
                 {
                     bool boosted = card.faces.Contains(die.ToString());
-                    int expected = boosted ? card.boosted : card.basic;
+                    int bonus = card.id is "slash" or "spin" or "ink" ? die / 2 : die;
+                    int expected = boosted ? card.boosted ?? (card.basic + bonus) : card.basic;
                     yield return new TestCaseData(card.id, die, boosted, expected)
                         .SetName($"Card_{card.id}_with_{die}");
                 }
@@ -154,7 +155,7 @@ namespace Yeobaek.Tests
             Assert.That(preview.Options[0].Hits.Count(h => h.Enemy == boss), Is.EqualTo(1));
             int hp = boss.Hp;
             Assert.That(ink.Use("ink", 0), Is.True);
-            Assert.That(hp - boss.Hp, Is.EqualTo(3 + ink.Rules.bossWeakness));
+            Assert.That(hp - boss.Hp, Is.EqualTo(5 + ink.Rules.bossWeakness));
         }
 
         [TestCase(1, false)]
@@ -192,9 +193,9 @@ namespace Yeobaek.Tests
             Assert.That(battle.ReadyFlipAttackBonus, Is.EqualTo(2));
             var hit = battle.Describe("heavy", 2).Options.Single().Hits.Single();
             Assert.That(hit.FlipBonus, Is.EqualTo(2));
-            Assert.That(hit.Total, Is.EqualTo(8));
+            Assert.That(hit.Total, Is.EqualTo(12));
             Assert.That(battle.Use("heavy", 2), Is.True);
-            Assert.That(back.Hp, Is.EqualTo(12));
+            Assert.That(back.Hp, Is.EqualTo(8));
             Assert.That(battle.Describe("poke", 3).Options.Single().Hits.Single().FlipBonus, Is.Zero);
         }
     }

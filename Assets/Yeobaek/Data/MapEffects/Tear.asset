@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rules:
     kind: 2
+    tearAttackReach: 1
     title: "\uCC22\uC5B4\uC9C0\uB294 \uD398\uC774\uC9C0"
     summary: "\uC608\uC815 \uCE78\uC774 \uB77C\uC6B4\uB4DC \uC885\uB8CC \uC2DC \uCC22\uC5B4\uC9D1\uB2C8\uB2E4."
     details: "{2}\uB77C\uC6B4\uB4DC\uB9C8\uB2E4 \uD45C\uC2DC\uB41C \uCE78\uC744 \uC81C\uAC70\uD569\uB2C8\uB2E4.

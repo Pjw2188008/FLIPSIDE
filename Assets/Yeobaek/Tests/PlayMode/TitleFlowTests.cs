@@ -326,10 +326,21 @@ namespace Yeobaek.Tests
                 Assert.That(game.Preview.Shield, Is.EqualTo(3));
                 Assert.That(graphics.Select(g => g.color), Is.EqualTo(idleColors));
                 Assert.That(HasText("Card 3", GameLanguage.Text("선택됨")), Is.True);
+                Assert.That(GameObject.Find("ActionCardTooltip"), Is.Null);
+                var guardItem = guard.GetComponent<NotebookItem>();
+                guardItem.OnPointerEnter(null);
                 Assert.That(HasText("BattleCardBrief", GameLanguage.Text("자신에게 보호막을 씌웁니다.")), Is.True);
-                game.HoverCard("attack");
+                var tip = GameObject.Find("ActionCardTooltip");
+                Assert.That(tip.GetComponentsInChildren<Graphic>().All(g => !g.raycastTarget), Is.True);
+                float guardX = tip.transform.position.x;
+                guardItem.OnPointerExit(null);
+                Assert.That(tip.activeSelf, Is.False);
+                var attackItem = GameObject.Find("Card 2").GetComponent<NotebookItem>();
+                attackItem.OnPointerEnter(null);
+                Assert.That(tip.transform.position.x, Is.LessThan(guardX));
                 Assert.That(HasText("BattleCardBrief", GameLanguage.Text("인접한 적 1명을 공격합니다. 양면 관통으로 전환할 수 있습니다.")), Is.True);
-                game.HoverCard(null);
+                attackItem.OnPointerExit(null);
+                Assert.That(tip.activeSelf, Is.False);
                 for (int index = 0; index < game.Battle.Loadout.Count; index++)
                 {
                     var card = GameObject.Find($"Card {index + 1}");

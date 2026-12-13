@@ -51,6 +51,10 @@ namespace Yeobaek
             ContentFields.Show(rules, "adjust", "기본 눈금 수정량");
             ContentFields.Show(rules, "lowHpBonus", "대상 체력 절반 이하 추가 피해");
             ContentFields.Show(rules, "afterFlipBonus", "전환한 턴 추가 피해");
+            ContentFields.Show(rules, "precisionMaxFace", "보호막 무시 최대 눈금 (0은 미사용)");
+            ContentFields.Show(rules, "shieldBypass", "무시할 보호막");
+            ContentFields.Show(rules, "echoFace", "반향 발동 눈금");
+            ContentFields.Show(rules, "echoDamage", "반대 면 반향 피해");
             if (rules.FindPropertyRelative("id").stringValue == "attack")
             {
                 ContentFields.Show(rules, "pierceDamage", "양면 관통 기본 피해");
@@ -82,6 +86,13 @@ namespace Yeobaek
             ContentFields.Show(rules, "effect", "효과와 발동 조건 유형");
             ContentFields.Show(rules, "threshold", "조건 눈금·체력 비율·턴 간격");
             ContentFields.Show(rules, "value", "효과 수치");
+            if (rules.FindPropertyRelative("effect").enumValueIndex == (int)AugmentEffect.CrossDamage)
+                ContentFields.Show(rules, "echoDamage", "관통 적 반대 면 반향 피해");
+            if (rules.FindPropertyRelative("effect").enumValueIndex == (int)AugmentEffect.AfterMoveDamage)
+            {
+                ContentFields.Show(rules, "crossAssistDamage", "반대 면 아군 협공 추가 피해");
+                ContentFields.Show(rules, "crossAssistRange", "대응 좌표 기준 협공 거리");
+            }
             EditorGUILayout.PropertyField(serializedObject.FindProperty("icon"), new GUIContent("증강 아이콘"));
             serializedObject.ApplyModifiedProperties();
         }
@@ -110,6 +121,8 @@ namespace Yeobaek
             ContentFields.Show(rules, "crossAttack", "양면 공격");
             ContentFields.Show(rules, "description", "전투 정보");
             ContentFields.Show(rules, "push", "공격 후 밀치기");
+            ContentFields.Show(rules, "supportShield", "주변 적에게 주는 보호막 (0은 미사용)");
+            ContentFields.Show(rules, "supportRange", "보호막 지원 거리");
             ContentFields.Show(rules, "preferPressureEcho", "필압 공격 우선");
             ContentFields.Show(rules, "sharedBoss", "양면 공유 체력 보스");
             if (rules.FindPropertyRelative("sharedBoss").boolValue)

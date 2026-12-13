@@ -19,12 +19,12 @@ MonoBehaviour:
     description: "\uBC18\uB300 \uBA74 \uB300\uC751 \uCE78\uC758 \uC801\uC744 \uACF5\uACA9\uD569\uB2C8\uB2E4."
     action: 1
     boostCondition: 1
-    boostFace: 4
+    boostFace: 5
     boostEffect: 1
-    boostValue: 2
-    damageBoost: 0
+    boostValue: 0
+    damageBoost: 1
     distance: 0
-    damage: 3
+    damage: 1
     range: 0
     shield: 0
     heal: 0

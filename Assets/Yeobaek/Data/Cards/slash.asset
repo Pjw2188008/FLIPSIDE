@@ -22,7 +22,7 @@ MonoBehaviour:
     boostFace: 0
     boostEffect: 1
     boostValue: 1
-    damageBoost: 0
+    damageBoost: 2
     distance: 0
     damage: 2
     range: 3
@@ -35,6 +35,8 @@ MonoBehaviour:
     pierceBoost: 0
     lowHpBonus: 0
     afterFlipBonus: 0
+    echoFace: 6
+    echoDamage: 2
     usesPerTurn: 1
     usesPerBattle: 0
   artwork: {fileID: 21300000, guid: e8fd1d57b22c4b8389eba730e895ebaf, type: 3}

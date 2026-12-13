@@ -31,6 +31,10 @@ namespace Yeobaek
             title.text = L.Text(rules.title);
             summary.text = L.Format(rules.summary ?? "", rules.damage, rules.shield, rules.interval);
             details.text = L.Format(rules.details ?? "", rules.damage, rules.shield, rules.interval);
+            if (rules.kind == MapEffectKind.Fold && rules.foldPassage && rules.allies)
+                details.text += "\n" + L.Text("양면의 접힘 칸을 통과할 수 있습니다.");
+            if (rules.kind == MapEffectKind.Tear && rules.tearAttackReach > 0)
+                details.text += "\n" + L.Format("찢어진 칸에서 {0}칸 이내라면 반대 면을 공격할 수 있습니다.", rules.tearAttackReach);
             int next = battle.MapNextRound;
             int shift = battle.MapNextShift;
             timing.text = shift > 0 ? shift == battle.Turn ? L.Text("이번 라운드 종료 · 구역 변경") :

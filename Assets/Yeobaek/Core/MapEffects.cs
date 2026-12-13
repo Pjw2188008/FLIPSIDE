@@ -17,6 +17,8 @@ namespace Yeobaek
         public string title, summary, details;
         public int interval = 3, damage, shield, maxPerFace, cellsPerFace;
         public bool allies = true, enemies = true;
+        public bool foldPassage;
+        public int tearAttackReach;
         public MapZone[] zones = Array.Empty<MapZone>();
         public MapLine[] lines = Array.Empty<MapLine>();
         public Cell[] protectedCells = Array.Empty<Cell>();
@@ -98,6 +100,7 @@ namespace Yeobaek
         }
 
         private IEnumerable<Cell> TearCandidates() => MapZoneCells(0)
+            .Where(q => EscapeGoal != q)
             .Where(q => !mapPending.Contains(q) && !mapRemoved.Contains(q) && FoeAt(q)?.Boss != true &&
                 !MapEffect.protectedCells.Contains(q) &&
                 !Enemies.Any(e => e.Boss && (e.Home == q || e.MirrorBoss && e.Home.Reverse == q)))
@@ -201,6 +204,15 @@ namespace Yeobaek
             => MapEffect?.kind == MapEffectKind.Fold && (enemy ? MapEffect.enemies : MapEffect.allies) &&
                 from.side != target.side && mapActive.Contains(from) && mapActive.Contains(target) && !Blocked(from.Reverse) &&
                 from.Distance(target) > 0 && from.Distance(target) <= range && !Blocked(target) && ClearRay(from.Reverse, target);
+
+        private bool HasTerrainAttack => MapEffect?.kind == MapEffectKind.Fold ||
+            MapEffect?.kind == MapEffectKind.Tear && MapEffect.tearAttackReach > 0;
+
+        private bool TearAttack(Cell from, Cell target, int range, bool enemy)
+            => MapEffect?.kind == MapEffectKind.Tear && MapEffect.tearAttackReach > 0 &&
+                (enemy ? MapEffect.enemies : MapEffect.allies) && from.side != target.side &&
+                mapRemoved.Any(q => q.side == from.side && q.Distance(from) <= MapEffect.tearAttackReach) &&
+                !Blocked(from.Reverse) && !Blocked(target) && from.Distance(target) <= range && ClearRay(from.Reverse, target);
 
         private (Unit unit, Cell at) PressureVictim(Unit struck, Cell hit, int amount)
         {

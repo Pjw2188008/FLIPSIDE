@@ -222,7 +222,7 @@ namespace Yeobaek
                 ally.BattleUses.Clear();
                 ally.LastFlip = int.MinValue;
                 ally.Shield = 0;
-                if (i > 0 && ally.Hp == 0) ally.Hp = Math.Max(1, ally.Max * Rules.revivalPercent / 100);
+                if (ally.Hp <= 0) ally.Hp = Math.Max(1, ally.Max * Rules.revivalPercent / 100);
                 var at = starts.ElementAtOrDefault(i);
                 bool Available(Cell q) => Contains(q) && !occupied.Contains(q) && !Blocked(q) && FoeAt(q) == null;
                 ally.At = i < starts.Length && Available(at) ? at :
@@ -245,7 +245,6 @@ namespace Yeobaek
             ForecastMapEffect();
             ForecastSummons();
             Stats.Turns++;
-            if (Player.Hp == 0) Player = Hero;
             foreach (var ally in party)
             {
                 ally.Used.Clear();
@@ -380,9 +379,10 @@ namespace Yeobaek
             Emit("heal", ally.At, gain);
         }
 
-        private bool CheckResult()
+        private bool CheckResult(bool completedRound = false, bool forceWin = false)
         {
-            if (Hero.Hp <= 0)
+            var survivor = LivingAllies.FirstOrDefault();
+            if (survivor == null)
             {
                 ResetMapEffect();
                 Phase = Phase.Lost;
@@ -390,15 +390,16 @@ namespace Yeobaek
                 Log("[패배] 기록이 여기서 끝났습니다.");
                 return true;
             }
+            if (Player.Hp <= 0) Player = survivor;
             DismissSummons();
-            if (Alive.Any()) return false;
+            if (!forceWin && !EncounterComplete(completedRound)) return false;
             ResetMapEffect();
             if (Effect(AugmentEffect.VictoryHeal) is Augment recovery)
             {
                 Aug(recovery.id, $"체력 +{recovery.value}");
                 foreach (var ally in LivingAllies) Heal(recovery.value, ally);
             }
-            Log("[승리] 이 페이지의 모든 적을 처치했습니다.");
+            Log("[승리] 전투 목표를 달성했습니다.");
             Emit("clear", Player.At);
             if (PageNumber == PageCount && NextChapter == null)
             {
@@ -540,10 +541,10 @@ namespace Yeobaek
 
         public bool ClearDeveloperEncounter()
         {
-            if (Phase != Phase.Battle || ChoosingReroll || !Alive.Any()) return false;
+            if (Phase != Phase.Battle || ChoosingReroll || Stage.goal == EncounterGoal.DefeatAll && !Alive.Any()) return false;
             Events.Clear();
             foreach (var enemy in Alive.ToArray()) HurtEnemy(enemy, enemy.Hp + enemy.Shield, enemy.At, "개발자 도구");
-            return CheckResult();
+            return CheckResult(forceWin: true);
         }
 
         public bool RestoreDeveloperHealth()

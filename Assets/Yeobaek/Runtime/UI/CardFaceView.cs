@@ -59,7 +59,8 @@ namespace Yeobaek
             var enhancement = Enhancement(card, pierce);
             bool scales = pierce ? card.pierceDamageBoost == DamageBoost.DieFace :
                 card.boostEffect == EffectBonus.Damage && card.damageBoost == DamageBoost.DieFace;
-            var boost = scales ? L.Text("눈금만큼 추가 피해") : Format(enhancement.kind, enhancement.value);
+            var half = (pierce ? card.pierceDamageBoost : card.damageBoost) == DamageBoost.HalfDieFace;
+            var boost = half ? L.Text("피해 +눈금 절반(버림)") : scales ? L.Text("눈금만큼 추가 피해") : Format(enhancement.kind, enhancement.value);
             if (!scales && !L.English && enhancement.kind is Effect.Move or Effect.Push or Effect.Range)
                 boost += "칸";
             var condition = CombatText.BoostTrigger(battle.BoostCondition(card));
@@ -80,6 +81,7 @@ namespace Yeobaek
                 Effect.Counter => "반격",
                 _ => ""
             };
+            if ((effect is Effect.Damage or Effect.Pierce) && value.StartsWith("+")) return L.Text(word) + value;
             if (L.English && effect == Effect.Shield) return $"Block {value}";
             if (L.English && effect == Effect.Counter) return $"Ctr {value}";
             if (L.English && effect == Effect.Range) return $"Rng {value}";
@@ -120,6 +122,8 @@ namespace Yeobaek
 
         private static (Effect kind, string value) Enhancement(Card data, bool pierce)
         {
+            if ((pierce ? data.pierceDamageBoost : data.damageBoost) == DamageBoost.HalfDieFace)
+                return (pierce || data.id is "pierce" or "ink" ? Effect.Pierce : Effect.Damage, L.Text("+눈금/2"));
             if (pierce) return (Effect.Pierce, data.pierceDamageBoost == DamageBoost.DieFace ? L.Text("+눈금") : $"+{data.pierceBoost}");
             string amount = $"+{data.boostValue}";
             return data.boostEffect switch

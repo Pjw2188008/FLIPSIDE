@@ -36,6 +36,7 @@ MonoBehaviour:
   - id: foldedCross
     name: "\uC811\uD78C \uC2ED\uC790"
     shape: foldedCross
+    opensFoldPassages: 1
     description: "\uAC01 \uBA74\uC758 \uC9C0\uC815 \uCE78\uACFC \uC0C1\uD558\uC88C\uC6B0"
     damage: 5
     radius: 3

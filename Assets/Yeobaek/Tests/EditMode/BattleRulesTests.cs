@@ -27,6 +27,131 @@ namespace Yeobaek.Tests
         private static void KeepFirst(Battle battle)
             => Assert.That(battle.ConfirmDice(Enumerable.Range(0, battle.DiceToKeep)), Is.True);
 
+        [Test]
+        public void LowFacePrecisionHitsThroughShieldWithoutRemovingIt()
+        {
+            var battle = Fixture("poke", 2);
+            var enemy = battle.Enemies[0];
+            enemy.Shield = 4;
+            var hit = battle.Describe("poke", 0).Options.Single().Hits.Single();
+            Assert.That((hit.ShieldBypass, hit.Lost, hit.Absorbed), Is.EqualTo((2, 0, 2)));
+            enemy.Shield = 3;
+            Assert.That(battle.Use("poke", 0), Is.True);
+            Assert.That((enemy.Hp, enemy.Shield), Is.EqualTo((23, 2)));
+        }
+
+        [Test]
+        public void SlashEchoUsesMatchingTilesOncePerAttack()
+        {
+            var battle = Fixture("slash", 6);
+            var direct = battle.Enemies[0];
+            var echo = battle.Enemies[1];
+            echo.At = direct.At.Reverse;
+            var action = battle.Describe("slash", 0);
+            int choice = action.Match(direct.At);
+            Assert.That(action.Options[choice].EchoHits.Single().At, Is.EqualTo(echo.At));
+            Assert.That(battle.Use("slash", 0, choice), Is.True);
+            Assert.That((direct.Hp, echo.Hp), Is.EqualTo((19, 22)));
+            Assert.That(battle.Events.Count(e => e.Kind == "echo"), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CrossAugmentEchoAndMovingAllyAssistUseActualOppositeTiles()
+        {
+            var battle = new Battle(AuthoredBattle.Rules(), 42, () => 2);
+            Assert.That(battle.StartDeveloperPage(1, 0, "shooter"), Is.True);
+            battle.Map.Clear();
+            battle.Enemies.Clear();
+            battle.Hero.At = At(0, 2, 3);
+            var front = battle.Spawn("slime", At(0, 4, 3), 0);
+            var back = battle.Spawn("slime", front.At.Reverse, 1);
+            battle.Enemies.AddRange(new[] { front, back });
+            battle.Party[1].At = At(1, 3, 3);
+            battle.SetAugment("momentum", true);
+            battle.SetAugment("deep", true);
+            battle.InjectDice(2, 2, 2, 2, 2);
+            int move = battle.Describe("move", -1, freeMove: true).Match(At(0, 3, 3));
+            Assert.That(battle.Use("move", -1, move, freeMove: true), Is.True);
+            var attack = battle.Describe("attack", 0);
+            Assert.That(attack.Options.Single().Hits.Single().Bonuses, Does.Contain(("momentum", 3)));
+            var cross = battle.Describe("attack", 0, pierce: true);
+            var target = cross.Options.Single();
+            Assert.That(target.EchoHits.Single().Enemy, Is.SameAs(front));
+            Assert.That(battle.Use("attack", 0, pierce: true), Is.True);
+            Assert.That(front.Hp, Is.EqualTo(front.Max - 1));
+        }
+
+        [Test]
+        public void AuthoredFoldAllowsFreeCrossingAndWardenCanProtectOtherEnemies()
+        {
+            var battle = new Battle(AuthoredBattle.Rules(), 42, () => 2);
+            battle.StartStage(5);
+            KeepFirst(battle);
+            battle.Hero.At = At(0, 2, 6);
+            Assert.That(battle.AtFoldPassage, Is.True);
+            var dice = battle.Dice.ToArray();
+            Assert.That(battle.Tear(), Is.True);
+            Assert.That(battle.Hero.At, Is.EqualTo(At(1, 2, 6)));
+            Assert.That(battle.Dice, Is.EqualTo(dice));
+
+            battle.StartStage(8);
+            KeepFirst(battle);
+            battle.Map.Clear();
+            battle.Enemies.Clear();
+            battle.Hero.At = At(0, 7, 7);
+            var warden = battle.Spawn("marginWarden", At(0, 2, 2), 0);
+            var recipient = battle.Spawn("slime", At(0, 3, 2), 1);
+            battle.Enemies.AddRange(new[] { warden, recipient });
+            Assert.That(battle.PreviewEnemyAction(warden)?.ProtectsAlly, Is.True);
+            using var sequence = battle.EnemyTurn().GetEnumerator();
+            Assert.That(sequence.MoveNext(), Is.True);
+            Assert.That(sequence.Current.At, Is.EqualTo(recipient.At));
+            Assert.That(recipient.Shield, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void SurvivalAndEscapeUseTheirOwnWinConditions()
+        {
+            var survival = Fixture();
+            survival.Stage.goal = EncounterGoal.Survive;
+            survival.Stage.survivalRounds = 2;
+            survival.Enemies.Clear();
+            Assert.That(survival.EndTurn(), Is.True);
+            Assert.That(survival.Phase, Is.EqualTo(Phase.Battle));
+            KeepFirst(survival);
+            Assert.That(survival.EndTurn(), Is.True);
+            Assert.That(survival.Phase, Is.Not.EqualTo(Phase.Battle));
+
+            var escape = Fixture();
+            escape.Stage.goal = EncounterGoal.Escape;
+            escape.Stage.escape = escape.Hero.At.Reverse;
+            escape.Map[escape.Hero.At] = "tear";
+            Assert.That(escape.Tear(), Is.True);
+            Assert.That(escape.Hero.At, Is.EqualTo(escape.Stage.escape));
+            Assert.That(escape.Alive, Is.Not.Empty);
+            Assert.That(escape.Phase, Is.Not.EqualTo(Phase.Battle));
+        }
+
+        [Test]
+        public void RemovedTileLetsNearbyAttacksReachTheOtherPage()
+        {
+            var torn = At(0, 3, 4);
+            var battle = Environment(new MapEffectRules
+            {
+                kind = MapEffectKind.Tear, interval = 1, tearAttackReach = 1,
+                zones = new[] { new MapZone { cells = new[] { torn } } }
+            }, At(1, 5, 4));
+            var enemy = battle.Enemies.Single();
+            battle.InjectDice(2, 2, 2);
+            Assert.That(battle.Describe("attack", 0).Match(enemy.At), Is.EqualTo(-1));
+            Assert.That(battle.EndTurn(), Is.True);
+            battle.Hero.At = At(0, 4, 4);
+            enemy.At = At(1, 5, 4);
+            KeepFirst(battle);
+            Assert.That(battle.Blocked(torn), Is.True);
+            Assert.That(battle.Describe("attack", 0).Match(enemy.At), Is.GreaterThanOrEqualTo(0));
+        }
+
         private static Battle Environment(MapEffectRules effect, params Cell[] foes)
         {
             var rules = AuthoredBattle.Rules();
@@ -179,16 +304,17 @@ namespace Yeobaek.Tests
         }
 
         [TestCase("attack", 6, 3)]
-        [TestCase("heavy", 5, 6)]
+        [TestCase("heavy", 5, 9)]
         [TestCase("poke", 2, 2)]
-        [TestCase("throw", 4, 3)]
+        [TestCase("throw", 4, 6)]
         [TestCase("slash", 2, 3)]
-        [TestCase("spin", 4, 3)]
+        [TestCase("spin", 4, 4)]
         [TestCase("push", 3, 3)]
-        [TestCase("finish", 3, 6)]
-        [TestCase("pierce", 4, 5)]
-        [TestCase("ink", 5, 3)]
-        [TestCase("shadow", 3, 5)]
+        [TestCase("finish", 3, 8)]
+        [TestCase("pierce", 4, 1)]
+        [TestCase("pierce", 6, 7)]
+        [TestCase("ink", 5, 4)]
+        [TestCase("shadow", 3, 7)]
         public void AttackCardsApplyPreviewDamage(string id, int die, int damage)
         {
             var s = Fixture(id, die);
@@ -197,7 +323,7 @@ namespace Yeobaek.Tests
             if (id == "finish") enemy.Hp = 12;
             if (id == "shadow")
             {
-                Assert.That(s.Describe(id, 0).Damage, Is.EqualTo(3));
+                Assert.That(s.Describe(id, 0).Damage, Is.EqualTo(5));
                 Use(s, "flip", die: 2);
                 enemy.At = enemy.At.Reverse;
             }
@@ -421,7 +547,7 @@ namespace Yeobaek.Tests
         }
 
         [TestCase(1, 4, 3, 3)]
-        [TestCase(2, 4, 6, 3)]
+        [TestCase(2, 5, 6, 4)]
         [TestCase(3, 3, 3, 2)]
         [TestCase(4, 3, 6, 2)]
         [TestCase(5, 3, 3, 2)]
@@ -508,7 +634,7 @@ namespace Yeobaek.Tests
             Assert.That(s.AdjustmentsLeft, Is.EqualTo(1));
             Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(4));
             Assert.That(s.AdjustDie(1, 1), Is.True);
-            Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(6));
+            Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(9));
             Assert.That(s.Dice, Is.EqualTo(new[] { 1, 5, 6 }));
             Assert.That(s.AdjustDie(1, -1), Is.False);
             Assert.That(s.AdjustmentsLeft, Is.Zero);

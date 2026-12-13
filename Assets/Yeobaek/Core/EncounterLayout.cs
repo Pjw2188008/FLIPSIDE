@@ -16,6 +16,11 @@ namespace Yeobaek
             var occupied = new HashSet<Cell>(foes.Select(foe => foe.at));
             var protectedTerrain = new HashSet<Cell>((Stage.mapEffect?.zones ?? Array.Empty<MapZone>())
                 .SelectMany(zone => zone.cells));
+            if (EscapeGoal is Cell exit)
+            {
+                spawnArea.Add(exit);
+                protectedTerrain.Add(exit);
+            }
             if (Stage.pageLink != null)
                 foreach (int side in new[] { 0, 1 })
                 {

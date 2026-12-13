@@ -347,8 +347,9 @@ namespace Yeobaek.Tests
             Assert.That(battle.CanFreeMove, Is.True);
         }
 
-        [Test]
-        public void SpiderHitsBothFacesAndDownedAllyReturnsForNextPage()
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SpiderHitsBothFacesAndDownedAllyReturnsForNextPage(bool downHero)
         {
             var battle = EnterSecondStage("stylus");
             battle.StartStage(5);
@@ -359,21 +360,56 @@ namespace Yeobaek.Tests
             battle.Hero.At = new Cell(0, 4, 5);
             var ally = battle.Party[1];
             ally.At = new Cell(1, 5, 4);
-            ally.Hp = 1;
+            var fallen = downHero ? battle.Hero : ally;
+            var survivor = downHero ? ally : battle.Hero;
+            Assert.That(battle.SelectAlly(fallen.Id), Is.True);
+            fallen.Hp = 1;
             var danger = battle.EnemyRanges(spider);
             Assert.That(danger.Now.Contains(ally.At), Is.True);
             Assert.That(danger.Now.Contains(spider.At.Reverse), Is.False);
-            int hp = battle.Hero.Hp;
+            int hp = survivor.Hp;
             battle.InjectDice(2, 2, 2, 2, 2);
             Assert.That(battle.EndTurn(), Is.True);
-            Assert.That(battle.Hero.Hp, Is.EqualTo(hp - 3));
-            Assert.That(ally.Hp, Is.Zero);
-            Assert.That(battle.AllyAt(ally.At), Is.Null);
-            Assert.That(battle.SelectAlly(ally.Id), Is.False);
+            Assert.That(battle.Phase, Is.EqualTo(Phase.Battle));
+            Assert.That(battle.Player, Is.SameAs(survivor));
+            Assert.That(survivor.Hp, Is.EqualTo(hp - 3));
+            Assert.That(fallen.Hp, Is.Zero);
+            Assert.That(battle.AllyAt(fallen.At), Is.Null);
+            Assert.That(battle.SelectAlly(fallen.Id), Is.False);
             Assert.That((battle.RolledDice.Count, battle.DiceToKeep), Is.EqualTo((5, 3)));
             battle.StartStage(6);
-            Assert.That(ally.Hp, Is.EqualTo(ally.Max / 2));
+            Assert.That(fallen.Hp, Is.EqualTo(fallen.Max / 2));
             Assert.That((battle.RolledDice.Count, battle.DiceToKeep), Is.EqualTo((7, 5)));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void StainsOnlyEndRunWhenLastAllyFalls(bool sameRound)
+        {
+            var battle = EnterSecondStage("shooter");
+            battle.Map.Clear();
+            battle.Enemies.Clear();
+            battle.Enemies.Add(battle.Spawn("slime", new Cell(0, 6, 6), 0));
+            var ally = battle.Party[1];
+            ally.At = new Cell(1, 0, 0);
+            battle.Hero.At = new Cell(0, 0, 0);
+            battle.Hero.Hp = ally.Hp = 1;
+            battle.Map[battle.Hero.At] = "stain";
+            if (sameRound) battle.Map[ally.At] = "stain";
+            battle.InjectDice(1, 2, 3, 4, 5);
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.Hero.Hp, Is.Zero);
+            if (!sameRound)
+            {
+                Assert.That(battle.Phase, Is.EqualTo(Phase.Battle));
+                Assert.That(battle.Player, Is.SameAs(ally));
+                Assert.That(battle.ConfirmDice(new[] { 0, 1, 2 }), Is.True);
+                Assert.That(battle.Use("move", -1, freeMove: true), Is.True);
+                battle.Map[ally.At] = "stain";
+                Assert.That(battle.EndTurn(), Is.True);
+            }
+            Assert.That(battle.LivingAllies, Is.Empty);
+            Assert.That(battle.Phase, Is.EqualTo(Phase.Lost));
         }
 
         [Test]

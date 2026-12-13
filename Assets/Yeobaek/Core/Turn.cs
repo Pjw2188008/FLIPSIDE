@@ -61,10 +61,11 @@ namespace Yeobaek
 
                 if (plan.Guard > 0)
                 {
-                    enemy.Shield = Math.Max(enemy.Shield, plan.Guard);
-                    enemy.GuardExpires = Turn + 1;
-                    Log($"{enemy.Type.name} · 방어 태세, 보호막 {enemy.Shield}.");
-                    yield return Frame("guard", "방어 태세", enemy.At);
+                    var recipient = plan.GuardTarget ?? enemy;
+                    recipient.Shield = Math.Max(recipient.Shield, plan.Guard);
+                    recipient.GuardExpires = Turn + 1;
+                    Log($"{enemy.Type.name} · {recipient.Type.name} 보호막 {recipient.Shield}.");
+                    yield return Frame("guard", recipient == enemy ? "방어 태세" : "아군 보호", recipient.At);
                 }
                 if (plan.Path.Length == 0 && plan.Attack == null && plan.Guard == 0)
                 {
@@ -163,7 +164,7 @@ namespace Yeobaek
             foreach (var ally in LivingAllies.Where(a => TerrainAt(a.At) == "stain").ToArray())
             {
                 HurtPlayer(ally, stainDamage, "잉크 번짐 지형");
-                if (Hero.Hp <= 0)
+                if (!LivingAllies.Any())
                 {
                     yield return new TurnFrame { Kind = "settle", Action = "지형 피해 정산" };
                     Events.Clear();
@@ -193,6 +194,7 @@ namespace Yeobaek
                 if (CheckResult()) yield break;
             }
             if (!blessing) ClearAllyShields();
+            if (Stage.goal == EncounterGoal.Survive && CheckResult(completedRound: true)) yield break;
             ResolveSummons();
             if (Events.Count > 0)
             {

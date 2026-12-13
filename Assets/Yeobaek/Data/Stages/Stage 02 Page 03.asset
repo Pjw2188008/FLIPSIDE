@@ -65,6 +65,27 @@ MonoBehaviour:
     - terrain: {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
       coordinate: {x: 6, y: 4}
   rewards: 0000000001000000
+  mapEffect: {fileID: 11400000, guid: 3e4c966365b4a9e45972bcf6b34bef30, type: 2}
+  mapZones:
+  - cells:
+    - side: 0
+      x: 1
+      y: 4
+    - side: 0
+      x: 5
+      y: 4
+    - side: 0
+      x: 5
+      y: 2
+    - side: 1
+      x: 1
+      y: 4
+    - side: 1
+      x: 5
+      y: 4
+    - side: 1
+      x: 5
+      y: 2
   usePageLink: 1
   pageLink:
     x: 3

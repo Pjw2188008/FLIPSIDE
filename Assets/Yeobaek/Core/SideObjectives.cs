@@ -11,6 +11,15 @@ namespace Yeobaek
         public int LinkedSides { get; private set; }
         public bool LinkVisited(int side) => (LinkedSides & (1 << side)) != 0;
         public Cell LinkCell(int side) => new Cell(side, Stage.pageLink.x, Stage.pageLink.y);
+        public Cell? EscapeGoal => Stage.goal == EncounterGoal.Escape && Contains(Stage.escape) ? Stage.escape : null;
+        public int SurvivalRoundsLeft => Stage.goal == EncounterGoal.Survive ? Math.Max(0, Stage.survivalRounds - Turn + 1) : 0;
+
+        private bool EncounterComplete(bool completedRound) => Stage.goal switch
+        {
+            EncounterGoal.Survive => completedRound && SurvivalRoundsLeft <= 1,
+            EncounterGoal.Escape => Hero.Hp > 0 ? EscapeGoal == Hero.At : LivingAllies.Any(a => EscapeGoal == a.At),
+            _ => !Alive.Any()
+        };
         public int SummonedCount => Alive.Count(enemy => enemy.Summoned);
         public int RoundsUntilSummon => Stage.summonInterval <= 0 ? 0 :
             (Stage.summonInterval - Turn % Stage.summonInterval) % Stage.summonInterval;

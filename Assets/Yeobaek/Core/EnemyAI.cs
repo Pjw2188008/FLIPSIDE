@@ -50,7 +50,7 @@ namespace Yeobaek
             var patterns = phase == 1 ? Rules.bossPhaseOne : Rules.bossPhaseTwo;
             string id = patterns[e.PatternIndex++ % patterns.Length];
             var pattern = Rules.bossPatterns.First(p => p.id == id);
-            var at = Hero.At;
+            var at = (Hero.Hp > 0 ? Hero : Player).At;
             var both = BoardCells(0).Concat(BoardCells(1));
             var range = (string.IsNullOrEmpty(pattern.shape) ? id : pattern.shape) switch
             {
@@ -66,6 +66,7 @@ namespace Yeobaek
 
         public string BossWarning(Enemy e) => e?.Boss == true ? e.Intent?.Attack?.Name : null;
         public BossPattern ActiveBossPattern(Enemy e) => e?.Boss == true ? e.Intent?.Attack?.Pattern : null;
+        public bool BossOpensFoldPassages => Phase == Phase.Battle && Alive.Any(e => ActiveBossPattern(e)?.opensFoldPassages == true);
         public bool BossCanBeInterrupted => !ResonanceCancelled &&
             Alive.Any(e => e.Boss && e.Intent?.Attack?.Resonance == true);
         public IEnumerable<(BossActionLock action, int side)> BossLocks => Phase == Phase.Battle
@@ -88,7 +89,7 @@ namespace Yeobaek
         {
             public readonly int Steps, Damage, Guard, AttackFaces, LockedSide;
             public readonly BossActionLock Lock;
-            public readonly bool Attacks, ChangesSide, Cancelled;
+            public readonly bool Attacks, ChangesSide, Cancelled, ProtectsAlly;
 
             internal EnemyActionPreview(Plan plan, Cell[] tiles, bool cancelled)
             {
@@ -96,6 +97,7 @@ namespace Yeobaek
                 Attacks = plan.Attack != null;
                 Damage = plan.Attack?.Damage ?? 0;
                 Guard = plan.Guard;
+                ProtectsAlly = plan.GuardTarget != null;
                 AttackFaces = tiles.Aggregate(0, (mask, cell) => mask | (1 << cell.side));
                 LockedSide = plan.Attack?.LockedSide ?? -1;
                 Lock = plan.Attack?.Pattern?.actionLock ?? BossActionLock.None;
@@ -299,9 +301,10 @@ namespace Yeobaek
             else if (type.pattern == "area")
                 yield return MakeAttack("강타", type.damage, Around(from).Where(q => !Blocked(q)), "area", from);
             else yield return MakeAttack(type.Ai == "tracker" ? "그림자 베기" : "인접 공격", type.damage, Adjacent(from).Where(q => !Blocked(q)), "melee");
-            if (mode != "normal" || type.pattern is not ("melee" or "ranged")) yield break;
+            if (!HasTerrainAttack || mode != "normal" || type.pattern is not ("melee" or "ranged")) yield break;
             int range = type.pattern == "melee" ? 1 : type.range;
-            foreach (var q in mapActive.Where(q => (!target.HasValue || target.Value == q) && FoldAttack(from, q, range, enemy: true)))
+            foreach (var q in (target.HasValue ? new[] { target.Value } : BoardCells(from.Reverse.side)).Where(q =>
+                FoldAttack(from, q, range, enemy: true) || TearAttack(from, q, range, enemy: true)))
                 yield return MakeAttack("종이 접힘", type.damage, new[] { q }, "melee", q);
         }
 
@@ -491,7 +494,7 @@ namespace Yeobaek
             if (moves.Mode == "cross")
             {
                 var linked = Best(at);
-                if (MapEffect?.kind == MapEffectKind.Fold && linked != null) return MakePlan(at, attack: linked);
+                if (HasTerrainAttack && linked != null) return MakePlan(at, attack: linked);
                 return moves.Cross.Length > 0 ? MakePlan(at, moves.Cross, movement: "이면 추적") :
                     MakePlan(at, moves.Walk.OrderBy(s => EnemyMapPreference(s.At)).FirstOrDefault()?.Path, movement: "전환 지점 확보");
             }
@@ -504,6 +507,18 @@ namespace Yeobaek
                     AttackOptions(enemy, charge.At, "charge", charge.Front).FirstOrDefault(), movement: "돌진");
             }
             var current = Best(at);
+            if (current == null && enemy.Type.supportShield > 0)
+            {
+                var ally = Alive.Where(other => other != enemy && other.At.side == at.side &&
+                    other.Shield < enemy.Type.supportShield && at.Distance(other.At) <= enemy.Type.supportRange)
+                    .OrderBy(other => other.Hp).ThenBy(other => other.Id).FirstOrDefault();
+                if (ally != null)
+                {
+                    var support = MakePlan(at, guard: enemy.Type.supportShield);
+                    support.GuardTarget = ally;
+                    return support;
+                }
+            }
             bool seekEcho = current != null && enemy.Type.preferPressureEcho && MapEffect?.kind == MapEffectKind.Pressure &&
                 PressureTargets(current) == 0;
             bool seekPush = current != null && enemy.Type.push > 0 && MapEffect?.kind == MapEffectKind.Ink && !PushIntoInk(at, current);

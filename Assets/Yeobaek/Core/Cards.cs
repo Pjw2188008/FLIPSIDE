@@ -7,7 +7,10 @@ namespace Yeobaek
     public sealed partial class Battle
     {
         public bool AtPageLink => Stage.pageLink != null && Player.At == LinkCell(Player.At.side);
-        public bool AtPagePassage => AtPageLink || TerrainAt(Player.At) == "tear";
+        public bool AtFoldPassage => (MapEffect?.kind == MapEffectKind.Fold && MapEffect.allies && MapEffect.foldPassage &&
+            mapActive.Contains(Player.At) && mapActive.Contains(Player.At.Reverse)) ||
+            (TerrainAt(Player.At) == "fold" && TerrainAt(Player.At.Reverse) == "fold" && BossOpensFoldPassages);
+        public bool AtPagePassage => AtPageLink || AtFoldPassage || TerrainAt(Player.At) == "tear";
 
         public string TearError()
         {
@@ -22,10 +25,11 @@ namespace Yeobaek
             if (TearError().Length > 0) return false;
             Events.Clear();
             tearUsed = true;
-            Log(AtPageLink ? "양면 연결점으로 이동했습니다." : "찢어진 종이를 통과했습니다.");
+            Log(AtPageLink ? "양면 연결점으로 이동했습니다." : AtFoldPassage ? "종이 접힘을 통과했습니다." : "찢어진 종이를 통과했습니다.");
             Flip(Player.At.Reverse);
             VisitPageLink(Player);
             FinishPendingTears();
+            if (Stage.goal == EncounterGoal.Escape) CheckResult();
             return true;
         }
 
@@ -66,12 +70,12 @@ namespace Yeobaek
             Log($"{source} · 보호막 흡수 {absorbed}, 체력 감소 {lost}.");
             if (absorbed > 0) Emit("absorb", ally.At, absorbed);
             if (lost > 0) Emit("damage", ally.At, lost);
-            if (ally.Hp == 0 && ally != Hero) Emit("knockout", ally.At, detail: ally.Name);
+            if (lost > 0 && ally.Hp == 0) Emit("knockout", ally.At, detail: ally.Name);
         }
 
-        private void HurtEnemy(Enemy enemy, int amount, Cell at, string source, bool count = true)
+        private void HurtEnemy(Enemy enemy, int amount, Cell at, string source, bool count = true, int bypass = 0)
         {
-            int absorbed = Math.Min(enemy.Shield, amount);
+            int absorbed = Math.Min(Math.Max(0, enemy.Shield - bypass), amount);
             int lost = Math.Min(enemy.Hp, amount - absorbed);
             enemy.Shield -= absorbed;
             enemy.Hp -= lost;
@@ -108,14 +112,21 @@ namespace Yeobaek
             Add(AugmentEffect.HighDieDamage, a => action.Die == a.threshold);
             Add(AugmentEffect.FirstAttack, _ => first);
             Add(AugmentEffect.LowHpDamage, a => LowHp(a.threshold));
-            Add(AugmentEffect.AfterMoveDamage, _ => momentum);
+            if (momentum && Effect(AugmentEffect.AfterMoveDamage) is Augment movingAttack)
+            {
+                int assist = movingAttack.crossAssistDamage > 0 && LivingAllies.Any(ally => ally != Player &&
+                    ally.At.side != at.side && ally.At.Distance(at.Reverse) <= movingAttack.crossAssistRange)
+                    ? movingAttack.crossAssistDamage : 0;
+                hit.Bonuses.Add((movingAttack.id, movingAttack.value + assist));
+            }
             Add(AugmentEffect.AfterFlipDamage, _ => bleed);
             Add(AugmentEffect.CrossDamage, _ => at.side != Player.At.side &&
                 (action.Pierce || card.id is "ink" or "pierce" || card.Cross));
             hit.Weakness = enemy.Type.sharedBoss ? CollapseBonus(enemy) :
                 enemy.MirrorBoss && at.side == (Turn % 2 == 1 ? 0 : 1) ? Rules.bossWeakness : 0;
             hit.Total = Math.Max(0, action.Damage + situation + hit.FlipBonus + hit.Bonuses.Sum(b => b.value) + hit.Weakness);
-            hit.Absorbed = Math.Min(enemy.Shield, hit.Total);
+            hit.ShieldBypass = action.Die > 0 && action.Die <= card.precisionMaxFace ? Math.Max(0, card.shieldBypass) : 0;
+            hit.Absorbed = Math.Min(Math.Max(0, enemy.Shield - hit.ShieldBypass), hit.Total);
             hit.Lost = Math.Min(enemy.Hp, hit.Total - hit.Absorbed);
             return hit;
         }
@@ -137,7 +148,9 @@ namespace Yeobaek
                     if (index < 0) hits.Add(hit);
                     else if (hit.Total > hits[index].Total) hits[index] = hit;
                 }
-                if (hits.Count > 0) preview.Options.Add(new Target { At = target, Tiles = tiles, Hits = hits });
+                var option = new Target { At = target, Tiles = tiles, Hits = hits };
+                DescribeEcho(preview, option);
+                if (hits.Count > 0 || option.EchoHits?.Count > 0) preview.Options.Add(option);
             }
             if (preview.Pierce)
             {
@@ -159,9 +172,43 @@ namespace Yeobaek
             {
                 foreach (var q in BoardCells(at.side))
                     if (at.Distance(q) > 0 && at.Distance(q) <= preview.RangeLimit && ClearRay(at, q)) Add(new[] { q }, q);
-                foreach (var q in mapActive.Where(q => FoldAttack(at, q, preview.RangeLimit, enemy: false)))
-                    Add(new[] { q }, q);
+                if (HasTerrainAttack)
+                    foreach (var q in BoardCells(at.Reverse.side).Where(q => FoldAttack(at, q, preview.RangeLimit, enemy: false) ||
+                        TearAttack(at, q, preview.RangeLimit, enemy: false)))
+                        Add(new[] { q }, q);
             }
+        }
+
+        private void DescribeEcho(ActionPreview preview, Target target)
+        {
+            var card = preview.Card;
+            var echoes = new Dictionary<Cell, int>();
+            var augmentTiles = new HashSet<Cell>();
+            if (card.echoDamage > 0 && preview.Die > 0 && preview.Die == card.echoFace)
+                foreach (var cell in target.Tiles) echoes[cell.Reverse] = card.echoDamage;
+            int augmentDamage = Effect(AugmentEffect.CrossDamage)?.echoDamage ?? 0;
+            if (augmentDamage > 0)
+                foreach (var hit in target.Hits.Where(hit => hit.At.side != Player.At.side))
+                {
+                    var cell = hit.At.Reverse;
+                    if (!echoes.TryGetValue(cell, out int existing) || augmentDamage > existing)
+                    {
+                        echoes[cell] = augmentDamage;
+                        augmentTiles.Add(cell);
+                    }
+                }
+            if (echoes.Count == 0) return;
+            target.EchoTiles = echoes.Keys.Where(q => !Blocked(q) && !MapPreventsEntry(q)).ToArray();
+            target.EchoHits = target.EchoTiles.Select(q => (at: q, enemy: FoeAt(q)))
+                .Where(entry => entry.enemy != null && target.Hits.All(hit => hit.Enemy != entry.enemy))
+                .GroupBy(entry => entry.enemy).Select(group => group.OrderByDescending(entry => echoes[entry.at]).First())
+                .Select(entry =>
+                {
+                    int damage = echoes[entry.at], absorbed = Math.Min(entry.enemy.Shield, damage);
+                    return new Hit { Enemy = entry.enemy, At = entry.at, Total = damage, Absorbed = absorbed,
+                        Lost = Math.Min(entry.enemy.Hp, damage - absorbed) };
+                }).ToList();
+            target.AugmentEcho = target.EchoHits.Any(hit => augmentTiles.Contains(hit.At));
         }
 
         private IEnumerable<Step> MoveOptions(Card card, int distance)
@@ -202,10 +249,7 @@ namespace Yeobaek
             if (freeMove || freeFlip) die = 0;
             bool boosted = IsBoosted(card, die, pierce);
             int Boost(EffectBonus kind) => boosted && card.boostEffect == kind ? card.boostValue : 0;
-            int damageBonus = pierce
-                ? (boosted ? card.pierceDamageBoost == DamageBoost.DieFace ? die : card.pierceBoost : 0)
-                : card.damageBoost == DamageBoost.DieFace && boosted && card.boostEffect == EffectBonus.Damage
-                    ? die : Boost(EffectBonus.Damage);
+            int damageBonus = boosted ? card.BonusDamage(die, pierce) : 0;
             var action = new ActionPreview
             {
                 Card = card, Die = die, Pierce = pierce, Boosted = boosted, FreeMove = freeMove, FreeFlip = freeFlip,
@@ -397,7 +441,7 @@ namespace Yeobaek
                 foreach (var bonus in hit.Bonuses) Aug(bonus.id, $"피해 +{bonus.value}");
                 var enemy = hit.Enemy;
                 if (hit.Total > 0 && CollapseBonus(enemy) > 0) enemy.ExposedTurn = 0;
-                HurtEnemy(enemy, hit.Total, preview.Card.Cross ? enemy.At : hit.At, $"{preview.Card.name} · 피해 {hit.Total}");
+                HurtEnemy(enemy, hit.Total, preview.Card.Cross ? enemy.At : hit.At, $"{preview.Card.name} · 피해 {hit.Total}", bypass: hit.ShieldBypass);
                 if (preview.Push <= 0 || enemy.Hp <= 0 || enemy.Boss) continue;
                 var to = hit.At;
                 int dx = Math.Sign(hit.At.x - Player.At.x), dy = Math.Sign(hit.At.y - Player.At.y);
@@ -408,6 +452,14 @@ namespace Yeobaek
                 Emit("push", to, from: hit.At, detail: enemy.Type.id);
             }
             foreach (var hit in pressure) MapDamage(hit.unit, hit.at);
+            if (target.EchoTiles?.Length > 0)
+            {
+                if (target.AugmentEcho && target.EchoHits.Any(hit => hit.Enemy.Hp > 0) && Effect(AugmentEffect.CrossDamage) is Augment ink)
+                    Aug(ink.id, "반향");
+                Emit("echo", target.EchoTiles[0], tiles: target.EchoTiles, from: Player.At);
+                foreach (var hit in target.EchoHits.Where(hit => hit.Enemy.Hp > 0))
+                    HurtEnemy(hit.Enemy, hit.Total, hit.At, "반향");
+            }
             if (target.Hits.Any(hit => hit.FlipBonus > 0 && hit.Total > 0)) Player.FlipAttackSpent = true;
             first = momentum = bleed = false;
         }

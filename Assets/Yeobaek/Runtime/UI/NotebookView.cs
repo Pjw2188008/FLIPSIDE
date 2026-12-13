@@ -37,7 +37,7 @@ namespace Yeobaek
         [Serializable] private class Tray
         {
             public TMP_Text diceCount, cardCount, turnStatus, prediction, cardBrief;
-            public RectTransform dice, cards;
+            public RectTransform dice, cards, cardTooltip;
             public NotebookDie diePrefab;
             public NotebookItem cardPrefab, slotPrefab;
             public Button end, cancel, apply, normal, pierce, freeMove, diceMove;
@@ -249,6 +249,7 @@ namespace Yeobaek
             RenderSidebar(s, focus);
             RenderTray(s, action, target, unlocked);
             Canvas.ForceUpdateCanvases();
+            RenderCardTooltip(s, action);
             page.main.Render(game, game.ViewedSide, action, target, focus);
             page.mini.Render(game, 1 - game.ViewedSide, action, target, focus);
             PresentedSide = game.ViewedSide;
@@ -312,6 +313,7 @@ namespace Yeobaek
                 var bossHints = s.BossLocks.Select(rule => L.Format(rule.action == BossActionLock.Flip
                     ? "{0} · 이번 턴 양면 전환 봉인" : "{0} · 이번 턴 방어 카드 봉인", L.Side(rule.side))).ToList();
                 if (s.BossCanBeInterrupted) bossHints.Add(L.Text("이번 턴 양면의 보스에게 피해를 주면 공명 취소"));
+                if (s.BossOpensFoldPassages) bossHints.Add(L.Text("이번 턴 양면의 접힘 칸을 통과할 수 있어요."));
                 if (bossHints.Count > 0) page.hint.text = string.Join("\n", bossHints);
             }
             page.terrain.text = game.Hovered is Cell q && s.Rules.Terrain(s.TerrainAt(q)) is Terrain terrain
@@ -322,10 +324,12 @@ namespace Yeobaek
             page.bossRanges.interactable = game.CanInspectEnemy;
             page.bossRangeLabel.text = L.Text(game.ShowBossRanges ? "보스 범위 켜짐" : "보스 범위 꺼짐");
             Select(page.bossRanges, game.ShowBossRanges);
-            passageLabel.text = L.Text(s.AtPageLink ? "연결점 통과 · 무료" : "찢어진 종이 통과");
+            passageLabel.text = L.Text(s.AtPageLink ? "연결점 통과 · 무료" : s.AtFoldPassage ? "접힘 통과 · 무료" : "찢어진 종이 통과");
             var link = s.Stage.pageLink;
-            sideObjectives.gameObject.SetActive(link != null || s.Stage.summonInterval > 0);
-            string objectives = link == null ? "" : (s.LinkedSides == 3 ? L.Text("↔ 양면 연결 완료") :
+            sideObjectives.gameObject.SetActive(link != null || s.Stage.summonInterval > 0 || s.Stage.goal != EncounterGoal.DefeatAll);
+            string objectives = s.EscapeGoal is Cell exit ? L.Format(s.Hero.Hp > 0 ? "탈출 · 주인공을 {0}까지 이동" : "탈출 · 아군을 {0}까지 이동", L.Position(exit)) :
+                s.Stage.goal == EncounterGoal.Survive ? L.Format("생존 · {0}라운드 남음", s.SurvivalRoundsLeft) :
+                link == null ? "" : (s.LinkedSides == 3 ? L.Text("↔ 양면 연결 완료") :
                 L.Format("↔ 양면 연결 {0}/2\n양면의 표시 칸에 도착하면 보호막 +{1}", s.LinkedSides == 0 ? 0 : 1, link.shield))
                 + "\n" + L.Text("연결점에서 무료 전환");
             if (s.PlannedSummons.Count > 0)
@@ -398,7 +402,7 @@ namespace Yeobaek
 
             var numbers = new List<string>();
             if (preview.Attacks) numbers.Add(L.Format("피해 {0}", preview.Damage));
-            if (preview.Guard > 0) numbers.Add(L.Format("보호막 {0}", Math.Max(enemy.Shield, preview.Guard)));
+            if (preview.Guard > 0) numbers.Add(L.Format("보호막 {0}", preview.ProtectsAlly ? preview.Guard : Math.Max(enemy.Shield, preview.Guard)));
             if (preview.Steps > 0 && !preview.ChangesSide) numbers.Add(L.Format("이동 {0}칸", preview.Steps));
             if (!enemy.Boss && preview.Attacks && preview.Steps == 0) numbers.Add(L.Format("사거리 {0}칸", type.range));
             if (!enemy.Boss && !preview.Attacks && preview.Guard == 0) numbers.Add(L.Format("기본 피해 {0}", type.damage));
@@ -416,6 +420,7 @@ namespace Yeobaek
         private static string EnemyActionLabel(Enemy enemy, Battle.EnemyActionPreview preview)
         {
             if (preview.Cancelled) return L.Text("공격 취소");
+            if (preview.ProtectsAlly) return L.Text("주변 적 보호");
             if (preview.Attacks)
             {
                 bool across = AttacksAcrossPages(enemy, preview.AttackFaces);
@@ -432,12 +437,13 @@ namespace Yeobaek
                 ? "양면 공격" : "공격",
             "move" => "이동",
             "flip" => "반대 면으로 이동",
-            "guard" => "방어",
+            "guard" => frame.At != frame.Enemy.At ? "주변 적 보호" : "방어",
             _ => frame.Action
         });
 
         private static string EnemyTrait(EnemyType type, bool showingCrossAttack)
         {
+            if (type.supportShield > 0) return L.Format("공격 대상이 없으면 주변 적 보호 · {0}칸", type.supportRange);
             if (type.push > 0) return L.Format("공격 후 밀치기 {0}칸", type.push);
             if (type.preferPressureEcho) return L.Text("필압 연쇄 우선");
             if (type.Ai == "marginWarden") return L.Text("축복 칸 선호");
@@ -556,8 +562,27 @@ namespace Yeobaek
             tray.apply.gameObject.SetActive(game.CanApply);
             string notice = game.DescribeTarget(action, target);
             tray.prediction.text = notice.Length > 0 ? notice : game.DescribeAction(action);
-            string described = game.HoveredCard ?? game.SelectedCard ?? s.Loadout.FirstOrDefault();
-            ShowCardBrief(tray.cardBrief, s, described, described == action?.Card?.id && action?.Pierce == true);
+        }
+
+        private void RenderCardTooltip(Battle s, ActionPreview action)
+        {
+            var tip = tray.cardTooltip;
+            string id = game.HoveredCard;
+            int index = id == null ? -1 : s.Loadout.IndexOf(id);
+            bool visible = index >= 0 && current == null && s.Phase == Phase.Battle && !game.InputLocked;
+            tip.gameObject.SetActive(visible);
+            if (!visible) return;
+
+            var card = (RectTransform)cards[index].transform;
+            var top = card.TransformPoint(new Vector3(card.rect.center.x, card.rect.yMax));
+            var parent = (RectTransform)tip.parent;
+            var point = parent.InverseTransformPoint(top);
+            var label = tray.cardBrief;
+            ShowCardBrief(label, s, id, action?.Card?.id == id && action.Pierce);
+            float height = label.GetPreferredValues(label.text, label.rectTransform.rect.width, Mathf.Infinity).y;
+            tip.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Ceil(height) - label.rectTransform.sizeDelta.y);
+            float half = tip.rect.width * .5f;
+            tip.localPosition = new Vector3(Mathf.Clamp(point.x, parent.rect.xMin + half, parent.rect.xMax - half), point.y + 10f);
         }
 
         private void RenderShift(Battle s, AugmentEffect effect, Button button, TMP_Text label)
@@ -785,6 +810,10 @@ namespace Yeobaek
                         if (enhanced && profile.attackMotion)
                             board.QueueLunge(game.Battle.Player.Id, e.From, e.At, e.Detail == "projectile");
                         AttackEffects(board, e.Detail, e.From, e.At, e.Tiles, contact, strong);
+                    }
+                    else if (e.Kind == "echo" && e.Tiles != null)
+                    {
+                        foreach (var q in e.Tiles) board.DrawEffect("pierce", q, null, game.Speed, delay: contact);
                     }
                     else if (e.At is Cell at)
                     {

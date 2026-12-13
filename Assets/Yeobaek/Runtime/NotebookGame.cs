@@ -607,9 +607,10 @@ namespace Yeobaek
 
         public void ApplySelection()
         {
+            var acting = Battle.Player;
             if (!CanApply || !Battle.Use(SelectedCard, DieIndex, Mathf.Max(option, 0), piercing, FreeMoveSelected, FreeFlipSelected, extraDice)) return;
             guide.ActionExecuted();
-            if (Battle.Events.Any(e => e.Kind == "flip")) ViewedSide = Battle.Player.At.side;
+            if (acting != Battle.Player || Battle.Events.Any(e => e.Kind == "flip")) ViewedSide = Battle.Player.At.side;
             ClearSelection();
             StartCoroutine(PlayerMotion());
         }
@@ -754,7 +755,7 @@ namespace Yeobaek
                     duration = Mathf.Max(contact + .09f, duration / speed);
                 }
                 if (text) duration = Mathf.Max(duration, (attack == null ? 0 : contact) + profile.damageTextSeconds);
-                if (profile.erase && (Flashes.Any(e => e.Kind is "erase" or "knockout" or "boss") || Battle.Hero.Hp <= 0))
+                if (profile.erase && Flashes.Any(e => e.Kind is "erase" or "knockout" or "boss"))
                     duration = Mathf.Max(duration, (attack == null ? 0 : contact) + profile.eraseSeconds * profile.bossEraseScale);
             }
             Refresh();
@@ -887,6 +888,10 @@ namespace Yeobaek
                 return feedback?.Invoke() ?? (action.Options.Any(o => o.Die >= 0) ? GameLanguage.Text("바꿀 주사위를 누르세요.") : "");
             if (target.Die >= 0 && action.ExtraTargets > extraDice.Count)
                 return GameLanguage.Text("추가 대상 선택 가능");
+            if (target.EchoTiles?.Length > 0)
+                return GameLanguage.Format("반향 · 반대 면 대응 칸 {0}개", target.EchoTiles.Length);
+            if (target.Hits?.Any(hit => hit.ShieldBypass > 0 && hit.Enemy.Shield > 0) == true)
+                return GameLanguage.Format("보호막 {0}까지 무시", target.Hits.Max(hit => hit.ShieldBypass));
             if (target.At is Cell at)
             {
                 if (Battle.TerrainAt(at) == "stain")

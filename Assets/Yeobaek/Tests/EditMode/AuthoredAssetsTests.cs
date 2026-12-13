@@ -35,7 +35,10 @@ namespace Yeobaek.Tests
             var campaign = AuthoredBattle.Catalog().CreateRules();
             Assert.That(campaign.chapters.Select(c => c.name).Last(), Is.EqualTo(rules.name));
             Assert.That(campaign.stages.Concat(campaign.chapters[0].pages)
-                .All(p => p.width == 7 && p.height == 7 && p.mapEffect == null), Is.True);
+                .All(p => p.width == 7 && p.height == 7 && p.goal == EncounterGoal.DefeatAll), Is.True);
+            Assert.That(campaign.stages.All(page => page.mapEffect == null), Is.True);
+            Assert.That(campaign.chapters[0].pages.Select(page => page.mapEffect?.kind),
+                Is.EqualTo(new MapEffectKind?[] { null, MapEffectKind.Fold, MapEffectKind.Tear, null }));
         }
 
         [Test]
@@ -95,6 +98,7 @@ namespace Yeobaek.Tests
                 scroll.ApplyModifiedPropertiesWithoutUndo();
                 var copy = catalog.CreateRules();
                 Assert.That(copy.Card("heavy").damage, Is.EqualTo(original + 5));
+                copy.Card("heavy").damageBoost = DamageBoost.Fixed;
                 var battle = new Battle(copy);
                 Assert.That(battle.CardEffects(copy.Card("heavy"), 1).Damage, Is.EqualTo(original + 5));
                 Assert.That(battle.CardEffects(copy.Card("heavy"), 6).Damage, Is.EqualTo(original + 5 + originalBoost + 2));
@@ -170,6 +174,63 @@ namespace Yeobaek.Tests
             var augmentPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Yeobaek/Prefabs/UI/AugmentReward.prefab");
             var augmentTiles = augmentPrefab.GetComponentInChildren<EffectTiles>(true);
             Assert.That(new SerializedObject(augmentTiles).FindProperty("values").arraySize, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void RecruitsShareHeroHealthBarColors()
+        {
+            Image Bar(string unit, string part) => AssetDatabase.LoadAssetAtPath<GameObject>(
+                $"Assets/Yeobaek/Prefabs/Units/{unit}.prefab").GetComponentsInChildren<Image>(true).Single(i => i.name == part);
+            foreach (string part in new[] { "Fill", "Track" })
+                foreach (string ally in new[] { "stylus", "shooter" })
+                    Assert.That(Bar(ally, part).color, Is.EqualTo(Bar("Player", part).color), ally + " " + part);
+        }
+
+        [Test]
+        public void CardEnhancementLabelsFitInBothLanguages()
+        {
+            var battle = new Battle(AuthoredBattle.Rules());
+            battle.StartStage();
+            string saved = PlayerPrefs.GetString(GameLanguage.PreferenceKey);
+            var overflow = new System.Collections.Generic.List<string>();
+            try
+            {
+                foreach (string language in new[] { "ko", "en" })
+                {
+                    PlayerPrefs.SetString(GameLanguage.PreferenceKey, language);
+                    GameLanguage.Load();
+                    foreach (string name in new[] { "ActionCard", "CardReward", "InventoryCard" })
+                    {
+                        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Yeobaek/Prefabs/Cards/{name}.prefab");
+                        var instance = Object.Instantiate(prefab);
+                        try
+                        {
+                            var face = instance.GetComponent<CardFaceView>();
+                            var labels = instance.GetComponentsInChildren<TMP_Text>().Where(t =>
+                                t.name == "EnhancementCondition" || t.name == "EnhancementEffect").ToArray();
+                            Assert.That(labels.Length, Is.EqualTo(2));
+                            foreach (var card in battle.Rules.cards)
+                            {
+                                face.Present(battle, card, null, null, "", false);
+                                foreach (var label in labels)
+                                {
+                                    float width = label.GetPreferredValues(label.text).x;
+                                    if (width > label.rectTransform.rect.width)
+                                        overflow.Add($"{language} {name} {card.id} {label.text} {width} > {label.rectTransform.rect.width}");
+                                }
+                            }
+                        }
+                        finally { Object.DestroyImmediate(instance); }
+                    }
+                }
+                Assert.That(overflow, Is.Empty, string.Join("\n", overflow));
+            }
+            finally
+            {
+                if (saved.Length == 0) PlayerPrefs.DeleteKey(GameLanguage.PreferenceKey);
+                else PlayerPrefs.SetString(GameLanguage.PreferenceKey, saved);
+                GameLanguage.Load();
+            }
         }
 
         [Test]

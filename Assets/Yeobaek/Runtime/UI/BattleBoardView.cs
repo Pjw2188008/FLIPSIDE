@@ -111,12 +111,15 @@ namespace Yeobaek
             Resize(battle.Width, battle.Height);
             var mapAsset = battle.MapEffect == null ? null : controller.Catalog.MapEffect(battle.StageIndex);
             var pressure = battle.MapPressurePreview(target).ToDictionary(hit => hit.cell, hit => hit.damage);
+            var echoTiles = target?.EchoTiles?.ToHashSet() ?? preview?.Options.Where(option => option.EchoTiles != null)
+                .SelectMany(option => option.EchoTiles).ToHashSet();
             foreach (var q in battle.BoardCells(side))
             {
                 var cell = View(q);
                 cell.SetTerrain(controller.Catalog.Terrain(battle.TerrainAt(q)), miniature);
                 cell.RefreshMarkers();
                 if (q == battle.Player.At.Reverse) Mark(q, Marker.Mirror);
+                if (battle.EscapeGoal == q) Mark(q, Marker.Chosen);
                 if (controller.Hovered is Cell hover && hover.Reverse == q) Mark(q, Marker.Mirror);
                 if (preview != null)
                 {
@@ -128,6 +131,9 @@ namespace Yeobaek
                 }
                 var hit = target?.Hits?.FirstOrDefault(x => x.At == q);
                 string prediction = hit != null && !miniature ? $"-{hit.Total}" : "";
+                if (echoTiles?.Contains(q) == true) Mark(q, Marker.After);
+                var echoHit = target?.EchoHits?.FirstOrDefault(x => x.At == q);
+                if (echoHit != null) prediction += $" ↔-{echoHit.Total}";
                 if (pressure.TryGetValue(q, out int echo)) prediction += $" ↔-{echo}";
                 if (!miniature && preview == null && focus?.Type.push > 0 &&
                     controller.Threat == NotebookGame.ThreatMode.Attack && battle.Phase == Phase.Battle &&

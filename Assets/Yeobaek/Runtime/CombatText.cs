@@ -61,6 +61,10 @@ namespace Yeobaek
                     _ => L.Text(card.description)
                 }
             };
+            if (card.precisionMaxFace > 0 && card.shieldBypass > 0)
+                sentence += " " + L.Format("{0} 이하: 보호막 {1} 무시.", card.precisionMaxFace, card.shieldBypass);
+            if (card.echoFace > 0 && card.echoDamage > 0)
+                sentence += " " + L.Format("눈금 {0}: 반대 면 같은 범위에 피해 {1}.", card.echoFace, card.echoDamage);
             return card.usesPerBattle > 0 ? $"{sentence} {L.Format("전투당 {0}회", card.usesPerBattle)}" : sentence;
         }
 
@@ -79,10 +83,13 @@ namespace Yeobaek
             AugmentEffect.MoveDistance => L.Text("이동 카드로 더 멀리 갈 수 있습니다."),
             AugmentEffect.LowDieMove => L.Format("눈금 {0} 이하로 기본 이동 카드를 쓰면 더 멀리 갑니다.", a.threshold),
             AugmentEffect.MoveShield => L.Text("이동 카드를 쓰면 보호막을 얻습니다."),
-            AugmentEffect.AfterMoveDamage => L.Text("이동한 턴의 다음 공격이 추가 피해를 줍니다."),
+            AugmentEffect.AfterMoveDamage => a.crossAssistDamage > 0
+                ? L.Format("이동 후 첫 공격. 대상의 반대 면 {0}칸 안에 아군이 있으면 협공.", a.crossAssistRange)
+                : L.Text("이동한 턴의 다음 공격이 추가 피해를 줍니다."),
             AugmentEffect.AfterFlipDamage => L.Text("전환한 턴의 다음 공격이 추가 피해를 줍니다."),
             AugmentEffect.FlipShield => L.Text("반대 면으로 전환하면 보호막을 얻습니다."),
-            AugmentEffect.CrossDamage => L.Text("반대 면의 적을 공격하면 추가 피해를 줍니다."),
+            AugmentEffect.CrossDamage => a.echoDamage > 0
+                ? L.Text("반대 면 공격이 같은 좌표의 적에게도 한 번 번집니다.") : L.Text("반대 면의 적을 공격하면 추가 피해를 줍니다."),
             AugmentEffect.FreeFlip => L.Text("매 턴 첫 카드 전환에 주사위를 쓰지 않아도 됩니다."),
             AugmentEffect.LuckShift or AugmentEffect.GoldShift => L.Text("매 턴 해당 눈금의 주사위 하나를 바꿀 수 있습니다."),
             AugmentEffect.FirstTurnDie => L.Text("전투 첫 턴에 더 많이 굴리고 더 많이 고릅니다."),
@@ -95,6 +102,8 @@ namespace Yeobaek
             string value = $"+{a.value}";
             return a.effect switch
             {
+                AugmentEffect.CrossDamage when a.echoDamage > 0 => new[] { Stat("피해", value), Stat("반향", a.echoDamage.ToString()) },
+                AugmentEffect.AfterMoveDamage when a.crossAssistDamage > 0 => new[] { Stat("피해", value), L.Format("협공 +{0}", a.crossAssistDamage) },
                 AugmentEffect.AttackDamage or AugmentEffect.HighDieDamage or AugmentEffect.FirstAttack or AugmentEffect.LowHpDamage
                     or AugmentEffect.AfterMoveDamage or AugmentEffect.AfterFlipDamage or AugmentEffect.CrossDamage => new[] { Stat("피해", value) },
                 AugmentEffect.MaxHealth => new[] { Stat("최대 체력", value), Stat("체력", value) },
@@ -126,10 +135,12 @@ namespace Yeobaek
             AugmentEffect.MoveDistance => L.Format("이동 카드 거리 +{0}", a.value),
             AugmentEffect.LowDieMove => L.Format("기본 이동에 {0} 이하 사용 시 거리 +{1}", a.threshold, a.value),
             AugmentEffect.MoveShield => L.Format("이동 카드 사용 시 보호막 {0}", a.value),
-            AugmentEffect.AfterMoveDamage => L.Format("이동 후 이번 턴 다음 공격 피해 +{0}", a.value),
+            AugmentEffect.AfterMoveDamage => L.Format("이동 후 이번 턴 다음 공격 피해 +{0}", a.value) +
+                (a.crossAssistDamage > 0 ? " · " + L.Format("협공 +{0}", a.crossAssistDamage) : ""),
             AugmentEffect.AfterFlipDamage => L.Format("전환 후 이번 턴 다음 공격 피해 +{0}", a.value),
             AugmentEffect.FlipShield => L.Format("전환 시 보호막 {0}", a.value),
-            AugmentEffect.CrossDamage => L.Format("반대 면의 적에게 피해 +{0}", a.value),
+            AugmentEffect.CrossDamage => L.Format("반대 면의 적에게 피해 +{0}", a.value) +
+                (a.echoDamage > 0 ? " · " + L.Format("반향 피해 {0}", a.echoDamage) : ""),
             AugmentEffect.LuckShift or AugmentEffect.GoldShift => L.Format("매 턴 주사위 {0} 하나를 {1}(으)로 변경 가능", a.threshold, a.value),
             AugmentEffect.FirstTurnDie => L.Format("전투 첫 턴 · 굴림 +{0}, 선택 +{1}", a.value * rules.extraDiceRolled, a.value * rules.extraDiceKept),
             AugmentEffect.PeriodicDie => L.Format("{0}턴마다 · 굴림 +{1}, 선택 +{2}", a.threshold, a.value * rules.extraDiceRolled, a.value * rules.extraDiceKept),

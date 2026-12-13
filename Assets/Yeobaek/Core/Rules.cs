@@ -24,7 +24,7 @@ namespace Yeobaek
 
     public enum CardAction { Move, Attack, Guard, Flip, Heal, Reroll, Adjust, Invert, Erase }
     public enum DieCondition { Any, AtLeast, AtMost, Exact, Odd, Even }
-    public enum DamageBoost { Fixed, DieFace }
+    public enum DamageBoost { Fixed, DieFace, HalfDieFace }
     public enum EffectBonus { Distance, Damage, Shield, Heal, Push, Counter, ExtraRoll, Adjust, ExtraTarget, Range }
 
     [Serializable]
@@ -39,15 +39,27 @@ namespace Yeobaek
         public DamageBoost damageBoost;
         public int distance, damage, range, shield, heal, push, counterDamage, adjust;
         public int pierceDamage, pierceBoost, lowHpBonus, afterFlipBonus;
+        public int precisionMaxFace, shieldBypass, echoFace, echoDamage;
         public DamageBoost pierceDamageBoost;
         public int usesPerTurn = 1, usesPerBattle;
         public bool Cross => action == CardAction.Flip;
 
+        public int BonusDamage(int die, bool pierce)
+        {
+            if (!pierce && boostEffect != EffectBonus.Damage) return 0;
+            return (pierce ? pierceDamageBoost : damageBoost) switch
+            {
+                DamageBoost.DieFace => die,
+                DamageBoost.HalfDieFace => die / 2,
+                _ => pierce ? pierceBoost : boostValue
+            };
+        }
+
         public bool BoostedBy(int die, bool pierce = false) => BoostedBy(die, (boostCondition, boostFace), pierce);
 
         internal bool BoostedBy(int die, (DieCondition kind, int face) condition, bool pierce)
-            => die >= 1 && die <= 6 && (pierce ? pierceDamageBoost == DamageBoost.DieFace || pierceBoost > 0 :
-            boostEffect == EffectBonus.Damage && damageBoost == DamageBoost.DieFace || boostValue > 0) && (condition.kind switch
+            => die >= 1 && die <= 6 && (pierce ? pierceDamageBoost != DamageBoost.Fixed || pierceBoost > 0 :
+            boostEffect == EffectBonus.Damage && damageBoost != DamageBoost.Fixed || boostValue > 0) && (condition.kind switch
         {
             DieCondition.AtLeast => die >= condition.face,
             DieCondition.AtMost => die <= condition.face,
@@ -71,6 +83,7 @@ namespace Yeobaek
         public string id, name, description;
         public AugmentEffect effect;
         public int value, threshold;
+        public int echoDamage, crossAssistDamage, crossAssistRange;
     }
 
     [Serializable] public class Terrain { public string id, name, description, mark; public int value; }
@@ -79,6 +92,7 @@ namespace Yeobaek
     {
         public string id, name, pattern, ai, description;
         public int hp, damage, movement, range, shield, charge, sweep, pulse, push, stormExposureBonus;
+        public int supportShield, supportRange;
         public bool crossMovement, crossAttack, sharedBoss, preferPressureEcho;
         public string Ai => string.IsNullOrEmpty(ai) ? id : ai;
         public bool CanCross => string.IsNullOrEmpty(ai) ? id is "ghost" or "tracker" : crossMovement;
@@ -100,11 +114,12 @@ namespace Yeobaek
         public string frontShape, backShape;
         public int damage, radius = 1, center = 3, backCenter = 3;
         public BossActionLock actionLock;
-        public bool interruptOnBothFaces;
+        public bool interruptOnBothFaces, opensFoldPassages;
     }
     [Serializable] public class RewardGroup { public string label; public string[] cards; }
     [Serializable] public sealed class PageLink { public int x, y, shield = 3; }
     [Serializable] public sealed class BossWave { public Placement[] foes = Array.Empty<Placement>(); }
+    public enum EncounterGoal { DefeatAll, Survive, Escape }
     [Serializable] public class Stage
     {
         public string name, subtitle;
@@ -118,6 +133,9 @@ namespace Yeobaek
         public PageLink pageLink;
         public int summonInterval, summonLimit;
         public BossWave[] bossWaves = Array.Empty<BossWave>();
+        public EncounterGoal goal;
+        public int survivalRounds = 1;
+        public Cell escape;
     }
 
     [Serializable] public class AllyType
@@ -249,6 +267,9 @@ namespace Yeobaek
         public Cell? At;
         public Cell[] Path, Tiles;
         public List<Hit> Hits;
+        public Cell[] EchoTiles;
+        public List<Hit> EchoHits;
+        public bool AugmentEcho;
         public Enemy Swap;
         public int Die = -1, Value;
     }
@@ -273,7 +294,7 @@ namespace Yeobaek
     {
         public Enemy Enemy;
         public Cell At;
-        public int Base, CardBonus, SituationBonus, FlipBonus, Weakness, Total, Absorbed, Lost;
+        public int Base, CardBonus, SituationBonus, FlipBonus, Weakness, Total, Absorbed, Lost, ShieldBypass;
         public bool Kill => Lost >= Enemy.Hp;
         public readonly List<(string id, int value)> Bonuses = new List<(string, int)>();
     }
@@ -310,6 +331,7 @@ namespace Yeobaek
         public Cell At => Path.Length > 0 ? Path[Path.Length - 1] : Origin;
         public Attack Attack;
         public int Guard;
+        public Enemy GuardTarget;
         public string Movement = "접근";
     }
 }

@@ -38,6 +38,7 @@ RectTransform:
   - {fileID: 8639566252351973614}
   - {fileID: 4478136439748005780}
   - {fileID: 2809601395725231053}
+  - {fileID: 4245013346869740432}
   m_Father: {fileID: 7586869845148683128}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1037,12 +1038,12 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2809601395725231053}
+  m_Father: {fileID: 1581855150277894940}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 1, y: -4.5}
-  m_SizeDelta: {x: 13, y: 13}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -20, y: -9}
+  m_SizeDelta: {x: 18, y: 18}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &837831154032853341
 CanvasRenderer:
@@ -1327,7 +1328,6 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4245013346869740432}
   - {fileID: 4052657906663901260}
   - {fileID: 8767119971710893301}
   m_Father: {fileID: 1581855150277894940}
@@ -1409,8 +1409,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 78, y: -0}
-  m_SizeDelta: {x: 74, y: 22}
+  m_AnchoredPosition: {x: 62, y: -0}
+  m_SizeDelta: {x: 87, y: 22}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &6914995981515804738
 CanvasRenderer:
@@ -1474,7 +1474,7 @@ MonoBehaviour:
   m_fontSizeMin: 18
   m_fontSizeMax: 72
   m_fontStyle: 1
-  m_HorizontalAlignment: 1
+  m_HorizontalAlignment: 4
   m_VerticalAlignment: 4096
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -1546,8 +1546,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 15, y: -0}
-  m_SizeDelta: {x: 63, y: 22}
+  m_AnchoredPosition: {x: 3, y: -0}
+  m_SizeDelta: {x: 57, y: 22}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &8476876278609480553
 CanvasRenderer:

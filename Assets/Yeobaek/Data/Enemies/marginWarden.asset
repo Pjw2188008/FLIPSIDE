@@ -30,6 +30,8 @@ MonoBehaviour:
     stormExposureBonus: 0
     crossMovement: 0
     crossAttack: 0
+    supportShield: 2
+    supportRange: 2
     sharedBoss: 0
     preferPressureEcho: 0
   unitPrefab: {fileID: 9106479331883738267, guid: 3a4db2fe22cd4d0d9528243b95c9098f, type: 3}
