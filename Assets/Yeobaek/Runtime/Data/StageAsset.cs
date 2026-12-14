@@ -53,7 +53,26 @@ namespace Yeobaek
         [SerializeField] private EncounterGoal goal;
         [Min(1)] [SerializeField] private int survivalRounds = 1;
         [SerializeField] private Cell escape;
-        public MapEffectAsset MapEffect => mapEffect;
+        [SerializeField] private MapEffectAsset secondEffect;
+        [SerializeField] private MapZone[] secondZones = Array.Empty<MapZone>();
+        [SerializeField] private MapLine[] secondLines = Array.Empty<MapLine>();
+        [Min(0)] [SerializeField] private int firstInterval, secondInterval;
+        [SerializeField] private bool secondFirst;
+        [SerializeField] private Cell[] strongholds = Array.Empty<Cell>();
+        [SerializeField] private CommandPhase[] commandPhases = Array.Empty<CommandPhase>();
+        private bool Pair => mapEffect && secondEffect && mapEffect.Rules.kind != secondEffect.Rules.kind;
+        public MapEffectAsset MapEffect => Pair && secondFirst ? secondEffect : mapEffect;
+        public MapEffectAsset OtherEffect => !Pair ? null : secondFirst ? mapEffect : secondEffect;
+
+        private MapEffectRules Layout(MapEffectAsset asset)
+        {
+            if (!asset) return null;
+            bool first = asset == mapEffect;
+            var copy = asset.Rules.WithLayout(first ? mapZones : secondZones, first ? mapLines : secondLines);
+            int interval = first ? firstInterval : secondInterval;
+            if (interval > 0) copy.interval = interval;
+            return copy;
+        }
 
         public Stage ToRules()
         {
@@ -66,7 +85,8 @@ namespace Yeobaek
                 map = new[] { front, back }.SelectMany((face, side) => face.terrain
                     .Where(p => p.terrain != null).Select(p => new Tile { id = p.terrain.Rules.id, at = At(side, p.coordinate) })).ToArray(),
                 rewards = rewards.Select(r => r == Reward.Card ? "card" : "augment").ToArray(),
-                mapEffect = mapEffect == null ? null : mapEffect.Rules.WithLayout(mapZones, mapLines),
+                mapEffect = Layout(MapEffect), secondEffect = Layout(OtherEffect),
+                strongholds = strongholds, commandPhases = commandPhases,
                 pageLink = usePageLink ? pageLink : null,
                 goal = goal, survivalRounds = survivalRounds, escape = escape,
                 summonInterval = summonInterval, summonLimit = summonLimit,

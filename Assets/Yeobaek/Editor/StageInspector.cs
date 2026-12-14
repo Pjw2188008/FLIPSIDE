@@ -23,6 +23,20 @@ namespace Yeobaek
             if (goal.enumValueIndex == (int)EncounterGoal.Escape)
                 EditorGUILayout.PropertyField(serializedObject.FindProperty("escape"), new GUIContent("주인공 탈출 칸"), true);
             EditorGUILayout.PropertyField(serializedObject.FindProperty("mapEffect"), new GUIContent("맵 효과"));
+            void Field(string key, string label) => EditorGUILayout.PropertyField(serializedObject.FindProperty(key), new GUIContent(label), true);
+            Field("firstInterval", "첫 효과 주기 (0 = 기본)");
+            Field("secondEffect", "두 번째 맵 효과");
+            if (serializedObject.FindProperty("secondEffect").objectReferenceValue != null)
+            {
+                Field("secondInterval", "두 번째 주기 (0 = 기본)");
+                Field("secondZones", "두 번째 구역");
+                Field("secondLines", "두 번째 폭풍 줄");
+                Field("secondFirst", "두 번째 효과 먼저 처리");
+                if (((StageAsset)target).OtherEffect == null)
+                    EditorGUILayout.HelpBox("서로 다른 두 효과를 지정하세요. 중복 효과는 적용하지 않습니다.", MessageType.Warning);
+            }
+            Field("strongholds", "보스 거점 (순서대로 이동)");
+            Field("commandPhases", "지휘관 페이즈 · 패턴 ID 순서");
             var usePageLink = serializedObject.FindProperty("usePageLink");
             EditorGUILayout.PropertyField(usePageLink, new GUIContent("양면 연결점 사용"));
             if (usePageLink.boolValue)

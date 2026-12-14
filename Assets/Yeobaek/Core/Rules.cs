@@ -50,7 +50,7 @@ namespace Yeobaek
             return (pierce ? pierceDamageBoost : damageBoost) switch
             {
                 DamageBoost.DieFace => die,
-                DamageBoost.HalfDieFace => die / 2,
+                DamageBoost.HalfDieFace => (die + 1) / 2,
                 _ => pierce ? pierceBoost : boostValue
             };
         }
@@ -112,6 +112,7 @@ namespace Yeobaek
     {
         public string id, name, shape, description;
         public string frontShape, backShape;
+        public int targetCount, drain, attackBonus;
         public int damage, radius = 1, center = 3, backCenter = 3;
         public BossActionLock actionLock;
         public bool interruptOnBothFaces, opensFoldPassages;
@@ -120,6 +121,12 @@ namespace Yeobaek
     [Serializable] public sealed class PageLink { public int x, y, shield = 3; }
     [Serializable] public sealed class BossWave { public Placement[] foes = Array.Empty<Placement>(); }
     public enum EncounterGoal { DefeatAll, Survive, Escape }
+    [Serializable] public class CommandPhase
+    {
+        public int maxHp, moveInterval;
+        public string[] sequence = Array.Empty<string>();
+    }
+
     [Serializable] public class Stage
     {
         public string name, subtitle;
@@ -129,7 +136,9 @@ namespace Yeobaek
         public Placement[] foes;
         public Tile[] map;
         public string[] rewards;
-        public MapEffectRules mapEffect;
+        public MapEffectRules mapEffect, secondEffect;
+        public Cell[] strongholds = Array.Empty<Cell>();
+        public CommandPhase[] commandPhases = Array.Empty<CommandPhase>();
         public PageLink pageLink;
         public int summonInterval, summonLimit;
         public BossWave[] bossWaves = Array.Empty<BossWave>();
@@ -235,7 +244,8 @@ namespace Yeobaek
         public bool Summoned;
         public bool MirrorBoss => Type.Ai == "keeper" || Type.sharedBoss;
         public bool Twin => Type.Ai == "twin";
-        public bool Boss => MirrorBoss || Twin;
+        public bool Commander => Type.Ai == "commander";
+        public bool Boss => MirrorBoss || Twin || Commander;
     }
 
     public class Statistics

@@ -113,9 +113,9 @@ namespace Yeobaek
             ContentFields.Show(rules, "range", "공격 사거리");
             ContentFields.Choose(rules.FindPropertyRelative("pattern"), "공격 유형",
                 new[] { "adj", "line", "ranged", "eye", "area", "knight", "tracker", "boss" },
-                new[] { "근접", "직선", "원거리", "관통 응시", "범위", "기사", "추적자", "보스" });
+                new[] { "근접", "직선", "원거리", "관통 응시", "범위", "기사", "추적자", "보스", "여백 약탈자", "접힘 추적자", "붕괴 감시자", "공책의 지배자" });
             ContentFields.Choose(rules.FindPropertyRelative("ai"), "AI 유형",
-                new[] { "slime", "spear", "archer", "ghost", "eye", "golem", "knight", "tracker", "keeper" },
+                new[] { "slime", "spear", "archer", "ghost", "eye", "golem", "knight", "tracker", "keeper", "raider", "foldHunter", "watcher", "commander" },
                 new[] { "슬라임", "창병", "궁수", "망령", "눈동자", "골렘", "기사", "추적자", "보스" });
             ContentFields.Show(rules, "crossMovement", "양면 이동");
             ContentFields.Show(rules, "crossAttack", "양면 공격");

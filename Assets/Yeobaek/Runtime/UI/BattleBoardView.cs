@@ -109,7 +109,6 @@ namespace Yeobaek
             faceBacking.sprite = face == 0 ? frontPaper : backPaper;
             var battle = controller.Battle;
             Resize(battle.Width, battle.Height);
-            var mapAsset = battle.MapEffect == null ? null : controller.Catalog.MapEffect(battle.StageIndex);
             var pressure = battle.MapPressurePreview(target).ToDictionary(hit => hit.cell, hit => hit.damage);
             var echoTiles = target?.EchoTiles?.ToHashSet() ?? preview?.Options.Where(option => option.EchoTiles != null)
                 .SelectMany(option => option.EchoTiles).ToHashSet();
@@ -141,9 +140,13 @@ namespace Yeobaek
                     prediction = pushed.x > q.x ? "→" : pushed.x < q.x ? "←" : pushed.y > q.y ? "↓" : "↑";
                 cell.Preview(prediction.TrimStart());
             }
-            if (mapAsset != null && mapTilePrefab != null)
-                foreach (var mark in battle.MapMarks.Where(mark => mark.cell.side == side))
-                    View(mark.cell).MarkMap(mapTilePrefab, mapAsset, mark.kind);
+            for (int i = 0; i < battle.Layers.Count && mapTilePrefab != null; i++)
+            {
+                var asset = controller.Catalog.MapEffect(battle.StageIndex, i == 1);
+                if (asset == null) continue;
+                foreach (var mark in battle.MarksFor(battle.Layers[i]).Where(m => m.cell.side == side))
+                    View(mark.cell).MarkMap(mapTilePrefab, asset, mark.kind, i == 1);
+            }
             if (battle.Phase == Phase.Battle)
             {
                 var mode = controller.Threat;
@@ -153,6 +156,17 @@ namespace Yeobaek
                     if (!enemy.Boss && (mode == NotebookGame.ThreatMode.Off ||
                         mode != NotebookGame.ThreatMode.All && enemy != focus || preview != null)) continue;
                     var range = battle.EnemyRanges(enemy);
+                    if (enemy.Commander && mapTilePrefab != null)
+                    {
+                        foreach (var q in range.Now.Where(q => q.side == side))
+                            View(q).MarkSide(mapTilePrefab, SideMark.CommandRange);
+                        if (battle.NextStronghold is Cell next && next.side == side && battle.Contains(next))
+                            View(next).MarkSide(mapTilePrefab, SideMark.Stronghold);
+                        if (battle.Command?.id == "foldOrder")
+                            foreach (var q in battle.Orders.Values.Where(q => q.side != side))
+                                View(q.Reverse).MarkSide(mapTilePrefab, SideMark.Transfer);
+                        continue;
+                    }
                     if (enemy.Boss || mode is NotebookGame.ThreatMode.Attack or NotebookGame.ThreatMode.All)
                         foreach (var q in range.Now) Mark(q, Marker.Now);
                     if (!enemy.Boss && mode is NotebookGame.ThreatMode.AfterMove or NotebookGame.ThreatMode.All)
@@ -218,6 +232,9 @@ namespace Yeobaek
             rect.sizeDelta = layout.cellSize;
             rect.position = Center(at);
             view.Present(unit, miniature, weak, acting);
+            if (mapTilePrefab != null && unit is Enemy enemy)
+                view.ShowOrder(mapTilePrefab, game.Battle.Phase == Phase.Battle && game.Battle.Orders.ContainsKey(enemy)
+                    ? game.Battle.Command?.id : null);
         }
 
         public void Pulse(int id, int speed)
@@ -290,10 +307,11 @@ namespace Yeobaek
         }
 
         public void DrawEffect(string kind, Cell at, string label, int speed, Cell? from = null,
-            float delay = 0, float duration = 0, float textScale = 1, float alpha = 1)
+            float delay = 0, float duration = 0, float textScale = 1, float alpha = 1, string mapKind = null)
         {
             if (at.side != face || !game.Battle.Contains(at)) return;
-            var prefab = kind == "mapEffect" ? game.Catalog.MapEffect(game.Battle.StageIndex)?.Activation :
+            var prefab = kind == "mapEffect" ? game.Catalog.MapEffect(game.Battle.StageIndex,
+                game.Battle.Stage.secondEffect?.kind.ToString() == mapKind && mapKind != null)?.Activation :
                 effectPrefabs.FirstOrDefault(p => p.kind == kind)?.prefab;
             if (prefab == null) return;
             var item = Instantiate(prefab, effects, false);

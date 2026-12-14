@@ -60,7 +60,7 @@ namespace Yeobaek
             bool scales = pierce ? card.pierceDamageBoost == DamageBoost.DieFace :
                 card.boostEffect == EffectBonus.Damage && card.damageBoost == DamageBoost.DieFace;
             var half = (pierce ? card.pierceDamageBoost : card.damageBoost) == DamageBoost.HalfDieFace;
-            var boost = half ? L.Text("피해 +눈금 절반(버림)") : scales ? L.Text("눈금만큼 추가 피해") : Format(enhancement.kind, enhancement.value);
+            var boost = half ? L.Text("피해 +눈금 절반(반올림)") : scales ? L.Text("눈금만큼 추가 피해") : Format(enhancement.kind, enhancement.value);
             if (!scales && !L.English && enhancement.kind is Effect.Move or Effect.Push or Effect.Range)
                 boost += "칸";
             var condition = CombatText.BoostTrigger(battle.BoostCondition(card));

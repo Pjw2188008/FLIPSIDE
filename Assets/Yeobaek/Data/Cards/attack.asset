@@ -22,7 +22,7 @@ MonoBehaviour:
     boostFace: 2
     boostEffect: 1
     boostValue: 1
-    damageBoost: 1
+    damageBoost: 2
     distance: 0
     damage: 3
     range: 1
@@ -33,7 +33,7 @@ MonoBehaviour:
     adjust: 0
     pierceDamage: 2
     pierceBoost: 1
-    pierceDamageBoost: 1
+    pierceDamageBoost: 2
     lowHpBonus: 0
     afterFlipBonus: 0
     usesPerTurn: 1

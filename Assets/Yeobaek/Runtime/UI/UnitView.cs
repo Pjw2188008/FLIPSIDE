@@ -15,6 +15,15 @@ namespace Yeobaek
         private Quaternion baseAngle;
         private bool initialized;
 
+        private MapTileView badge;
+        public void ShowOrder(MapTileView prefab, string id)
+        {
+            if (id != null && badge == null) badge = Instantiate(prefab, transform, false);
+            if (badge == null) return;
+            badge.gameObject.SetActive(id != null);
+            if (id != null) badge.Order(id);
+        }
+
         private void SaveInk()
         {
             if (initialized) return;

@@ -16,6 +16,8 @@ namespace Yeobaek
             var occupied = new HashSet<Cell>(foes.Select(foe => foe.at));
             var protectedTerrain = new HashSet<Cell>((Stage.mapEffect?.zones ?? Array.Empty<MapZone>())
                 .SelectMany(zone => zone.cells));
+            if (Stage.secondEffect != null)
+                protectedTerrain.UnionWith(Stage.secondEffect.zones.SelectMany(zone => zone.cells));
             if (EscapeGoal is Cell exit)
             {
                 spawnArea.Add(exit);
@@ -29,7 +31,7 @@ namespace Yeobaek
                     protectedTerrain.Add(at);
                 }
 
-            foreach (var tile in Stage.map.Where(tile => Contains(tile.at) && !protectedTerrain.Contains(tile.at) &&
+            foreach (var tile in Stage.map.Where(tile => Stage.secondEffect == null && Contains(tile.at) && !protectedTerrain.Contains(tile.at) &&
                 tile.id is ("wall" or "erasable")))
             {
                 var at = tile.at;
@@ -50,11 +52,12 @@ namespace Yeobaek
             return foes.Select(foe =>
             {
                 var at = foe.at;
-                if (foe.layoutRadius <= 0 || Stage.mapEffect?.kind == MapEffectKind.Pressure && original.Contains(at.Reverse)) return foe;
+                if (foe.layoutRadius <= 0 || (Stage.mapEffect?.kind == MapEffectKind.Pressure || Stage.secondEffect?.kind == MapEffectKind.Pressure) && original.Contains(at.Reverse)) return foe;
                 occupied.Remove(at);
                 var candidates = ReachableLayout(at).Where(q => q.Distance(at) <= foe.layoutRadius && !occupied.Contains(q) &&
                     !spawnArea.Contains(q) && SpawnDistance(q) >= Math.Min(4, SpawnDistance(at)) &&
-                    StartingZone(q) == StartingZone(at))
+                    StartingZone(q, Stage.mapEffect) == StartingZone(at, Stage.mapEffect) &&
+                    StartingZone(q, Stage.secondEffect) == StartingZone(at, Stage.secondEffect))
                     .OrderBy(q => q.y).ThenBy(q => q.x).ToArray();
                 var to = candidates.Length == 0 ? at : candidates[random.Next(candidates.Length)];
                 occupied.Add(to);
@@ -62,9 +65,8 @@ namespace Yeobaek
             }).ToArray();
         }
 
-        private bool StartingZone(Cell q)
+        private bool StartingZone(Cell q, MapEffectRules effect)
         {
-            var effect = Stage.mapEffect;
             if (effect == null || effect.zones.Length == 0) return false;
             var cells = effect.zones[0].cells;
             return cells.Contains(q) || effect.kind is MapEffectKind.Fold or MapEffectKind.Pressure && cells.Contains(q.Reverse);
@@ -81,6 +83,6 @@ namespace Yeobaek
             return visited;
         }
 
-        private static bool IsBossType(EnemyType type) => type.sharedBoss || type.Ai is "keeper" or "twin";
+        private static bool IsBossType(EnemyType type) => type.sharedBoss || type.Ai is "keeper" or "twin" or "commander";
     }
 }

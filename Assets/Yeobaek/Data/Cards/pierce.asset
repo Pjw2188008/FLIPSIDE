@@ -22,7 +22,7 @@ MonoBehaviour:
     boostFace: 5
     boostEffect: 1
     boostValue: 0
-    damageBoost: 1
+    damageBoost: 2
     distance: 0
     damage: 1
     range: 0

@@ -258,7 +258,8 @@ namespace Yeobaek
 
         private void RenderHeader(Battle s)
         {
-            mapEffectHeader?.Present(s, s.MapEffect == null ? null : game.Catalog.MapEffect(s.StageIndex));
+            mapEffectHeader?.Present(s, s.MapEffect == null ? null : game.Catalog.MapEffect(s.StageIndex),
+                s.Layers.Count > 1 ? game.Catalog.MapEffect(s.StageIndex, true) : null);
             bool hasMap = s.MapEffect != null && mapEffectHeader != null;
             if (compactStageTitle != hasMap)
             {
@@ -274,7 +275,7 @@ namespace Yeobaek
             }
             header.page.text = game.InPractice ? L.Text("튜토리얼") : $"STAGE {s.ChapterNumber:00} · {s.PageNumber:00}/{s.PageCount:00}";
             if (s.Stage.mapEffect != null && s.Chapter != null) header.page.text += $" · {L.Text(s.Chapter.name)}";
-            header.stage.text = L.Text(s.Stage.subtitle);
+            header.stage.text = L.Text(s.Stage.secondEffect != null ? s.Stage.name : s.Stage.subtitle);
             header.turn.text = $"{s.Turn:00}";
             header.hp.text = $"♥ {s.Player.Hp} / {s.Player.Max}";
             header.shield.text = $"◇ {s.Player.Shield}";
@@ -318,6 +319,13 @@ namespace Yeobaek
             }
             page.terrain.text = game.Hovered is Cell q && s.Rules.Terrain(s.TerrainAt(q)) is Terrain terrain
                 ? $"{L.Position(q)} · {L.Text(terrain.name)} · {L.Text(terrain.description)}" : "";
+            if (s.Layers.Count > 1 && game.Hovered is Cell hover)
+            {
+                var names = s.Layers.Where(layer => s.MarksFor(layer).Any(m => m.cell == hover))
+                    .Select(layer => L.Text(layer.Rules.title)).ToArray();
+                if (names.Length > 0) page.terrain.text = (page.terrain.text.Length > 0 ? page.terrain.text + " · " : L.Position(hover) + " · ") +
+                    string.Join(" + ", names);
+            }
             page.tear.gameObject.SetActive(s.AtPagePassage);
             page.tear.interactable = unlocked && s.TearError().Length == 0;
             page.bossRanges.gameObject.SetActive(s.Alive.Any(enemy => enemy.Boss));
@@ -336,6 +344,17 @@ namespace Yeobaek
                 objectives += "\n" + L.Text("+ 이번 턴 소환 예정\n예고 칸을 점유하면 소환 차단");
             else if (s.Stage.summonInterval > 0 && s.RoundsUntilSummon > 0)
                 objectives += "\n" + L.Format("+ 소환까지 {0}라운드", s.RoundsUntilSummon);
+            if (s.Command is BossPattern command && s.Phase is Phase.Battle or Phase.Enemy)
+            {
+                sideObjectives.gameObject.SetActive(true);
+                string destination = s.NextStronghold is Cell next ? L.Position(next) : L.Text("없음");
+                objectives = L.Format("거점 이동 · {0}", destination) + "\n" +
+                    L.Format("남은 부하 {0}명", s.Alive.Count(e => !e.Boss));
+                if (command.id == "foldOrder")
+                    foreach (var order in s.Orders)
+                        objectives += "\n" + L.Text(order.Key.Type.name) + " → " + L.Position(order.Value.Reverse);
+                if (s.CommandNotice != null) objectives += "\n" + L.Text(s.CommandNotice);
+            }
             sideObjectives.text = objectives.TrimStart();
         }
 
@@ -394,6 +413,16 @@ namespace Yeobaek
         {
             if (enemy == null) return L.Text("적을 선택하면 이번 턴 행동을 볼 수 있어요.");
             var type = enemy.Type;
+            if (battle.Stage.secondEffect != null && !enemy.Boss)
+            {
+                var trait = EnemyTrait(type, false);
+                if (type.Ai is "foldHunter" or "watcher" or "raider") trait = L.Text(type.description);
+                return $"<b>{L.Text(type.name)}</b> · {L.Format("이동 {0}칸", type.movement)}\n" +
+                    L.Format("피해 {0}", type.damage) + " · " + L.Format("사거리 {0}칸", type.range) + "\n" + trait;
+            }
+            if (enemy.Commander && battle.Command != null)
+                return L.Text(battle.Command.name) + "\n" + CommandText(battle) +
+                    (battle.Orders.Count > 0 ? "\n" + L.Text("지정된 적을 처치하면 해당 명령 취소") : "");
             if (battle.PreviewEnemyAction(enemy) is not Battle.EnemyActionPreview preview)
                 return $"<b>{L.Text(type.name)}</b>\n{L.Text("현재 행동은 아래에 표시됩니다.")}";
 
@@ -431,7 +460,7 @@ namespace Yeobaek
                 preview.Steps > 0 ? "이동" : "대기");
         }
 
-        private static string EnemyFrameLabel(TurnFrame frame) => L.Text(frame.Kind switch
+        private static string EnemyFrameLabel(TurnFrame frame) => L.Text(frame.Enemy.Commander ? frame.Action : frame.Kind switch
         {
             "attack" or "impact" => frame.Tiles?.Any(tile => tile.side != (frame.From?.side ?? frame.Enemy.At.side)) == true
                 ? "양면 공격" : "공격",
@@ -709,10 +738,19 @@ namespace Yeobaek
             HideTail(rows, battle.Party.Count);
         }
 
+        private static string CommandText(Battle battle)
+        {
+            var p = battle.Command;
+            if (p.targetCount > 0 && battle.Orders.Count == 0 && battle.CommandNotice != null)
+                return L.Text(battle.CommandNotice);
+            int amount = p.id == "order" ? p.attackBonus : p.id == "drain" ? p.drain : p.damage;
+            return L.Format(p.description, amount);
+        }
+
         private void RenderBosses(Battle battle, Enemy focus)
         {
             if (bossBar == null) return;
-            var bosses = battle.Enemies.Where(e => e.Twin || e.Type.sharedBoss).OrderBy(e => e.At.side).ToArray();
+            var bosses = battle.Enemies.Where(e => e.Twin || e.Type.sharedBoss || e.Commander).OrderBy(e => e.At.side).ToArray();
             bossBar.gameObject.SetActive(bosses.Length > 0);
             int collapse = bosses.Where(boss => boss.Hp > 0).Select(battle.CollapseBonus).DefaultIfEmpty().Max();
             collapseStatus.gameObject.SetActive(collapse > 0);
@@ -727,6 +765,13 @@ namespace Yeobaek
                 {
                     action = EnemyActionLabel(boss, preview);
                     if (preview.Attacks && !preview.Cancelled) action += $" · {L.Format("피해 {0}", preview.Damage)}";
+                }
+                if (boss.Commander && battle.Command != null)
+                {
+                    health += $" · P{boss.BossPhase}";
+                    action = L.Text(battle.Command.name);
+                    collapseStatus.gameObject.SetActive(true);
+                    collapseStatus.text = CommandText(battle);
                 }
                 row.Bind(L.Text(boss.Type.name), health, action,
                     art: battle.CollapseBonus(boss) > 0 ? collapseIcon : null);
@@ -827,7 +872,7 @@ namespace Yeobaek
                         float delay = number || e.Kind == "erase" ? impact : 0;
                         board.DrawEffect(effect, at, label, game.Speed, delay: delay,
                             duration: enhanced && number ? profile.damageTextSeconds : 0,
-                            textScale: enhanced && number ? profile.damageTextScale : 1);
+                            textScale: enhanced && number ? profile.damageTextScale : 1, mapKind: e.Detail);
                         if (!enhanced) continue;
                         if ((e.Kind is "damage" or "absorb") && profile.reactions) board.QueueReaction(at, source, impact);
                         if (e.Kind is "damage" or "absorb" or "heal" or "shield")
@@ -837,9 +882,10 @@ namespace Yeobaek
                             var ink = e.Kind == "heal" ? profile.heal : kind == PaperFlecks.Style.Shield ? profile.guard : profile.graphite;
                             board.DrawPaper(profile, at, kind, ink, strong, impact, profile.damageTextSeconds);
                         }
+                        if (e.Kind == "buff") board.DrawPaper(profile, at, PaperFlecks.Style.Up, profile.guard, false, 0, profile.damageTextSeconds);
                         if (e.Kind == "mapEffect")
                         {
-                            var kind = game.Battle.Stage.mapEffect?.kind == MapEffectKind.Tear ? PaperFlecks.Style.Tear :
+                            var kind = e.Detail == nameof(MapEffectKind.Tear) ? PaperFlecks.Style.Tear :
                                 PaperFlecks.Style.ReverseInk;
                             board.DrawPaper(profile, at, kind, kind == PaperFlecks.Style.Tear ? profile.paper : profile.reverseInk,
                                 strong, 0, profile.eraseSeconds);
@@ -885,7 +931,7 @@ namespace Yeobaek
                 if (!enhanced) continue;
                 if (crosses && profile.inkOnReverse)
                 {
-                    var kind = game.Battle.MapEffect?.kind == MapEffectKind.Fold ? PaperFlecks.Style.Fold : PaperFlecks.Style.ReverseInk;
+                    var kind = game.Battle.Layer(MapEffectKind.Fold) != null ? PaperFlecks.Style.Fold : PaperFlecks.Style.ReverseInk;
                     board.DrawPaper(profile, q, kind, profile.reverseInk, strong, contact, profile.damageTextSeconds);
                     board.DrawPaper(profile, q.Reverse, PaperFlecks.Style.Pencil, profile.reverseInk, false, contact, profile.flashSeconds);
                 }

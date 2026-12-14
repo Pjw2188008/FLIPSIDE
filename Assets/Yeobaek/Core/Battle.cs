@@ -230,7 +230,8 @@ namespace Yeobaek
                 occupied.Add(ally.At);
             }
             twinPattern = 0;
-            ResetMapEffect(Stage.mapEffect);
+            ResetMapEffect(Stage.mapEffect, Stage.secondEffect);
+            ResetCommand();
             Log($"[PAGE {index + 1:00}] {Stage.name} 시작.");
             if (Enemies.Any(e => e.Boss)) Emit("boss", Enemies.First(e => e.Boss).At);
             BeginTurn();
@@ -265,6 +266,7 @@ namespace Yeobaek
                     enemy.Intent = MakePlan(enemy.At, attack: enemy.Type.sharedBoss ? SharedBossAttack(enemy) : BossAttack(enemy));
             }
             PrepareTwinAttacks();
+            ForecastCommand();
 
             var periodic = Effect(AugmentEffect.PeriodicDie);
             int extra = periodic != null && Turn % Math.Max(1, periodic.threshold) == 0 ? periodic.value : 0;

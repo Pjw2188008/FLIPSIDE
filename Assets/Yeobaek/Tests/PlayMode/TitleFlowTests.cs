@@ -553,6 +553,21 @@ namespace Yeobaek.Tests
             Assert.That(summary.text, Does.StartWith($"<b>{GameLanguage.Text("양면 공격")}</b>\n"));
             Assert.That(game.ClearDeveloperEncounter(), Is.True);
             yield return Unlocked(game);
+            Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Loadout));
+            var roster = game.Battle.Party.ToArray();
+            game.NextPage();
+            yield return Unlocked(game);
+            Assert.That(game.Battle.Party, Is.EqualTo(roster));
+            Assert.That((game.Battle.ChapterNumber, game.Battle.PageNumber), Is.EqualTo((4, 1)));
+            Assert.That(game.Battle.Layers.Count, Is.EqualTo(2));
+            foreach (var view in boards)
+                Assert.That(view.GetComponentsInChildren<BoardCellView>().Length, Is.EqualTo(121));
+            Assert.That(game.StartDeveloperPage(3, 3, "stylus", 42), Is.True);
+            yield return Unlocked(game);
+            Assert.That(HasText("TwinHealth", GameLanguage.Text("공책의 지배자")), Is.True);
+            Assert.That(game.Battle.Orders.Count, Is.EqualTo(2));
+            Assert.That(game.ClearDeveloperEncounter(), Is.True);
+            yield return Unlocked(game);
             Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Won));
             Assert.That(GameObject.Find("ResultPanel"), Is.Not.Null);
 

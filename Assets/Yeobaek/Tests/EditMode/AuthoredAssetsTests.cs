@@ -33,7 +33,7 @@ namespace Yeobaek.Tests
             Assert.That(assets.Select(a => a.Rules.kind).Distinct().Count(), Is.EqualTo(6));
             Assert.That(assets.All(a => a.Icon != null && a.Activation != null), Is.True);
             var campaign = AuthoredBattle.Catalog().CreateRules();
-            Assert.That(campaign.chapters.Select(c => c.name).Last(), Is.EqualTo(rules.name));
+            Assert.That(campaign.chapters[1].name, Is.EqualTo(rules.name));
             Assert.That(campaign.stages.Concat(campaign.chapters[0].pages)
                 .All(p => p.width == 7 && p.height == 7 && p.goal == EncounterGoal.DefeatAll), Is.True);
             Assert.That(campaign.stages.All(page => page.mapEffect == null), Is.True);
@@ -72,7 +72,7 @@ namespace Yeobaek.Tests
             var data = AuthoredBattle.Catalog().CreateRules();
             Assert.That(data.cards.Length, Is.EqualTo(30));
             Assert.That(data.augments.Length, Is.EqualTo(20));
-            Assert.That(data.enemies.Length, Is.EqualTo(19));
+            Assert.That(data.enemies.Length, Is.EqualTo(23));
             Assert.That(data.stages.Select(s => s.foes.Length), Is.EqualTo(new[] { 4, 5, 6, 1 }));
             foreach (var stage in data.stages)
             {

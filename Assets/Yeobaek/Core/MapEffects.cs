@@ -34,78 +34,103 @@ namespace Yeobaek
 
     public sealed partial class Battle
     {
-        private readonly HashSet<Cell> mapActive = new HashSet<Cell>(), mapForecast = new HashSet<Cell>(),
-            mapPending = new HashSet<Cell>(), mapRemoved = new HashSet<Cell>();
-        private int mapZoneIndex;
-        public MapEffectRules MapEffect { get; private set; }
-        public int MapNextRound => MapEffect == null || MapEffect.kind is MapEffectKind.Fold or MapEffectKind.Pressure ||
-            MapEffect.kind == MapEffectKind.Tear && !TearCandidates().Any() ? 0 :
-            MapEffect.kind is MapEffectKind.Ink or MapEffectKind.Blessing ? Turn :
-            mapForecast.Count > 0 ? Turn : ((Math.Max(1, Turn) - 1) / MapInterval + 1) * MapInterval;
-        public int MapNextShift => MapEffect?.kind is MapEffectKind.Ink or MapEffectKind.Blessing
-            ? ((Math.Max(1, Turn) - 1) / MapInterval + 1) * MapInterval : 0;
-        private int MapInterval => Math.Max(1, MapEffect.interval);
-
-        public IEnumerable<(Cell cell, MapMark kind)> MapMarks =>
-            mapActive.Select(q => (q, MapMark.Active)).Concat(mapForecast.Select(q => (q, MapMark.Forecast)))
-                .Concat(mapPending.Select(q => (q, MapMark.Pending))).Concat(mapRemoved.Select(q => (q, MapMark.Removed)));
-
-        private void ResetMapEffect(MapEffectRules effect = null)
+        public sealed class MapLayer
         {
-            MapEffect = effect;
-            mapZoneIndex = 0;
-            mapActive.Clear();
-            mapForecast.Clear();
+            public MapEffectRules Rules { get; }
+            internal readonly HashSet<Cell> Active = new HashSet<Cell>(), Forecast = new HashSet<Cell>();
+            internal int Zone;
+            internal int Interval => Math.Max(1, Rules.interval);
+            internal MapLayer(MapEffectRules rules) => Rules = rules;
+            public IEnumerable<(Cell cell, MapMark kind)> Marks =>
+                Active.Select(q => (q, MapMark.Active)).Concat(Forecast.Select(q => (q, MapMark.Forecast)));
+        }
+
+        private readonly List<MapLayer> layers = new List<MapLayer>();
+        private readonly HashSet<Cell> mapPending = new HashSet<Cell>(), mapRemoved = new HashSet<Cell>();
+        public IReadOnlyList<MapLayer> Layers => layers;
+        public MapLayer Layer(MapEffectKind kind) => layers.Find(l => l.Rules.kind == kind);
+        public MapEffectRules MapEffect => layers.FirstOrDefault()?.Rules;
+        public int MapNextRound => layers.Count == 0 ? 0 : NextRound(layers[0]);
+        public int MapNextShift => layers.Count == 0 ? 0 : NextShift(layers[0]);
+        public int NextRound(MapLayer layer) => layer.Rules.kind switch
+        {
+            MapEffectKind.Fold or MapEffectKind.Pressure => 0,
+            MapEffectKind.Tear when !TearCandidates(layer).Any() => 0,
+            MapEffectKind.Ink or MapEffectKind.Blessing => Turn,
+            _ => layer.Forecast.Count > 0 ? Turn : Due(layer)
+        };
+        private int Due(MapLayer layer) => ((Math.Max(1, Turn) - 1) / layer.Interval + 1) * layer.Interval;
+        public int NextShift(MapLayer layer) => layer.Rules.kind is MapEffectKind.Ink or MapEffectKind.Blessing ? Due(layer) : 0;
+
+        public IEnumerable<(Cell cell, MapMark kind)> MarksFor(MapLayer layer) =>
+            layer.Rules.kind != MapEffectKind.Tear ? layer.Marks : layer.Marks
+                .Concat(mapPending.Select(q => (q, MapMark.Pending))).Concat(mapRemoved.Select(q => (q, MapMark.Removed)));
+        public IEnumerable<(Cell cell, MapMark kind)> MapMarks => layers.SelectMany(MarksFor);
+
+        private void ResetMapEffect(params MapEffectRules[] effects)
+        {
+            layers.Clear();
             mapPending.Clear();
             mapRemoved.Clear();
-            if (effect?.kind is MapEffectKind.Ink or MapEffectKind.Blessing)
-                mapActive.UnionWith(MapZoneCells(0).Where(q => !Blocked(q)).GroupBy(q => q.side)
-                    .SelectMany(face => face.Take(MapLimit(effect.maxPerFace))));
-            if (effect?.kind is MapEffectKind.Fold or MapEffectKind.Pressure)
-                mapActive.UnionWith(MapZoneCells(0).SelectMany(q => new[] { q, q.Reverse }));
+            foreach (var effect in effects)
+            {
+                if (effect == null || Layer(effect.kind) != null) continue;
+                var layer = new MapLayer(effect);
+                layers.Add(layer);
+                if (effect.kind is MapEffectKind.Ink or MapEffectKind.Blessing)
+                    layer.Active.UnionWith(MapZoneCells(layer, 0).Where(q => !Blocked(q)).GroupBy(q => q.side)
+                        .SelectMany(face => face.Take(MapLimit(effect.maxPerFace))));
+                if (effect.kind is MapEffectKind.Fold or MapEffectKind.Pressure)
+                    layer.Active.UnionWith(MapZoneCells(layer, 0).SelectMany(q => new[] { q, q.Reverse }));
+            }
         }
 
         private static int MapLimit(int value) => value > 0 ? value : int.MaxValue;
-        private IEnumerable<Cell> MapZoneCells(int index) => index >= MapEffect.zones.Length
-            ? Enumerable.Empty<Cell>() : MapEffect.zones[index].cells.Where(Contains).Distinct();
+        private IEnumerable<Cell> MapZoneCells(MapLayer layer, int index) => index >= layer.Rules.zones.Length
+            ? Enumerable.Empty<Cell>() : layer.Rules.zones[index].cells.Where(Contains).Distinct();
 
         private void ForecastMapEffect()
         {
-            mapForecast.Clear();
-            if (MapEffect == null || Turn % MapInterval != 0) return;
+            foreach (var layer in layers) Forecast(layer);
+        }
+
+        private void Forecast(MapLayer layer)
+        {
+            layer.Forecast.Clear();
+            if (Turn % layer.Interval != 0) return;
             IEnumerable<Cell> candidates;
-            switch (MapEffect.kind)
+            switch (layer.Rules.kind)
             {
                 case MapEffectKind.Ink:
-                    var spread = new HashSet<Cell>(mapActive.SelectMany(Adjacent).Where(q => !mapActive.Contains(q) && !Blocked(q)));
-                    candidates = MapEffect.zones.Skip(1).SelectMany(z => z.cells).Concat(BoardCells(0)).Concat(BoardCells(1))
+                    var spread = new HashSet<Cell>(layer.Active.SelectMany(Adjacent).Where(q => !layer.Active.Contains(q) && !Blocked(q)));
+                    candidates = layer.Rules.zones.Skip(1).SelectMany(z => z.cells).Concat(BoardCells(0)).Concat(BoardCells(1))
                         .Distinct().Where(spread.Contains).GroupBy(q => q.side)
-                        .SelectMany(face => face.Take(Math.Max(0, MapLimit(MapEffect.maxPerFace) - mapActive.Count(q => q.side == face.Key))));
+                        .SelectMany(face => face.Take(Math.Max(0, MapLimit(layer.Rules.maxPerFace) - layer.Active.Count(q => q.side == face.Key))));
                     break;
                 case MapEffectKind.Blessing:
-                    if (MapEffect.zones.Length < 2) return;
-                    candidates = MapZoneCells((mapZoneIndex + 1) % MapEffect.zones.Length).Where(q => !Blocked(q))
-                        .GroupBy(q => q.side).SelectMany(face => face.Take(MapLimit(MapEffect.maxPerFace)));
+                    if (layer.Rules.zones.Length < 2) return;
+                    candidates = MapZoneCells(layer, (layer.Zone + 1) % layer.Rules.zones.Length).Where(q => !Blocked(q))
+                        .GroupBy(q => q.side).SelectMany(face => face.Take(MapLimit(layer.Rules.maxPerFace)));
                     break;
                 case MapEffectKind.Tear:
-                    candidates = TearCandidates();
+                    candidates = TearCandidates(layer);
                     break;
                 case MapEffectKind.Storm:
-                    candidates = MapEffect.lines.Where(line => line.side is 0 or 1)
+                    candidates = layer.Rules.lines.Where(line => line.side is 0 or 1)
                         .SelectMany(line => BoardCells(line.side).Where(q => (line.column ? q.x : q.y) == line.index));
                     break;
                 default: return;
             }
-            mapForecast.UnionWith(candidates);
+            layer.Forecast.UnionWith(candidates.Where(q => !mapRemoved.Contains(q)));
         }
 
-        private IEnumerable<Cell> TearCandidates() => MapZoneCells(0)
-            .Where(q => EscapeGoal != q)
+        private IEnumerable<Cell> TearCandidates(MapLayer layer) => MapZoneCells(layer, 0)
+            .Where(q => EscapeGoal != q && !Stage.strongholds.Contains(q))
             .Where(q => !mapPending.Contains(q) && !mapRemoved.Contains(q) && FoeAt(q)?.Boss != true &&
-                !MapEffect.protectedCells.Contains(q) &&
+                !layer.Rules.protectedCells.Contains(q) &&
                 !Enemies.Any(e => e.Boss && (e.Home == q || e.MirrorBoss && e.Home.Reverse == q)))
-            .GroupBy(q => q.side).SelectMany(face => face.Take(Math.Min(MapLimit(MapEffect.cellsPerFace),
-                Math.Max(0, MapLimit(MapEffect.maxPerFace) - mapPending.Concat(mapRemoved).Count(q => q.side == face.Key)))));
+            .GroupBy(q => q.side).SelectMany(face => face.Take(Math.Min(MapLimit(layer.Rules.cellsPerFace),
+                Math.Max(0, MapLimit(layer.Rules.maxPerFace) - mapPending.Concat(mapRemoved).Count(q => q.side == face.Key)))));
 
         private bool MapPreventsEntry(Cell q) => mapRemoved.Contains(q) || mapPending.Contains(q);
 
@@ -115,40 +140,49 @@ namespace Yeobaek
             {
                 mapPending.Remove(q);
                 mapRemoved.Add(q);
+                foreach (var other in layers)
+                {
+                    other.Active.Remove(q);
+                    other.Forecast.Remove(q);
+                }
                 Map.Remove(q);
-                Emit("mapEffect", q);
+                Emit("mapEffect", q, detail: nameof(MapEffectKind.Tear));
             }
         }
 
         private void ResolveMapRound()
         {
-            if (MapEffect == null) return;
-            switch (MapEffect.kind)
+            foreach (var layer in layers) ResolveMapLayer(layer);
+        }
+
+        private void ResolveMapLayer(MapLayer layer)
+        {
+            switch (layer.Rules.kind)
             {
                 case MapEffectKind.Ink:
-                    ApplyMapZone(mapActive, damage: true);
-                    foreach (var q in mapForecast.Where(q => !Blocked(q))) Emit("mapEffect", q);
-                    mapActive.UnionWith(mapForecast.Where(q => !Blocked(q)));
+                    ApplyMapZone(layer, layer.Active, damage: true);
+                    foreach (var q in layer.Forecast.Where(q => !Blocked(q))) Emit("mapEffect", q, detail: layer.Rules.kind.ToString());
+                    layer.Active.UnionWith(layer.Forecast.Where(q => !Blocked(q)));
                     break;
                 case MapEffectKind.Blessing:
-                    ApplyMapZone(mapActive, damage: false);
-                    if (Turn % MapInterval == 0 && MapEffect.zones.Length > 1)
+                    ApplyMapZone(layer, layer.Active, damage: false);
+                    if (Turn % layer.Interval == 0 && layer.Rules.zones.Length > 1)
                     {
-                        mapZoneIndex = (mapZoneIndex + 1) % MapEffect.zones.Length;
-                        mapActive.Clear();
-                        mapActive.UnionWith(mapForecast);
-                        foreach (var q in mapActive) Emit("mapEffect", q);
+                        layer.Zone = (layer.Zone + 1) % layer.Rules.zones.Length;
+                        layer.Active.Clear();
+                        layer.Active.UnionWith(layer.Forecast);
+                        foreach (var q in layer.Active) Emit("mapEffect", q, detail: layer.Rules.kind.ToString());
                     }
                     break;
                 case MapEffectKind.Tear:
-                    mapPending.UnionWith(mapForecast);
-                    foreach (var q in mapForecast.Where(q => FoeAt(q) != null || AllyAt(q) != null)) Emit("mapEffect", q);
+                    mapPending.UnionWith(layer.Forecast);
+                    foreach (var q in layer.Forecast.Where(q => FoeAt(q) != null || AllyAt(q) != null)) Emit("mapEffect", q, detail: layer.Rules.kind.ToString());
                     FinishPendingTears();
                     break;
                 case MapEffectKind.Storm:
-                    ApplyMapZone(mapForecast, damage: true);
-                    foreach (var q in mapForecast) Emit("mapEffect", q);
-                    foreach (var q in mapForecast.Where(q => TerrainAt(q) == "erasable"))
+                    ApplyMapZone(layer, layer.Forecast, damage: true);
+                    foreach (var q in layer.Forecast) Emit("mapEffect", q, detail: layer.Rules.kind.ToString());
+                    foreach (var q in layer.Forecast.Where(q => TerrainAt(q) == "erasable"))
                     {
                         Map.Remove(q);
                         Emit("erase", q);
@@ -157,69 +191,71 @@ namespace Yeobaek
             }
         }
 
-        private void ApplyMapZone(HashSet<Cell> zone, bool damage)
+        private void ApplyMapZone(MapLayer layer, HashSet<Cell> zone, bool damage)
         {
-            if (MapEffect.allies)
+            if (layer.Rules.allies)
                 foreach (var ally in LivingAllies.Where(a => zone.Contains(a.At)).ToArray())
                 {
-                    if (damage) MapDamage(ally, ally.At, MapEffect.kind != MapEffectKind.Storm);
-                    else if (MapEffect.shield > 0 && ally.Shield < ally.Max)
+                    if (damage) MapDamage(ally, ally.At, layer.Rules, layer.Rules.kind != MapEffectKind.Storm);
+                    else if (layer.Rules.shield > 0 && ally.Shield < ally.Max)
                     {
                         Emit("mapEffect", ally.At);
-                        GainShield(MapEffect.shield, ally);
+                        GainShield(layer.Rules.shield, ally);
                     }
                 }
-            if (MapEffect.enemies)
+            if (layer.Rules.enemies)
                 foreach (var enemy in Alive.Where(e => zone.Contains(e.At) || e.MirrorBoss && zone.Contains(e.At.Reverse)).ToArray())
                 {
                     var at = zone.Contains(enemy.At) ? enemy.At : enemy.At.Reverse;
-                    if (damage) MapDamage(enemy, at, MapEffect.kind != MapEffectKind.Storm);
-                    else if (MapEffect.shield > 0 && enemy.Shield < enemy.Max)
+                    if (damage) MapDamage(enemy, at, layer.Rules, layer.Rules.kind != MapEffectKind.Storm);
+                    else if (layer.Rules.shield > 0 && enemy.Shield < enemy.Max)
                     {
-                        int gain = Math.Min(enemy.Max - enemy.Shield, MapEffect.shield);
+                        int gain = Math.Min(enemy.Max - enemy.Shield, layer.Rules.shield);
                         enemy.Shield += gain;
                         enemy.GuardExpires = Turn + 1;
-                        Emit("mapEffect", at);
+                        Emit("mapEffect", at, detail: layer.Rules.kind.ToString());
                         Emit("shield", at, gain);
                     }
                 }
         }
 
-        private void MapDamage(Unit unit, Cell at, bool animate = true)
+        private void MapDamage(Unit unit, Cell at, MapEffectRules effect = null, bool animate = true)
         {
-            if (unit.Hp <= 0 || MapEffect.damage <= 0) return;
-            if (animate) Emit("mapEffect", at);
-            if (unit is Ally ally) HurtPlayer(ally, MapEffect.damage, MapEffect.title);
+            effect ??= Layer(MapEffectKind.Pressure).Rules;
+            if (unit.Hp <= 0 || effect.damage <= 0) return;
+            if (animate) Emit("mapEffect", at, detail: effect.kind.ToString());
+            if (unit is Ally ally) HurtPlayer(ally, effect.damage, effect.title);
             else if (unit is Enemy enemy)
             {
                 int hp = enemy.Hp;
-                HurtEnemy(enemy, MapEffect.damage, at, MapEffect.title, count: false);
-                if (MapEffect.kind == MapEffectKind.Storm && enemy.Type.sharedBoss &&
+                HurtEnemy(enemy, effect.damage, at, effect.title, count: false);
+                if (effect.kind == MapEffectKind.Storm && enemy.Type.sharedBoss &&
                     enemy.Type.stormExposureBonus > 0 && enemy.Hp > 0 && enemy.Hp < hp)
                     enemy.ExposedTurn = Turn + 1;
             }
         }
 
         private bool FoldAttack(Cell from, Cell target, int range, bool enemy)
-            => MapEffect?.kind == MapEffectKind.Fold && (enemy ? MapEffect.enemies : MapEffect.allies) &&
-                from.side != target.side && mapActive.Contains(from) && mapActive.Contains(target) && !Blocked(from.Reverse) &&
+            => Layer(MapEffectKind.Fold) is MapLayer fold && (enemy ? fold.Rules.enemies : fold.Rules.allies) &&
+                from.side != target.side && fold.Active.Contains(from) && fold.Active.Contains(target) && !Blocked(from.Reverse) &&
                 from.Distance(target) > 0 && from.Distance(target) <= range && !Blocked(target) && ClearRay(from.Reverse, target);
 
-        private bool HasTerrainAttack => MapEffect?.kind == MapEffectKind.Fold ||
-            MapEffect?.kind == MapEffectKind.Tear && MapEffect.tearAttackReach > 0;
+        private bool HasTerrainAttack => Layer(MapEffectKind.Fold) != null ||
+            Layer(MapEffectKind.Tear)?.Rules.tearAttackReach > 0;
 
         private bool TearAttack(Cell from, Cell target, int range, bool enemy)
-            => MapEffect?.kind == MapEffectKind.Tear && MapEffect.tearAttackReach > 0 &&
-                (enemy ? MapEffect.enemies : MapEffect.allies) && from.side != target.side &&
-                mapRemoved.Any(q => q.side == from.side && q.Distance(from) <= MapEffect.tearAttackReach) &&
+            => Layer(MapEffectKind.Tear)?.Rules is MapEffectRules tear && tear.tearAttackReach > 0 &&
+                (enemy ? tear.enemies : tear.allies) && from.side != target.side &&
+                mapRemoved.Any(q => q.side == from.side && q.Distance(from) <= tear.tearAttackReach) &&
                 !Blocked(from.Reverse) && !Blocked(target) && from.Distance(target) <= range && ClearRay(from.Reverse, target);
 
         private (Unit unit, Cell at) PressureVictim(Unit struck, Cell hit, int amount)
         {
-            if (MapEffect?.kind != MapEffectKind.Pressure || amount <= 0 || !mapActive.Contains(hit.Reverse) ||
-                (struck is Ally ? !MapEffect.allies : !MapEffect.enemies)) return default;
-            Unit other = (MapEffect.allies ? AllyAt(hit.Reverse) : null) as Unit ??
-                (MapEffect.enemies ? FoeAt(hit.Reverse) : null);
+            var pressure = Layer(MapEffectKind.Pressure);
+            if (pressure == null || amount <= 0 || !pressure.Active.Contains(hit.Reverse) ||
+                (struck is Ally ? !pressure.Rules.allies : !pressure.Rules.enemies)) return default;
+            Unit other = (pressure.Rules.allies ? AllyAt(hit.Reverse) : null) as Unit ??
+                (pressure.Rules.enemies ? FoeAt(hit.Reverse) : null);
             return other != struck ? (other, hit.Reverse) : default;
         }
 
@@ -227,19 +263,19 @@ namespace Yeobaek
             => hits.Where(hit => hit.unit != null).GroupBy(hit => hit.unit).Select(group => group.First());
 
         public IEnumerable<(Cell cell, int damage)> MapPressurePreview(Target target) =>
-            target?.Hits == null || MapEffect?.kind != MapEffectKind.Pressure || MapEffect.damage <= 0
+            target?.Hits == null || Layer(MapEffectKind.Pressure)?.Rules is not MapEffectRules pressure || pressure.damage <= 0
                 ? Enumerable.Empty<(Cell, int)>()
                 : UniquePressure(target.Hits.Select(hit => PressureVictim(hit.Enemy, hit.At, hit.Total)))
-                    .Select(hit => (hit.at, MapEffect.damage));
+                    .Select(hit => (hit.at, pressure.damage));
 
         private int EnemyMapPreference(Cell q)
-            => MapEffect?.enemies != true ? 0 : MapEffect.kind switch
+            => layers.Sum(layer => !layer.Rules.enemies ? 0 : layer.Rules.kind switch
             {
-                MapEffectKind.Ink when mapActive.Contains(q) => 1,
-                MapEffectKind.Storm when mapForecast.Contains(q) => 1,
-                MapEffectKind.Tear when mapForecast.Contains(q) || mapPending.Contains(q) => 1,
-                MapEffectKind.Blessing when mapActive.Contains(q) => -1,
+                MapEffectKind.Ink when layer.Active.Contains(q) => 1,
+                MapEffectKind.Storm when layer.Forecast.Contains(q) => 1,
+                MapEffectKind.Tear when layer.Forecast.Contains(q) || mapPending.Contains(q) => 1,
+                MapEffectKind.Blessing when layer.Active.Contains(q) => -1,
                 _ => 0
-            };
+            });
     }
 }

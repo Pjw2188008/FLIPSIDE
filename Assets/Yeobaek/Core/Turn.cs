@@ -37,7 +37,7 @@ namespace Yeobaek
         public IEnumerable<TurnFrame> EnemyTurn()
         {
             if (!CanPlay) yield break;
-            var queue = Alive.ToArray();
+            var queue = Alive.OrderByDescending(e => e.Commander).ToArray();
             twinsSplitEnemyTurn = queue.Count(enemy => enemy.Twin) > 1;
             var allies = new List<Plan>();
             trackerFallback = new HashSet<int>(queue.Where(e => e.Type.Ai == "tracker" && EnemyMoves(e, new HashSet<Cell>()).Mode == "pulse").Select(e => e.Id));
@@ -50,10 +50,20 @@ namespace Yeobaek
             for (int index = 0; index < queue.Length; index++)
             {
                 var enemy = queue[index];
-                if (enemy.Hp <= 0) continue;
+                if (enemy.Hp <= 0 || enemy.Done) continue;
                 activeEnemy = enemy.Id;
+                if (enemy.Commander)
+                {
+                    foreach (var frame in ExecuteCommand(enemy, queue.Length)) yield return frame;
+                    enemy.Done = true;
+                    if (CheckResult()) yield break;
+                    reserved = Alive.ToDictionary(e => e.Id, e => e.At);
+                    continue;
+                }
                 var held = Reservations(enemy);
                 var plan = enemy.Boss ? enemy.Intent : Decide(enemy, held, allies);
+                if (Command?.id == "order" && orders.Remove(enemy) && plan.Attack != null)
+                    plan.Attack.Damage += Command.attackBonus;
                 allies.Add(plan);
                 TurnFrame Frame(string kind, string action, Cell? at = null, Cell? from = null, Cell[] tiles = null, string style = null)
                     => new TurnFrame { Kind = kind, Action = action, Enemy = enemy, At = at, From = from, Tiles = tiles,
@@ -88,7 +98,7 @@ namespace Yeobaek
                         if (plan.Movement == "후퇴") enemy.LastRetreat = Turn;
                         bool flip = q.side != from.side;
                         yield return Frame(flip ? "flip" : "move", flip ? "이면 전환" : plan.Movement, q, from);
-                        if (MapEffect?.kind == MapEffectKind.Tear) Events.Clear();
+                        if (Layer(MapEffectKind.Tear) != null) Events.Clear();
                     }
                     if (enemy.At != plan.Origin) Log($"{enemy.Type.name} 이동 · {plan.Origin} → {enemy.At}.");
                 }
@@ -178,7 +188,7 @@ namespace Yeobaek
                     e.MirrorBoss && TerrainAt(e.At.Reverse) == "stain" ? e.At.Reverse : (Cell?)null;
                 if (stain.HasValue) HurtEnemy(e, stainDamage, stain.Value, "잉크 번짐 지형", false);
             }
-            bool blessing = MapEffect?.kind == MapEffectKind.Blessing;
+            bool blessing = Layer(MapEffectKind.Blessing) != null;
             if (blessing)
             {
                 ExpireEnemyGuards();

@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85dddfbaca391634da1d60acbe6a0309, type: 3}
+  m_Name: Stage 04
+  m_EditorClassIdentifier:
+  title: 무너지는 공책
+  maxAllies: 2
+  diceRollCount: 7
+  diceKeepCount: 5
+  flipAttackBonus: 2
+  pages:
+  - {fileID: 11400000, guid: f1048e024c3048a18bbfabda00000001, type: 2}
+  - {fileID: 11400000, guid: f1048e024c3048a18bbfabda00000002, type: 2}
+  - {fileID: 11400000, guid: f1048e024c3048a18bbfabda00000003, type: 2}
+  - {fileID: 11400000, guid: f1048e024c3048a18bbfabda00000004, type: 2}
+  recruits: []
+  patterns:
+  - id: order
+    name: 공격 명령
+    description: "지정 적 공격 +{0}"
+    damage: 0
+    targetCount: 2
+    drain: 0
+    attackBonus: 2
+  - id: foldOrder
+    name: 강제 접힘
+    description: "반대 면 이동 후 행동 종료"
+    damage: 0
+    targetCount: 2
+    drain: 0
+    attackBonus: 0
+  - id: living
+    name: 살아있는 필압
+    description: "양면 인접 피해 {0}"
+    damage: 5
+    targetCount: 2
+    drain: 0
+    attackBonus: 0
+  - id: drain
+    name: 기록 흡수
+    description: "체력 최대 {0} 흡수"
+    damage: 0
+    targetCount: 1
+    drain: 8
+    attackBonus: 0
+  - id: collapse
+    name: 붕괴 명령
+    description: "찢김 칸과 인접 피해 {0}"
+    damage: 5
+    targetCount: 0
+    drain: 0
+    attackBonus: 0
+  - id: final
+    name: 마지막 기록
+    description: "양면 직선 피해 {0}"
+    damage: 8
+    targetCount: 0
+    drain: 0
+    attackBonus: 0
+  - id: cut
+    name: 절개선
+    description: "양면 직선 피해 {0}"
+    damage: 6
+    targetCount: 0
+    drain: 0
+    attackBonus: 0

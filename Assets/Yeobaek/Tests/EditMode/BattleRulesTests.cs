@@ -304,17 +304,17 @@ namespace Yeobaek.Tests
         }
 
         [TestCase("attack", 6, 3)]
-        [TestCase("heavy", 5, 9)]
+        [TestCase("heavy", 5, 7)]
         [TestCase("poke", 2, 2)]
-        [TestCase("throw", 4, 6)]
+        [TestCase("throw", 4, 4)]
         [TestCase("slash", 2, 3)]
         [TestCase("spin", 4, 4)]
         [TestCase("push", 3, 3)]
-        [TestCase("finish", 3, 8)]
+        [TestCase("finish", 3, 7)]
         [TestCase("pierce", 4, 1)]
-        [TestCase("pierce", 6, 7)]
-        [TestCase("ink", 5, 4)]
-        [TestCase("shadow", 3, 7)]
+        [TestCase("pierce", 6, 4)]
+        [TestCase("ink", 5, 5)]
+        [TestCase("shadow", 3, 6)]
         public void AttackCardsApplyPreviewDamage(string id, int die, int damage)
         {
             var s = Fixture(id, die);
@@ -323,7 +323,7 @@ namespace Yeobaek.Tests
             if (id == "finish") enemy.Hp = 12;
             if (id == "shadow")
             {
-                Assert.That(s.Describe(id, 0).Damage, Is.EqualTo(5));
+                Assert.That(s.Describe(id, 0).Damage, Is.EqualTo(4));
                 Use(s, "flip", die: 2);
                 enemy.At = enemy.At.Reverse;
             }
@@ -547,7 +547,7 @@ namespace Yeobaek.Tests
         }
 
         [TestCase(1, 4, 3, 3)]
-        [TestCase(2, 5, 6, 4)]
+        [TestCase(2, 4, 6, 3)]
         [TestCase(3, 3, 3, 2)]
         [TestCase(4, 3, 6, 2)]
         [TestCase(5, 3, 3, 2)]
@@ -634,7 +634,7 @@ namespace Yeobaek.Tests
             Assert.That(s.AdjustmentsLeft, Is.EqualTo(1));
             Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(4));
             Assert.That(s.AdjustDie(1, 1), Is.True);
-            Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(9));
+            Assert.That(s.Describe("heavy", 1).Damage, Is.EqualTo(7));
             Assert.That(s.Dice, Is.EqualTo(new[] { 1, 5, 6 }));
             Assert.That(s.AdjustDie(1, -1), Is.False);
             Assert.That(s.AdjustmentsLeft, Is.Zero);

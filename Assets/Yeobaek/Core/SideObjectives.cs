@@ -18,7 +18,7 @@ namespace Yeobaek
         {
             EncounterGoal.Survive => completedRound && SurvivalRoundsLeft <= 1,
             EncounterGoal.Escape => Hero.Hp > 0 ? EscapeGoal == Hero.At : LivingAllies.Any(a => EscapeGoal == a.At),
-            _ => !Alive.Any()
+            _ => Enemies.Any(e => e.Commander) ? !Alive.Any(e => e.Commander) : !Alive.Any()
         };
         public int SummonedCount => Alive.Count(enemy => enemy.Summoned);
         public int RoundsUntilSummon => Stage.summonInterval <= 0 ? 0 :

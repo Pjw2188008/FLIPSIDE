@@ -217,7 +217,7 @@ namespace Yeobaek
             {
                 int move = Math.Max(2, Rules.Card("move")?.distance ?? 3);
                 var exits = Points(ally.At, move).Where(step =>
-                    MapEffect?.kind != MapEffectKind.Storm || !MapEffect.allies || !mapForecast.Contains(step.At)).ToArray();
+                    Layer(MapEffectKind.Storm) is not MapLayer storm || !storm.Rules.allies || !storm.Forecast.Contains(step.At)).ToArray();
                 if (exits.Length == 0 || exits.Any(step => !threatened.Contains(step.At))) continue;
                 var opening = exits.OrderBy(step => Math.Abs(move - step.Distance)).ThenBy(step => step.At.y)
                     .ThenBy(step => step.At.x).First();
@@ -471,9 +471,9 @@ namespace Yeobaek
             {
                 var hit = targets.Where(a => attack.Tiles.Contains(a.At)).ToArray();
                 int direct = hit.Sum(a => Math.Min(a.Hp, Math.Max(0, attack.Damage - a.Shield)));
-                if (MapEffect?.kind != MapEffectKind.Pressure) return direct;
+                if (Layer(MapEffectKind.Pressure) is not MapLayer pressure) return direct;
                 return direct + UniquePressure(hit.Select(a => PressureVictim(a, a.At, attack.Damage)))
-                    .Sum(echo => Math.Min(echo.unit.Hp, Math.Max(0, MapEffect.damage - echo.unit.Shield)) * (echo.unit is Ally ? 1 : -1));
+                    .Sum(echo => Math.Min(echo.unit.Hp, Math.Max(0, pressure.Rules.damage - echo.unit.Shield)) * (echo.unit is Ally ? 1 : -1));
             }
             IEnumerable<Attack> Options(Cell q) =>
                 enemy.Type.pattern is "eye" or "ranged" || enemy.Type.pattern == "melee"
@@ -482,11 +482,17 @@ namespace Yeobaek
             int PressureTargets(Attack attack) => enemy.Type.preferPressureEcho ? UniquePressure(targets
                 .Where(a => attack.Tiles.Contains(a.At)).Select(a => PressureVictim(a, a.At, attack.Damage)))
                 .Count(echo => echo.unit is Ally) : 0;
-            bool PushIntoInk(Cell from, Attack attack) => enemy.Type.push > 0 && MapEffect?.kind == MapEffectKind.Ink &&
+            bool Hazard(Cell q) => Layer(MapEffectKind.Ink)?.Active.Contains(q) == true ||
+                Layer(MapEffectKind.Storm)?.Forecast.Contains(q) == true || Layer(MapEffectKind.Tear)?.Forecast.Contains(q) == true;
+            bool CanHunt() => enemy.Type.push > 0 && (Layer(MapEffectKind.Ink) != null || enemy.Type.Ai == "raider");
+            bool Linked(Cell from, Attack a) => enemy.Type.Ai == "foldHunter" && a.Target?.side != from.side;
+            int Watch(Cell from) => enemy.Type.Ai == "watcher" ? targets.Sum(a => Adjacent(a.At)
+                .Count(q => !Blocked(q) && !Hazard(q) && from.Distance(q) <= enemy.Type.range)) : 0;
+            bool PushIntoDanger(Cell from, Attack attack) => CanHunt() &&
                 targets.Any(a => attack.Tiles.Contains(a.At) && PushDestination(enemy, from, a.At) is Cell destination &&
-                    mapActive.Contains(destination));
+                    Hazard(destination));
             Attack Best(Cell q) => Options(q).Where(a => Hits(a) > 0)
-                .OrderByDescending(Hits).ThenByDescending(PressureTargets).ThenByDescending(a => PushIntoInk(q, a))
+                .OrderByDescending(a => Linked(q, a)).ThenByDescending(Hits).ThenByDescending(PressureTargets).ThenByDescending(a => PushIntoDanger(q, a))
                 .ThenByDescending(Damage).ThenBy(a => q.Distance(a.Target ?? q)).FirstOrDefault();
 
             if (moves.Mode == "guard") return MakePlan(at, guard: enemy.Type.shield);
@@ -519,14 +525,17 @@ namespace Yeobaek
                     return support;
                 }
             }
-            bool seekEcho = current != null && enemy.Type.preferPressureEcho && MapEffect?.kind == MapEffectKind.Pressure &&
+            bool seekEcho = current != null && enemy.Type.preferPressureEcho && Layer(MapEffectKind.Pressure) != null &&
                 PressureTargets(current) == 0;
-            bool seekPush = current != null && enemy.Type.push > 0 && MapEffect?.kind == MapEffectKind.Ink && !PushIntoInk(at, current);
-            if (!AttackAfterMove(enemy) || current != null && !seekPush && !seekEcho) return MakePlan(at, attack: current);
+            bool seekPush = current != null && CanHunt() && !PushIntoDanger(at, current);
+            bool seekFold = current != null && enemy.Type.Ai == "foldHunter" && !Linked(at, current);
+            bool seekWatch = current != null && enemy.Type.Ai == "watcher";
+            if (!AttackAfterMove(enemy) || current != null && !seekPush && !seekEcho && !seekFold && !seekWatch) return MakePlan(at, attack: current);
             var firing = moves.Walk.Select(s => (step: s, attack: Best(s.At))).Where(x => x.attack != null)
-                .Where(x => current == null || seekPush && PushIntoInk(x.step.At, x.attack) || seekEcho && PressureTargets(x.attack) > 0)
-                .OrderByDescending(x => Hits(x.attack)).ThenByDescending(x => PressureTargets(x.attack))
-                .ThenByDescending(x => PushIntoInk(x.step.At, x.attack)).ThenByDescending(x => Damage(x.attack))
+                .Where(x => current == null || seekFold && Linked(x.step.At, x.attack) ||
+                    seekWatch && Watch(x.step.At) > Watch(at) || seekPush && PushIntoDanger(x.step.At, x.attack) || seekEcho && PressureTargets(x.attack) > 0)
+                .OrderByDescending(x => Linked(x.step.At, x.attack)).ThenByDescending(x => Watch(x.step.At)).ThenByDescending(x => Hits(x.attack)).ThenByDescending(x => PressureTargets(x.attack))
+                .ThenByDescending(x => PushIntoDanger(x.step.At, x.attack)).ThenByDescending(x => Damage(x.attack))
                 .ThenBy(x => EnemyMapPreference(x.step.At))
                 .ThenBy(x => TerrainAt(x.step.At) == "stain").ThenBy(x => x.step.Distance).FirstOrDefault();
             if (firing.attack != null) return MakePlan(at, firing.step.Path, firing.attack);

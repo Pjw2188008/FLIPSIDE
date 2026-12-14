@@ -7,8 +7,8 @@ namespace Yeobaek
     public sealed partial class Battle
     {
         public bool AtPageLink => Stage.pageLink != null && Player.At == LinkCell(Player.At.side);
-        public bool AtFoldPassage => (MapEffect?.kind == MapEffectKind.Fold && MapEffect.allies && MapEffect.foldPassage &&
-            mapActive.Contains(Player.At) && mapActive.Contains(Player.At.Reverse)) ||
+        public bool AtFoldPassage => (Layer(MapEffectKind.Fold) is MapLayer fold && fold.Rules.allies && fold.Rules.foldPassage &&
+            fold.Active.Contains(Player.At) && fold.Active.Contains(Player.At.Reverse)) ||
             (TerrainAt(Player.At) == "fold" && TerrainAt(Player.At.Reverse) == "fold" && BossOpensFoldPassages);
         public bool AtPagePassage => AtPageLink || AtFoldPassage || TerrainAt(Player.At) == "tear";
 
@@ -87,6 +87,7 @@ namespace Yeobaek
             if (enemy.Hp == 0)
             {
                 Stats.Kills++;
+                CancelCommandTarget(enemy);
                 Log($"{enemy.Type.name} 처치.");
                 Emit("erase", at, detail: enemy.Type.id);
             }

@@ -18,7 +18,7 @@ namespace Yeobaek.Tests
             ("quickGuard", "12", 3, 6), ("wall", "56", 4, 9), ("counter", "246", 3, 6),
             ("heal", "3456", 2, 4), ("flip", "12", 0, 3), ("escape", "135", 2, 4),
             ("sideLeap", "246", 0, 3), ("pierce", "56", 1, null), ("ink", "56", 2, null),
-            ("swap", "6", 0, 4), ("shadow", "135", 2, null), ("reroll", "12", 1, 2),
+            ("swap", "6", 0, null), ("shadow", "135", 2, null), ("reroll", "12", 1, 2),
             ("raise", "12", 3, 4), ("invert", "246", 0, 1), ("erase", "3456", 2, 3)
         };
 
@@ -28,7 +28,7 @@ namespace Yeobaek.Tests
                 for (int die = 1; die <= 6; die++)
                 {
                     bool boosted = card.faces.Contains(die.ToString());
-                    int bonus = card.id is "slash" or "spin" or "ink" ? die / 2 : die;
+                    int bonus = die <= 2 ? 1 : die <= 4 ? 2 : 3;
                     int expected = boosted ? card.boosted ?? (card.basic + bonus) : card.basic;
                     yield return new TestCaseData(card.id, die, boosted, expected)
                         .SetName($"Card_{card.id}_with_{die}");
@@ -193,9 +193,9 @@ namespace Yeobaek.Tests
             Assert.That(battle.ReadyFlipAttackBonus, Is.EqualTo(2));
             var hit = battle.Describe("heavy", 2).Options.Single().Hits.Single();
             Assert.That(hit.FlipBonus, Is.EqualTo(2));
-            Assert.That(hit.Total, Is.EqualTo(12));
+            Assert.That(hit.Total, Is.EqualTo(9));
             Assert.That(battle.Use("heavy", 2), Is.True);
-            Assert.That(back.Hp, Is.EqualTo(8));
+            Assert.That(back.Hp, Is.EqualTo(11));
             Assert.That(battle.Describe("poke", 3).Options.Single().Hits.Single().FlipBonus, Is.Zero);
         }
     }

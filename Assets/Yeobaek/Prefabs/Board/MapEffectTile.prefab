@@ -208,6 +208,12 @@ MonoBehaviour:
   forecastOutline: {fileID: 2400000004}
   icon: {fileID: 8218221745845163189}
   symbol: {fileID: 2791645499619922669}
+  attackIcon: {fileID: 21300000, guid: e8fd1d57b22c4b8389eba730e895ebaf, type: 3}
+  flipIcon: {fileID: 21300000, guid: cec2a800d6944f5c86097486662f6e06, type: 3}
+  centreIcon: {fileID: 21300000, guid: 39b9bcbf1b374c5281bc63584ac431bf, type: 3}
+  drainIcon: {fileID: 21300000, guid: 9fd879e20eb9493daac46e99538cbbff, type: 3}
+  commandInk: {r: 0.43, g: 0.16, b: 0.55, a: 1}
+  orderSize: 0.46
 --- !u!1 &5336070603384855410
 GameObject:
   m_ObjectHideFlags: 0

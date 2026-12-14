@@ -66,9 +66,9 @@ namespace Yeobaek.Tests
             Assert.That(starters.Select((card, i) => battle.BoostCondition(card) != first[i]).All(changed => changed), Is.True);
             Assert.That(battle.BoostCondition(reward), Is.EqualTo((reward.boostCondition, reward.boostFace)));
             Assert.That(battle.CardEffects(attack, 1).Damage, Is.EqualTo(3));
-            Assert.That(battle.CardEffects(attack, 4).Damage, Is.EqualTo(7));
-            Assert.That(battle.CardEffects(attack, 4, pierce: true).Damage, Is.EqualTo(6));
-            Assert.That(battle.CardEffects(reward, 5).Damage, Is.EqualTo(9));
+            Assert.That(battle.CardEffects(attack, 4).Damage, Is.EqualTo(5));
+            Assert.That(battle.CardEffects(attack, 4, pierce: true).Damage, Is.EqualTo(4));
+            Assert.That(battle.CardEffects(reward, 5).Damage, Is.EqualTo(7));
             Assert.That(attack.boostCondition, Is.EqualTo(DieCondition.AtMost));
         }
 
@@ -101,7 +101,7 @@ namespace Yeobaek.Tests
             Assert.That(battle.Describe("attack", 0).Options[0].Hits[0].Total, Is.EqualTo(3));
             Assert.That(battle.AdjustDie(0, -1), Is.True);
             var hit = battle.Describe("attack", 0).Options[0].Hits[0];
-            Assert.That(hit.Total, Is.EqualTo(5));
+            Assert.That(hit.Total, Is.EqualTo(4));
             int hp = enemy.Hp;
             Assert.That(battle.Use("attack", 0), Is.True);
             Assert.That(hp - enemy.Hp, Is.EqualTo(hit.Lost));
