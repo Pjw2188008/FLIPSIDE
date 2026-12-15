@@ -101,6 +101,7 @@ namespace Yeobaek
         }
 
         private BoardCellView View(Cell q) => cells[q.y * width + q.x];
+        public RectTransform CellRect(Cell q) => (RectTransform)View(q).transform;
         private Vector3 Center(Cell q) => View(q).Rect.TransformPoint(View(q).Rect.rect.center);
 
         public void Render(NotebookGame controller, int side, ActionPreview preview, Target target, Enemy focus)

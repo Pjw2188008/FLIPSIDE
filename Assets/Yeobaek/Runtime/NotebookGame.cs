@@ -64,8 +64,8 @@ namespace Yeobaek
         public bool CanAct => CanInteractBattle && Battle.CanPlay;
         public bool CanChooseDice => CanInteractBattle && Battle.DraftPending;
         public bool CanConfirmDice => CanChooseDice && draftSelection.Count == Battle.DiceToKeep;
-        public string PracticeDraftFaces => string.Join(" · ", Battle.RolledDice.Take(Battle.DiceToKeep));
-        public bool IsPracticeDraftDie(int index) => InPractice && index >= 0 && index < Battle.DiceToKeep;
+        public bool IsPracticeDraftDie(int index) => InPractice && Battle.DraftPending &&
+            index == DraftSelectedCount && index < Battle.DiceToKeep;
         public bool CanToggleDraftDie(int index) => CanChooseDice && index >= 0 && index < Battle.RolledDice.Count &&
             (!InPractice || IsPracticeDraftDie(index));
         public int DraftSelectedCount => draftSelection.Count;
@@ -83,7 +83,7 @@ namespace Yeobaek
         }
         public bool CanResolveReroll => CanInteractBattle && Battle.ChoosingReroll;
         public bool HasAugmentShifts => Battle.HasEffect(AugmentEffect.LuckShift) || Battle.HasEffect(AugmentEffect.GoldShift);
-        public bool CanInspectEnemy => CanInteractBattle && !Battle.ChoosingReroll && (Battle.DraftPending || !InPractice || GuideStep is FirstBattleGuide.Step.Threat or FirstBattleGuide.Step.Ready);
+        public bool CanInspectEnemy => CanInteractBattle && !Battle.ChoosingReroll && (!InPractice || GuideStep is FirstBattleGuide.Step.Threat or FirstBattleGuide.Step.Ready);
         public bool CanEndTurn => CanAct && (!InPractice || GuideStep == FirstBattleGuide.Step.EndTurn);
 
         public bool FreeMoveSelected { get; private set; }
@@ -91,7 +91,7 @@ namespace Yeobaek
         public string HoveredCard { get; private set; }
         public bool AdjustOpen { get; private set; }
         public bool CanOpenAdjustment => CanAct && (Battle.Rules.tactics.AdjustmentLimit > 0 || HasAugmentShifts) &&
-            (!InPractice || GuideStep == FirstBattleGuide.Step.Adjust);
+            (!InPractice || GuideStep == FirstBattleGuide.Step.Adjust && DieIndex >= 0);
         public bool CanAdjust(int direction) => CanOpenAdjustment && AdjustOpen && Battle.CanAdjustDie(DieIndex, direction) &&
             (!InPractice || DieIndex == 1 && direction == 1);
         public bool CanChooseFreeMove => CanAct && AllowsCard("move") &&
@@ -289,7 +289,9 @@ namespace Yeobaek
 
         public void InspectSide(int side)
         {
-            if (!CanInteractBattle || Battle.ChoosingReroll || side is not (0 or 1)) return;
+            if (!CanInteractBattle || Battle.ChoosingReroll || side is not (0 or 1) ||
+                InPractice && GuideStep != FirstBattleGuide.Step.Ready &&
+                (Battle.DraftPending || GuideStep != FirstBattleGuide.Step.InspectBack || side != 1)) return;
             ViewedSide = side;
             if (!Battle.DraftPending) guide.Inspected(side);
             Hovered = null;
@@ -370,8 +372,9 @@ namespace Yeobaek
             Refresh();
         }
 
-        public bool AllowsDie(int value) => !InPractice || value == guide.RequiredDie;
-        public bool AllowsCard(string id) => guide.AllowsCard(id);
+        public bool AllowsDie(int value) => !InPractice || DieIndex < 0 && value > 0 && value == guide.RequiredDie;
+        public bool AllowsCard(string id) => !InPractice || !Battle.DraftPending && guide.AllowsCard(id) &&
+            (guide.RequiredDie == 0 || DieIndex >= 0);
         public bool AllowsTarget(ActionPreview action, Target target) => guide.AllowsAction(action, target);
 
         public bool CardAvailable(string id) => AllowsCard(id) && (Battle.Describe(id, DieIndex).Reason.Length == 0 ||
@@ -454,7 +457,8 @@ namespace Yeobaek
 
         public void SelectCard(string id)
         {
-            if (CanChooseDice && Battle.Loadout.Contains(id)) { HoverCard(id); return; }
+            if (CanChooseDice && !InPractice && Battle.Loadout.Contains(id)) { HoverCard(id); return; }
+            if (InPractice && SelectedCard != null) return;
             if (!CanAct || !AllowsCard(id) || !Battle.Loadout.Contains(id) ||
                 InPractice && DieIndex < 0 && !(id == "move" && guide.FreeMovePractice)) return;
             PlayClick();
@@ -470,14 +474,14 @@ namespace Yeobaek
                 FreeFlipSelected = DieIndex < 0 && Battle.Rules.Card(id).Cross && CanChooseFreeFlip(id);
                 piercing = false;
                 var a = Preview;
-                if (id == "attack" && a.Reason.Length > 0 && Battle.Describe(id, DieIndex, true).Reason.Length == 0)
+                if (!InPractice && id == "attack" && a.Reason.Length > 0 && Battle.Describe(id, DieIndex, true).Reason.Length == 0)
                 {
                     piercing = true;
                     ViewedSide = Battle.Player.At.Reverse.side;
                 }
                 else if ((a.Card.Cross || id == "pierce") && (a.Options.Count > 0 || a.Blocked.Count > 0))
                     ViewedSide = Battle.Player.At.Reverse.side;
-                else if (id != "ink") ViewedSide = Battle.Player.At.side;
+                else if (id != "ink" && GuideStep != FirstBattleGuide.Step.Pierce) ViewedSide = Battle.Player.At.side;
             }
             Hovered = null;
             option = -1;
@@ -488,6 +492,7 @@ namespace Yeobaek
 
         public void DropDie(string card, int index)
         {
+            if (InPractice) return;
             if (!CanAct || index < 0 || index >= Battle.Dice.Length || Battle.Dice[index] == 0 || !AllowsDie(Battle.Dice[index])) return;
             DieIndex = index;
             SelectedCard = null;
@@ -499,18 +504,24 @@ namespace Yeobaek
             if (!CanAct || SelectedCard != "attack" || InPractice && enabled != (GuideStep == FirstBattleGuide.Step.Pierce)) return;
             piercing = enabled;
             option = -1;
-            InspectSide(enabled ? Battle.Player.At.Reverse.side : Battle.Player.At.side);
+            ViewedSide = enabled ? Battle.Player.At.Reverse.side : Battle.Player.At.side;
+            Hovered = null;
+            Refresh();
         }
 
         public void ClickCell(Cell at)
         {
             if (!CanAct && !CanChooseDice) return;
+            if (InPractice && (at.side != ViewedSide || !CanAct || CanApply ||
+                SelectedCard == null && GuideStep is not (FirstBattleGuide.Step.Threat or FirstBattleGuide.Step.Ready))) return;
             var ally = Battle.AllyAt(at);
             if (ally != null && ally != Battle.Player) { SelectAlly(ally.Id); return; }
             var preview = Preview;
             if (preview != null)
             {
-                option = preview.Match(at);
+                int match = preview.Match(at);
+                if (InPractice && (match < 0 || !AllowsTarget(preview, preview.Options[match]))) return;
+                option = match;
                 if (option >= 0 && !AllowsTarget(preview, GetOption(preview, option))) option = -1;
                 if (option >= 0) PlayClick();
                 feedback = option < 0 && preview.Reason.Length == 0 ? () => GameLanguage.Text("강조된 칸을 선택하세요.") : null;
@@ -873,10 +884,6 @@ namespace Yeobaek
         public string DescribeAction(ActionPreview action)
         {
             if (Battle.ChoosingReroll) return GameLanguage.Text("돌려받을 눈금을 고르세요.");
-            if (Battle.DraftPending && InPractice)
-                return draftSelection.Count == Battle.DiceToKeep
-                    ? GameLanguage.Text("이제 [선택 확정]을 누르세요.")
-                    : GameLanguage.Format("왼쪽에서 강조된 주사위 {0}개를 모두 누르세요.", Battle.DiceToKeep);
             if (action == null && feedback != null) return feedback();
             return "";
         }

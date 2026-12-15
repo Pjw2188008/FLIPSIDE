@@ -79,20 +79,42 @@ namespace Yeobaek.Tests
                 yield return Unlocked(game);
                 var heading = GameObject.Find("DraftHeading").GetComponent<TMP_Text>();
                 var confirm = GameObject.Find("ConfirmDraft").GetComponent<Button>();
-                Assert.That(heading.text, Is.EqualTo(GameLanguage.Format("고를 눈금 · {0}", "4 · 1 · 6")));
-                Assert.That(HasText("ActionPrediction", GameLanguage.Format("왼쪽에서 강조된 주사위 {0}개를 모두 누르세요.", 3)), Is.True);
+                IEnumerator Focused(string name)
+                {
+                    yield return Unlocked(game);
+                    yield return null;
+                    var overlay = Object.FindFirstObjectByType<TutorialSpotlight>();
+                    Assert.That(overlay, Is.Not.Null, name);
+                    Assert.That(overlay.Target.name, Is.EqualTo(name));
+                    Assert.That(overlay.raycastTarget, Is.False);
+                    Assert.That(overlay.transform.GetSiblingIndex(), Is.EqualTo(overlay.transform.parent.childCount - 1));
+                    Canvas.ForceUpdateCanvases();
+                    CheckSpotlight(overlay);
+                    foreach (var text in GameObject.Find("FirstBattleTutorial").GetComponentsInChildren<TMP_Text>())
+                    {
+                        text.ForceMeshUpdate();
+                        Assert.That(text.isTextOverflowing, Is.False, text.text);
+                    }
+                }
+                Assert.That(heading.text, Is.EqualTo(GameLanguage.Format("다음 눈금 · {0}", 4)));
+                game.ToggleDraftDie(1);
                 for (int i = 0; i < game.Battle.RolledDice.Count; i++)
                 {
                     var token = GameObject.Find($"Draft Die {i + 1}");
-                    Assert.That(token.GetComponent<Button>().IsInteractable(), Is.EqualTo(i < 3));
+                    Assert.That(token.GetComponent<Button>().IsInteractable(), Is.EqualTo(i == 0));
                     var highlight = token.GetComponentsInChildren<Image>().Single(image => image.name == "DiceTarget");
-                    Assert.That(highlight.enabled, Is.EqualTo(i < 3));
+                    Assert.That(highlight.enabled, Is.EqualTo(i == 0));
                 }
                 game.ToggleDraftDie(3);
                 Assert.That(game.DraftSelectedCount, Is.Zero);
                 Assert.That(confirm.IsInteractable(), Is.False);
-                for (int i = 1; i <= 3; i++) Click($"Draft Die {i}");
-                Assert.That(HasText("ActionPrediction", GameLanguage.Text("이제 [선택 확정]을 누르세요.")), Is.True);
+                for (int i = 1; i <= 3; i++)
+                {
+                    yield return Focused($"Draft Die {i}");
+                    Assert.That(HasText("StepHeading", GameLanguage.Format("눈금 {0} 주사위를\n누르세요.", game.Battle.RolledDice[i-1])), Is.True);
+                    Click($"Draft Die {i}");
+                }
+                yield return Focused("ConfirmDraft");
                 Click("ConfirmDraft");
                 yield return Unlocked(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Move));
@@ -103,50 +125,73 @@ namespace Yeobaek.Tests
                 Assert.That(game.RequestEndTurn(), Is.False);
                 Assert.That(GameObject.Find("StartPageOne"), Is.Null);
 
+                yield return Focused("Card 1");
                 Click("Card 1");
                 Assert.That(game.FreeMoveSelected, Is.True);
                 ClickCell(3, 6);
                 Assert.That(game.CanApply, Is.False);
+                yield return Focused("Cell 3,4");
                 ClickCell(3, 4);
+                yield return Focused("ApplyAction");
                 Click("ApplyAction");
                 yield return Unlocked(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Adjust));
                 Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 4, 1, 6 }));
                 Assert.That(game.RequestEndTurn(), Is.False);
+                yield return Focused("Die 2");
                 Click("Die 2");
+                yield return Focused("DieAdjustment");
                 Click("DieAdjustment");
                 Assert.That(GameObject.Find("AdjustMinus").GetComponent<Button>().IsInteractable(), Is.False);
+                yield return Focused("AdjustPlus");
                 Click("AdjustPlus");
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Attack));
                 Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 4, 2, 6 }));
+                yield return Focused("Card 2");
                 Click("Card 2");
+                yield return Focused("Cell 3,3");
                 ClickCell(3, 3);
+                yield return Focused("ApplyAction");
                 Click("ApplyAction");
                 yield return Unlocked(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Guard));
+                yield return Focused("Die 3");
                 Click("Die 3");
+                yield return Focused("Card 3");
                 Click("Card 3");
+                yield return Focused("ApplyAction");
                 Click("ApplyAction");
                 yield return Unlocked(game);
                 Assert.That(game.Battle.Player.Shield, Is.EqualTo(6));
+                yield return Focused("EndTurnButton");
                 Click("EndTurnButton");
                 yield return Unlocked(game);
-                Assert.That(heading.text, Is.EqualTo(GameLanguage.Format("고를 눈금 · {0}", game.PracticeDraftFaces)));
+                Assert.That(heading.text, Is.EqualTo(GameLanguage.Format("다음 눈금 · {0}", game.Battle.RolledDice[0])));
                 yield return ConfirmDraft(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.InspectBack));
 
-                game.InspectSide(1);
+                yield return Focused("BackTab");
+                Click("BackTab");
                 Assert.That(game.Battle.Player.At.side, Is.Zero);
+                yield return Focused("Die 3");
                 Click("Die 3");
+                yield return Focused("Card 2");
                 Click("Card 2");
+                yield return Focused("PiercingAttack");
                 Click("PiercingAttack");
+                yield return Focused("Cell 4,4");
                 ClickCell(4, 4);
+                yield return Focused("ApplyAction");
                 Click("ApplyAction");
                 yield return Unlocked(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Flip));
+                yield return Focused("Die 2");
                 Click("Die 2");
+                yield return Focused("Card 4");
                 Click("Card 4");
+                yield return Focused("Cell 3,4");
                 ClickCell(3, 4);
+                yield return Focused("ApplyAction");
                 Click("ApplyAction");
                 yield return Unlocked(game);
                 Assert.That(game.Battle.Player.At.side, Is.EqualTo(1));
@@ -155,11 +200,14 @@ namespace Yeobaek.Tests
                 game.HoverCell(new Cell(1, 3, 3));
                 Assert.That(game.Threat, Is.EqualTo(NotebookGame.ThreatMode.Off));
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Threat));
+                yield return Focused("Cell 4,4");
                 ClickCell(4, 4);
                 Assert.That(game.Threat, Is.EqualTo(NotebookGame.ThreatMode.Attack));
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Ready));
+                yield return Focused("StartPageOne");
                 Click("StartPageOne");
                 yield return Unlocked(game);
+                Assert.That(Object.FindFirstObjectByType<TutorialSpotlight>(), Is.Null);
                 Assert.That(game.Battle, Is.Not.SameAs(practice));
                 Assert.That(game.Battle.Rules.stages.Length, Is.EqualTo(4));
                 Assert.That(game.Battle.Stats.Dice, Is.Zero);
@@ -266,7 +314,7 @@ namespace Yeobaek.Tests
                 yield return ConfirmDraft(game);
                 Assert.That(HasText("Card 1", "Basic Move"), Is.True);
                 Assert.That(HasText("Card 2", "Basic Attack"), Is.True);
-                Assert.That(HasText("FirstBattleTutorial", "Select Basic Move"), Is.True);
+                Assert.That(HasText("FirstBattleTutorial", "Select\nBasic Move."), Is.True);
                 var battle = game.Battle;
                 Click("PauseMenuButton");
                 Click("PauseSettings");
@@ -277,7 +325,7 @@ namespace Yeobaek.Tests
                 Assert.That(game.Battle, Is.SameAs(battle));
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Move));
                 Assert.That(HasText("Card 1", "기본 이동"), Is.True);
-                Assert.That(HasText("FirstBattleTutorial", "기본 이동 카드를 누르고"), Is.True);
+                Assert.That(HasText("FirstBattleTutorial", "기본 이동\n카드를 누르세요."), Is.True);
                 LogAssert.NoUnexpectedReceived();
             }
             finally
@@ -609,6 +657,35 @@ namespace Yeobaek.Tests
 
         private static bool HasText(string root, string text)
             => GameObject.Find(root).GetComponentsInChildren<TMP_Text>(true).Any(label => label.text.Contains(text));
+
+        private static void CheckSpotlight(TutorialSpotlight overlay)
+        {
+            var target = overlay.Target;
+            var center = target.TransformPoint(target.rect.center);
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            var pointer = new UnityEngine.EventSystems.PointerEventData(events)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, center)
+            };
+            var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+            events.RaycastAll(pointer, hits);
+            Assert.That(hits.Count, Is.Positive, $"{target.name} at {pointer.position} on {Screen.width}x{Screen.height}, depth {target.GetComponent<Image>()?.depth}");
+            Assert.That(hits[0].gameObject.transform.IsChildOf(target), Is.True, $"{target.name} blocked by {hits[0].gameObject.name}");
+
+            var note = (RectTransform)GameObject.Find("FirstBattleTutorial").transform;
+            var vertices = overlay.canvasRenderer.GetMesh().vertices;
+            float shaded = 0;
+            // The shade and border consist of quads followed by a single pointer triangle.
+            for (int i = 0; i + 3 < vertices.Length; i += 4)
+            {
+                var area = Rect.MinMaxRect(vertices[i].x, vertices[i].y, vertices[i + 2].x, vertices[i + 2].y);
+                Assert.That(area.Contains(overlay.transform.InverseTransformPoint(center)), Is.False, target.name);
+                Assert.That(area.Contains(overlay.transform.InverseTransformPoint(note.TransformPoint(note.rect.center))), Is.False);
+                shaded += area.width * area.height;
+            }
+            var canvas = overlay.rectTransform.rect;
+            Assert.That(shaded, Is.GreaterThan(canvas.width * canvas.height * .7f));
+        }
 
         private static IEnumerator ConfirmDraft(NotebookGame game)
         {

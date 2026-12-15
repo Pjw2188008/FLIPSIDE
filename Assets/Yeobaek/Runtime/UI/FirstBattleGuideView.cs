@@ -1,8 +1,8 @@
 using System;
-using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using L = Yeobaek.GameLanguage;
 
 namespace Yeobaek
 {
@@ -10,38 +10,44 @@ namespace Yeobaek
     {
         [SerializeField] private TMP_Text progress, heading, instructions;
         [SerializeField] private Button finish;
-        [SerializeField] private GameObject[] focusFrames;
-        [SerializeField] private GameObject freeMoveFocus;
-        [SerializeField, TextArea(3, 6)] private string freeMoveInstructions;
-        [Serializable] private class Page { public string heading; [TextArea(3, 6)] public string instructions; }
+        [SerializeField] private TutorialSpotlight spotlight;
+        [Serializable] private class Page { public string heading; [TextArea] public string instructions; }
+        [SerializeField] private Page draft;
         [SerializeField] private Page[] pages;
+        public Button Finish => finish;
 
-        public void Connect(Action finishGuide)
+        public void Connect(Action finishGuide) => finish.onClick.AddListener(() => finishGuide());
+
+        public void Hide()
         {
-            finish.onClick.AddListener(() => finishGuide());
+            spotlight.Focus(null);
+            gameObject.SetActive(false);
         }
 
-        public void Render(FirstBattleGuide guide, bool canContinue, bool showExercise)
+        public void Show(NotebookGame game, Component control, string action)
         {
-            var step = guide.Current;
-            int index = (int)step - 1;
-            bool shown = showExercise && index >= 0 && index < pages.Length;
-            gameObject.SetActive(shown);
-            bool freeMove = shown && step == FirstBattleGuide.Step.Move && guide.FreeMovePractice;
-            var highlight = shown && index < focusFrames.Length ? focusFrames[index] : null;
-            foreach (var frame in focusFrames)
-                if (frame != null) frame.SetActive(!freeMove && frame == highlight);
-            if (freeMove) freeMoveFocus.SetActive(true);
-            if (!shown) return;
-            int offset = guide.AdjustmentPractice && index > 0 ? 1 : 0;
-            int position = step == FirstBattleGuide.Step.Adjust ? 2 : index + 1 + offset;
-            int total = pages.Length - (guide.AdjustmentPractice ? 0 : 1);
-            progress.text = GameLanguage.Format("필수 연습   {0} / {1}", position, total);
-            heading.text = GameLanguage.Text(pages[index].heading);
-            string copy = GameLanguage.Text(freeMove ? freeMoveInstructions : pages[index].instructions);
-            instructions.text = Regex.Replace(copy, @"(?<!\n)\n(?!\n)", " ");
-            finish.gameObject.SetActive(step == FirstBattleGuide.Step.Ready);
-            finish.interactable = canContinue;
+            var guide = game.Guide;
+            bool rolling = game.Battle.DraftPending;
+            int index = (int)guide.Current - 1;
+            int adjust = guide.AdjustmentPractice ? 1 : 0;
+            int position = guide.Current switch
+            {
+                FirstBattleGuide.Step.Move => rolling ? 1 : 2,
+                FirstBattleGuide.Step.Adjust => 3,
+                FirstBattleGuide.Step.InspectBack when rolling => 6 + adjust,
+                _ => index + 2 + adjust + (index >= (int)FirstBattleGuide.Step.InspectBack - 1 ? 1 : 0)
+            };
+            var page = rolling ? draft : pages[index];
+            gameObject.SetActive(true);
+            progress.text = $"{position:00} / {pages.Length + 1 + adjust}   {L.Text(page.heading)}";
+            heading.text = action;
+            instructions.text = L.Text(page.instructions);
+            bool ready = guide.Current == FirstBattleGuide.Step.Ready;
+            finish.gameObject.SetActive(ready);
+            finish.interactable = ready && game.CanAct;
+            spotlight.Focus(control);
         }
+
+        private void OnDisable() => spotlight.Focus(null);
     }
 }

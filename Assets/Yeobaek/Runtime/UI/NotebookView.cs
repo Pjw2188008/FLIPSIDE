@@ -252,8 +252,72 @@ namespace Yeobaek
             RenderCardTooltip(s, action);
             page.main.Render(game, game.ViewedSide, action, target, focus);
             page.mini.Render(game, 1 - game.ViewedSide, action, target, focus);
+            RenderTutorial(s, action);
             PresentedSide = game.ViewedSide;
             if (dialog != null && current == dialog.gameObject) RenderDialog(s, dialog);
+        }
+
+        private void RenderTutorial(Battle s, ActionPreview action)
+        {
+            if (!game.InPractice || !game.CanAct && !game.CanChooseDice)
+            {
+                guide.Hide();
+                return;
+            }
+            void Show(Component control, string label) => guide.Show(game, control, L.Text(label));
+            if (s.DraftPending)
+            {
+                guide.Show(game, diceDraft.PracticeTarget, game.CanConfirmDice
+                    ? L.Text("선택 확정을\n누르세요.")
+                    : L.Format("눈금 {0} 주사위를\n누르세요.", s.RolledDice[game.DraftSelectedCount]));
+                return;
+            }
+            var step = game.GuideStep;
+            switch (step)
+            {
+                case FirstBattleGuide.Step.EndTurn: Show(tray.end, "턴 종료를\n누르세요."); return;
+                case FirstBattleGuide.Step.InspectBack: Show(page.back, "뒷면 탭을\n누르세요."); return;
+                case FirstBattleGuide.Step.Threat:
+                    var enemy = s.Alive.First(e => e.At.side == s.Player.At.side);
+                    Show(page.main.CellRect(enemy.At), "강조된 적을\n누르세요.");
+                    return;
+                case FirstBattleGuide.Step.Ready: Show(guide.Finish, "1페이지 시작을\n누르세요."); return;
+            }
+            int face = game.Guide.RequiredDie;
+            if (face > 0 && game.DieIndex < 0)
+            {
+                guide.Show(game, dice[Array.IndexOf(s.Dice, face)], L.Format("눈금 {0} 주사위를\n누르세요.", face));
+                return;
+            }
+            if (step == FirstBattleGuide.Step.Adjust)
+            {
+                if (!game.AdjustOpen) Show(tray.adjustToggle, "주사위 보정을\n누르세요.");
+                else guide.Show(game, tray.adjustPlus, L.Format("+{0} 버튼을\n누르세요.", s.Rules.tactics.AdjustmentStep));
+                return;
+            }
+            if (action == null)
+            {
+                int i = s.Loadout.FindIndex(game.AllowsCard);
+                guide.Show(game, cards[i], L.Format("{0}\n카드를 누르세요.", L.Text(s.Rules.Card(s.Loadout[i]).name)));
+                return;
+            }
+            if (step == FirstBattleGuide.Step.Pierce && !action.Pierce)
+            {
+                Show(tray.pierce, "양면 관통을\n누르세요.");
+                return;
+            }
+            if (game.CanApply)
+            {
+                Show(tray.apply, "행동 실행을\n누르세요.");
+                return;
+            }
+            var at = action.Options.First(o => o.At.HasValue && game.AllowsTarget(action, o)).At.Value;
+            Show(page.main.CellRect(at), step switch
+            {
+                FirstBattleGuide.Step.Move => "바로 위 칸을\n누르세요.",
+                FirstBattleGuide.Step.Flip => "강조된 빈칸을\n누르세요.",
+                _ => "강조된 적을\n누르세요."
+            });
         }
 
         private void RenderHeader(Battle s)
@@ -307,7 +371,8 @@ namespace Yeobaek
                 (bossAction.AttackFaces & (1 << (1 - side))) != 0)
                 page.mapStatus.text += $"\n{EnemyActionLabel(warning, bossAction)}";
             var step = game.GuideStep;
-            guide.Render(game.Guide, unlocked, !s.DraftPending);
+            page.front.interactable = !game.InPractice || step == FirstBattleGuide.Step.Ready;
+            page.back.interactable = page.front.interactable || unlocked && step == FirstBattleGuide.Step.InspectBack;
             page.hint.text = step == FirstBattleGuide.Step.None ? game.Prompt : "";
             if (step == FirstBattleGuide.Step.None && s.Phase == Phase.Battle)
             {
@@ -542,7 +607,8 @@ namespace Yeobaek
                 bool available = unlocked && game.CardAvailable(id);
                 bool chosen = game.SelectedCard == id;
                 bool allowed = game.AllowsCard(id);
-                bool enabled = game.CanChooseDice || unlocked && !used && allowed && (game.DieIndex < 0 || available || chosen);
+                bool enabled = game.CanChooseDice && !game.InPractice || unlocked && !used && allowed &&
+                    (!game.InPractice || game.SelectedCard == null) && (game.DieIndex < 0 || available || chosen);
                 var display = used ? null : chosen ? action : game.CardDisplayPreview(card);
                 string reason = unlocked && game.DieIndex >= 0 && !available ? display?.Reason : null;
                 string status = used ? L.Text("사용 완료") :
@@ -573,6 +639,8 @@ namespace Yeobaek
             bool attack = action?.Card.id == "attack";
             tray.normal.gameObject.SetActive(attack);
             tray.pierce.gameObject.SetActive(attack);
+            tray.normal.interactable = !game.InPractice;
+            tray.pierce.interactable = !game.InPractice || game.GuideStep == FirstBattleGuide.Step.Pierce && action?.Pierce == false;
             Select(tray.normal, action?.Pierce != true);
             Select(tray.pierce, action?.Pierce == true);
             bool move = action?.Card.id == "move";
@@ -592,7 +660,7 @@ namespace Yeobaek
             tray.effects.Bind(game.DiceTargetTiles(action, target));
             tray.apply.gameObject.SetActive(game.CanApply);
             string notice = game.DescribeTarget(action, target);
-            tray.prediction.text = notice.Length > 0 ? notice : game.DescribeAction(action);
+            tray.prediction.text = game.InPractice ? "" : notice.Length > 0 ? notice : game.DescribeAction(action);
         }
 
         private void RenderCardTooltip(Battle s, ActionPreview action)
@@ -600,7 +668,7 @@ namespace Yeobaek
             var tip = tray.cardTooltip;
             string id = game.HoveredCard;
             int index = id == null ? -1 : s.Loadout.IndexOf(id);
-            bool visible = index >= 0 && current == null && s.Phase == Phase.Battle && !game.InputLocked;
+            bool visible = !game.InPractice && index >= 0 && current == null && s.Phase == Phase.Battle && !game.InputLocked;
             tip.gameObject.SetActive(visible);
             if (!visible) return;
 

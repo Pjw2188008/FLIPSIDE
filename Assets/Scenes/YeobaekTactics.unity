@@ -3221,60 +3221,31 @@ MonoBehaviour:
   heading: {fileID: 424114115}
   instructions: {fileID: 265862362}
   finish: {fileID: 636570851}
-  focusFrames:
-  - {fileID: 2129136830}
-  - {fileID: 1506184790}
-  - {fileID: 1506184790}
-  - {fileID: 1594822848}
-  - {fileID: 744076269}
-  - {fileID: 1122209013}
-  - {fileID: 1506184790}
-  - {fileID: 478347032}
-  - {fileID: 0}
-  - {fileID: 2129136830}
-  freeMoveFocus: {fileID: 1506184790}
-  freeMoveInstructions: "\uAE30\uBCF8 \uC774\uB3D9 \uCE74\uB4DC\uB97C \uB204\uB974\uACE0\n\uC704
-    \uCE78\uC5D0\uC11C \uC2E4\uD589\uD558\uC138\uC694.\n\n\uBB34\uB8CC \uC774\uB3D9\uC740
-    \uC8FC\uC0AC\uC704\uB97C \uC544\uB07C\uACE0,\n\uC8FC\uC0AC\uC704 \uC774\uB3D9\uC740
-    \uB208\uAE08\uB9CC\uD07C \uAC11\uB2C8\uB2E4."
+  spotlight: {fileID: 198540793}
+  draft:
+    heading: "주사위 선택"
+    instructions: "한 턴에 쓸 주사위\n3개를 고릅니다."
   pages:
-  - heading: "\uC774\uB3D9"
-    instructions: "4\uAC00 \uB098\uC628 \uC8FC\uC0AC\uC704\uC640\n\uAE30\uBCF8 \uC774\uB3D9\uC744
-      \uACE0\uB974\uC138\uC694.\n\n\uBC14\uB85C \uC704\uC758 \uCE78\uC744 \uC120\uD0DD\uD558\uACE0\n\uD589\uB3D9
-      \uC2E4\uD589\uC744 \uB204\uB974\uC138\uC694."
-  - heading: "\uAE30\uBCF8 \uACF5\uACA9"
-    instructions: "\uAC15\uC870\uB41C \uC8FC\uC0AC\uC704\uC640\n\uAE30\uBCF8 \uACF5\uACA9\uC744
-      \uACE0\uB974\uC138\uC694.\n\n\uC55E\uBA74\uC758 \uC2AC\uB77C\uC784\uC744 \uC120\uD0DD\uD574\n\uACF5\uACA9\uC744
-      \uC2E4\uD589\uD558\uC138\uC694."
-  - heading: "\uBC29\uC5B4"
-    instructions: "6\uC774 \uB098\uC628 \uC8FC\uC0AC\uC704\uB85C\n\uAE30\uBCF8 \uBC29\uC5B4\uB97C
-      \uC2E4\uD589\uD558\uC138\uC694.\n\n\uC9DD\uC218\uC5D0\uC11C\uB294 \uBCF4\uD638\uB9C9\uC774\n6\uC73C\uB85C
-      \uAC15\uD654\uB429\uB2C8\uB2E4."
-  - heading: "\uD134 \uC885\uB8CC"
-    instructions: "\uD134 \uC885\uB8CC\uB97C \uB204\uB974\uC138\uC694.\n\n\uC801\uC774
-      \uC6C0\uC9C1\uC774\uACE0 \uACF5\uACA9\uD55C \uB4A4\n\uC0C8 \uC8FC\uC0AC\uC704\uB97C
-      \uAD74\uB9BD\uB2C8\uB2E4."
-  - heading: "\uB4B7\uBA74 \uC5F4\uB78C"
-    instructions: "\uC624\uB978\uCABD \uC791\uC740 \uC9C0\uB3C4\uB97C\n\uB20C\uB7EC
-      \uB4B7\uBA74\uC744 \uBCF4\uC138\uC694.\n\n\uCE90\uB9AD\uD130\uB294 \uC55E\uBA74\uC5D0\n\uADF8\uB300\uB85C
-      \uC788\uC2B5\uB2C8\uB2E4."
-  - heading: "\uC591\uBA74 \uAD00\uD1B5"
-    instructions: "2\uAC00 \uB098\uC628 \uC8FC\uC0AC\uC704\uB85C\n\uAE30\uBCF8 \uACF5\uACA9\uC744
-      \uACE0\uB974\uC138\uC694.\n\n\uC591\uBA74 \uAD00\uD1B5\uC744 \uC120\uD0DD\uD574\n\uB4B7\uBA74\uC758
-      \uC801\uC744 \uACF5\uACA9\uD558\uC138\uC694."
-  - heading: "\uD398\uC774\uC9C0 \uB4A4\uC9D1\uAE30"
-    instructions: "\uAC15\uC870\uB41C \uC8FC\uC0AC\uC704\uC640\n\uD398\uC774\uC9C0
-      \uB4A4\uC9D1\uAE30\uB97C \uACE0\uB974\uC138\uC694.\n\n\uAC15\uC870\uB41C \uCE78\uC5D0\uC11C
-      \uD589\uB3D9\uC744\n\uC2E4\uD589\uD574 \uB4B7\uBA74\uC73C\uB85C \uAC00\uC138\uC694."
-  - heading: "\uC801\uC758 \uACF5\uACA9 \uBC94\uC704"
-    instructions: "\uB4B7\uBA74\uC758 \uC801\uC744 \uC120\uD0DD\uD558\uC138\uC694.\n\n\uBD89\uC740\uC0C9\uC740
-      \uC9C0\uAE08 \uACF5\uACA9\uD560\n\uC218 \uC788\uB294 \uCE78\uC785\uB2C8\uB2E4."
-  - heading: "\uC5F0\uC2B5 \uC644\uB8CC"
-    instructions: "\uC774\uC81C 1\uD398\uC774\uC9C0\uB97C\n\uC2DC\uC791\uD560 \uC218
-      \uC788\uC2B5\uB2C8\uB2E4."
-  - heading: "\uC8FC\uC0AC\uC704 \uBCF4\uC815"
-    instructions: "1\uC774 \uB098\uC628 \uC8FC\uC0AC\uC704\uB97C \uACE0\uB974\uC138\uC694.\n\n\uC8FC\uC0AC\uC704
-      \uBCF4\uC815\uC744 \uC5F4\uACE0\n+ \uBC84\uD2BC\uC744 \uB20C\uB7EC \uC8FC\uC138\uC694."
+  - heading: "이동"
+    instructions: "이동할 칸을 고른 뒤\n실행하면 이동합니다."
+  - heading: "기본 공격"
+    instructions: "기본 공격은 옆 칸의\n적을 공격합니다."
+  - heading: "방어"
+    instructions: "보호막이 적의 피해를\n먼저 막아 줍니다."
+  - heading: "턴 종료"
+    instructions: "이제 적이 행동하고\n새 턴이 시작됩니다."
+  - heading: "뒷면 열람"
+    instructions: "뒷면을 살펴봐도\n내 위치는 그대로예요."
+  - heading: "양면 관통"
+    instructions: "앞면에서도 뒷면의\n적을 공격할 수 있어요."
+  - heading: "면 전환"
+    instructions: "이번에는 내 유닛이\n뒷면으로 이동합니다."
+  - heading: "위험 칸"
+    instructions: "빨간 칸은 적의\n공격 범위입니다."
+  - heading: "연습 완료"
+    instructions: "이제 직접 주사위와\n카드를 골라 보세요."
+  - heading: "주사위 보정"
+    instructions: "한 턴에 한 번 눈금을\n바꿀 수 있습니다."
 --- !u!224 &125695758
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4221,6 +4192,7 @@ RectTransform:
   - {fileID: 124628846}
   - {fileID: 1652490888}
   - {fileID: 1202821539}
+  - {fileID: 198540791}
   m_Father: {fileID: 1883799174}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -4228,6 +4200,74 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
+--- !u!1 &198540790
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 198540791}
+  - component: {fileID: 198540792}
+  - component: {fileID: 198540793}
+  m_Layer: 0
+  m_Name: TutorialSpotlight
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &198540791
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 198540790}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 198540726}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &198540792
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 198540790}
+  m_CullTransparentMesh: 1
+--- !u!114 &198540793
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 198540790}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46e07af6209343ab87508e8a2223d185, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.035, g: 0.06, b: 0.12, a: 0.69}
+  m_RaycastTarget: 0
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  note: {fileID: 125695758}
+  accent: {r: 1, g: 0.72, b: 0.14, a: 1}
+  padding: 2
+  thickness: 4
 --- !u!225 &198540727
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -5913,8 +5953,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 13, y: -89}
-  m_SizeDelta: {x: 207, y: 119}
+  m_AnchoredPosition: {x: 13, y: -124}
+  m_SizeDelta: {x: 207, y: 80}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &265862361
 CanvasRenderer:
@@ -5954,7 +5994,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.129, g: 0.188, b: 0.286, a: 1}
+  m_fontColor: {r: 0.08, g: 0.14, b: 0.23, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5971,10 +6011,10 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 17
-  m_fontSizeBase: 17
+  m_fontSize: 18
+  m_fontSizeBase: 18
   m_fontWeight: 400
-  m_enableAutoSizing: 1
+  m_enableAutoSizing: 0
   m_fontSizeMin: 16
   m_fontSizeMax: 17
   m_fontStyle: 0
@@ -5984,7 +6024,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 3
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -9779,8 +9819,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 13, y: -41}
-  m_SizeDelta: {x: 207, y: 51}
+  m_AnchoredPosition: {x: 13, y: -43}
+  m_SizeDelta: {x: 207, y: 70}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &424114114
 CanvasRenderer:
@@ -9820,7 +9860,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.1254902, g: 0.1882353, b: 0.30588236, a: 1}
+  m_fontColor: {r: 0.08, g: 0.14, b: 0.23, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -9850,7 +9890,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 3
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -15185,8 +15225,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 13, y: -212}
-  m_SizeDelta: {x: 126, y: 33}
+  m_AnchoredPosition: {x: 13, y: -210}
+  m_SizeDelta: {x: 207, y: 38}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &636570849
 MonoBehaviour:
@@ -30422,8 +30462,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 13, y: -8}
-  m_SizeDelta: {x: 206, y: 28}
+  m_AnchoredPosition: {x: 13, y: -10}
+  m_SizeDelta: {x: 207, y: 28}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &1488816596
 CanvasRenderer:
@@ -30463,7 +30503,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontColor: {r: 0.231, g: 0.275, b: 0.345, a: 1}
+  m_fontColor: {r: 0.55, g: 0.22, b: 0.08, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -30480,8 +30520,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 15
-  m_fontSizeBase: 15
+  m_fontSize: 17
+  m_fontSizeBase: 17
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -30493,7 +30533,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 0
+  m_lineSpacing: 3
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0

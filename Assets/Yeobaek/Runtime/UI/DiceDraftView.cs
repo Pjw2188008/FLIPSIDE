@@ -13,6 +13,7 @@ namespace Yeobaek
         [SerializeField] private DiceDraftToken tokenPrefab;
         private NotebookGame game;
         private readonly List<DiceDraftToken> tokens = new List<DiceDraftToken>();
+        public Component PracticeTarget => game.CanConfirmDice ? (Component)confirm : tokens[game.DraftSelectedCount];
 
         public void Connect(NotebookGame controller)
         {
@@ -27,7 +28,8 @@ namespace Yeobaek
             gameObject.SetActive(battle.DraftPending);
             if (!battle.DraftPending) return;
             heading.text = game.InPractice
-                ? GameLanguage.Format("고를 눈금 · {0}", game.PracticeDraftFaces)
+                ? game.DraftSelectedCount == battle.DiceToKeep ? GameLanguage.Text("선택 확정")
+                    : GameLanguage.Format("다음 눈금 · {0}", battle.RolledDice[game.DraftSelectedCount])
                 : battle.Party.Count > 1 ? GameLanguage.Format("공용 주사위 · {0}개", battle.RolledDice.Count)
                 : GameLanguage.Text("주사위 선택");
             count.text = GameLanguage.Format("선택 {0} / {1}", game.DraftSelectedCount, battle.DiceToKeep);
