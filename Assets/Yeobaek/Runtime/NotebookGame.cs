@@ -837,7 +837,15 @@ namespace Yeobaek
             get
             {
                 if (Battle.Phase != Phase.Battle) return "";
+                if (Battle.Pursuer is Enemy pursuer && SelectedCard == null)
+                    return GameLanguage.Format("{0} 추적 중 · 이번 턴 공격 없음", GameLanguage.Text(pursuer.Type.name));
                 if (Battle.ResonanceCancelled) return GameLanguage.Text("공명 공격이 취소되었습니다.");
+                var keeper = Battle.StageIndex == 3 ? Battle.ActiveBossPattern(Battle.Enemies.FirstOrDefault()) : null;
+                if (keeper is { shape: "collapse", backShape: "diagonals" })
+                    return GameLanguage.Text("앞면은 십자, 뒷면은 대각선 공격입니다.");
+                if (Battle.ChapterNumber <= 2 && Battle.AtPagePassage && Battle.TearError().Length == 0 &&
+                    Battle.FlipAttackBonus > 0 && SelectedCard == null)
+                    return GameLanguage.Format("무료 전환 → 도착한 면에서 이번 턴 첫 공격 +{0}", Battle.FlipAttackBonus);
                 if (Battle.ChapterNumber == 2 && Battle.PageNumber == 1 && Battle.Turn == 1)
                     return GameLanguage.Text("아군을 선택해 장착 카드를 바꿔 보세요. 주사위는 공용입니다. 양면 공격은 반대 면까지 닿습니다.");
                 if (Battle.ChapterNumber == 2 && Battle.Alive.Any(e => e.Twin) && Battle.Turn <= 2)
@@ -846,7 +854,7 @@ namespace Yeobaek
                     return GameLanguage.Text("기본 공격의 ‘양면 관통’으로 가까운 뒷면의 적을 공격할 수 있어요.");
                 if (Battle.StageIndex == 2 && Battle.Turn == 1)
                     return GameLanguage.Text("적을 잉크 위에 남겨 두면 턴 정산 때 지형 피해를 줄 수 있어요.");
-                if (Battle.StageIndex == 3 && Battle.Turn <= 2 && Battle.BossWarning(Battle.Enemies.FirstOrDefault()) == "엇갈린 줄")
+                if (Battle.Turn <= 2 && keeper?.shape == "crossLines")
                     return GameLanguage.Text("뒤집기 전에 도착할 면의 위험 칸도 확인하세요.");
                 if (Battle.FlipAttackBonus > 0 && SelectedCard == null)
                     return GameLanguage.Format("페이지를 넘긴 아군은 이번 턴 도착한 면에서 첫 공격 피해 +{0}", Battle.FlipAttackBonus);

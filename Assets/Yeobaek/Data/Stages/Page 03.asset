@@ -11,6 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f054c21241d8a114398ce145341630ee, type: 3}
   m_Name: Page 03
+  flipAttackBonus: 2
   m_EditorClassIdentifier: 
   title: "\uC815\uC608 \uC804\uD22C"
   subtitle: "\uC9C0\uC6CC\uC9C0\uC9C0 \uC54A\uB294 \uCCA0\uD544"
@@ -24,7 +25,7 @@ MonoBehaviour:
       coordinate: {x: 3, y: 2}
     - enemy: {fileID: 11400000, guid: 91400cc1bb774ab43a2f5aab7252e511, type: 2}
       coordinate: {x: 0, y: 2}
-    - enemy: {fileID: 11400000, guid: e71d20e8e43a63f488fe6eaab99b6180, type: 2}
+    - enemy: {fileID: 11400000, guid: 91400cc1bb774ab43a2f5aab7252e511, type: 2}
       coordinate: {x: 5, y: 2}
     terrain:
     - terrain: {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}

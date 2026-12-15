@@ -58,10 +58,15 @@ namespace Yeobaek
                 "column" => BoardCells(at.side).Where(q => q.x == at.x),
                 "crossLines" => both.Where(q => q.side == 0 ? q.y == at.y : q.x == at.x),
                 "press" => both.Where(q => q.Distance(at) <= pattern.radius).OrderBy(q => q.side == at.side ? 0 : 1).ThenBy(q => q.Distance(at)).ThenBy(q => CrossOrder(at, q)),
+                "collapse" when pattern.backShape == "diagonals" => both.Where(q => q.side == 0
+                    ? q.x == pattern.center || q.y == pattern.center
+                    : Math.Abs(q.x - pattern.center) == Math.Abs(q.y - pattern.center)),
                 _ => both.Where(q => q.x == pattern.center || q.y == pattern.center)
             };
             var tiles = range.ToArray();
-            return MakeAttack(pattern.name, pattern.damage, tiles, tiles.Select(q => q.side).Distinct().Count() > 1 ? "pierce" : "boss", at);
+            var attack = MakeAttack(pattern.name, pattern.damage, tiles, tiles.Select(q => q.side).Distinct().Count() > 1 ? "pierce" : "boss", at);
+            attack.Pattern = pattern;
+            return attack;
         }
 
         public string BossWarning(Enemy e) => e?.Boss == true ? e.Intent?.Attack?.Name : null;
@@ -319,10 +324,39 @@ namespace Yeobaek
             return attack;
         }
 
+        private int separatedRounds, previousEnemyHp, previousTaken;
+        private Enemy pursuer;
+        public Enemy Pursuer => pursuer != null && pursuer.Hp > 0 &&
+            !LivingAllies.Any(a => a.At.side == pursuer.At.side) ? pursuer : null;
+
+        private void PreparePursuit()
+        {
+            // Only count completed rounds without HP loss. Keep the same pursuer for
+            // previews and execution, even if another enemy moves closer mid-turn.
+            var remaining = Alive.ToArray();
+            int hp = remaining.Sum(e => e.Hp);
+            bool separated = Rules.tactics.pursuitDelay > 0 && Chapter != null &&
+                Stage.goal == EncounterGoal.DefeatAll && remaining.Length * 2 <= Stage.foes.Length &&
+                !Enemies.Any(e => e.Boss) && remaining.Length > 0 &&
+                remaining.All(e => e.At.side != Player.At.side) &&
+                LivingAllies.All(a => a.At.side == Player.At.side);
+            separatedRounds = separated && Turn > 1 && hp == previousEnemyHp && previousTaken == Stats.Taken
+                ? separatedRounds + 1 : 0;
+            previousEnemyHp = hp;
+            previousTaken = Stats.Taken;
+            pursuer = null;
+            if (!separated || separatedRounds < Rules.tactics.pursuitDelay) return;
+            pursuer = remaining.Where(e => !e.Type.CanCross && e.Type.movement > 0)
+                .OrderByDescending(e => Free(e.At.Reverse))
+                .ThenBy(e => LivingAllies.Min(a => a.At.Distance(e.At)))
+                .ThenBy(e => e.Id).FirstOrDefault();
+        }
+
         private Mobility EnemyMoves(Enemy e, HashSet<Cell> held)
         {
             var result = new Mobility();
-            if (e.Type.Ai == "knight")
+            bool pursuing = e == Pursuer;
+            if (!pursuing && e.Type.Ai == "knight")
             {
                 result.Mode = ((Turn - 1) % 3) switch { 0 => "charge", 1 => "guard", _ => "sweep" };
                 if (result.Mode == "charge") result.Charge = Charges(e, held);
@@ -330,7 +364,7 @@ namespace Yeobaek
             }
             if (e.Type.Ai == "tracker" && e.Type.CanPierce && Turn % 3 == 0) { result.Mode = "pulse"; return result; }
             var steps = Points(e.At, e.Type.movement, e, held);
-            if (!e.Type.CanCross || LivingAllies.Any(a => a.At.side == e.At.side))
+            if (!pursuing && (!e.Type.CanCross || LivingAllies.Any(a => a.At.side == e.At.side)))
             {
                 result.Walk = steps;
                 return result;
@@ -499,8 +533,8 @@ namespace Yeobaek
             if (moves.Mode is "sweep" or "pulse") return MakePlan(at, attack: AttackOptions(enemy, at, moves.Mode).First());
             if (moves.Mode == "cross")
             {
-                var linked = Best(at);
-                if (HasTerrainAttack && linked != null) return MakePlan(at, attack: linked);
+                if (enemy != Pursuer && HasTerrainAttack && Best(at) is Attack linked)
+                    return MakePlan(at, attack: linked);
                 return moves.Cross.Length > 0 ? MakePlan(at, moves.Cross, movement: "이면 추적") :
                     MakePlan(at, moves.Walk.OrderBy(s => EnemyMapPreference(s.At)).FirstOrDefault()?.Path, movement: "전환 지점 확보");
             }

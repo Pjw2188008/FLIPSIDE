@@ -11,6 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f054c21241d8a114398ce145341630ee, type: 3}
   m_Name: Page 04
+  flipAttackBonus: 2
   m_EditorClassIdentifier: 
   title: "\uBCF4\uC2A4 \uC804\uD22C"
   subtitle: "\uC591\uBA74\uC758 \uAD00\uB9AC\uC790"
@@ -30,7 +31,7 @@ MonoBehaviour:
     - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
       coordinate: {x: 3, y: 4}
     - terrain: {fileID: 11400000, guid: 78474647eb6b42c4582375e49752f2ee, type: 2}
-      coordinate: {x: 2, y: 2}
+      coordinate: {x: 2, y: 3}
     - terrain: {fileID: 11400000, guid: 4d4b7de83a0ef954daae2509f7ec7628, type: 2}
       coordinate: {x: 2, y: 4}
     - terrain: {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
@@ -43,9 +44,9 @@ MonoBehaviour:
     - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
       coordinate: {x: 1, y: 5}
     - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
-      coordinate: {x: 2, y: 3}
+      coordinate: {x: 1, y: 3}
     - terrain: {fileID: 11400000, guid: 78474647eb6b42c4582375e49752f2ee, type: 2}
-      coordinate: {x: 2, y: 2}
+      coordinate: {x: 2, y: 3}
     - terrain: {fileID: 11400000, guid: 4d4b7de83a0ef954daae2509f7ec7628, type: 2}
       coordinate: {x: 2, y: 4}
     - terrain: {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}

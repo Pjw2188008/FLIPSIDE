@@ -93,7 +93,7 @@ namespace Yeobaek
             }
         }
 
-        public int FlipAttackBonus => Math.Max(0, Chapter?.flipAttackBonus ?? 0);
+        public int FlipAttackBonus => Stage.flipAttackBonus > 0 ? Stage.flipAttackBonus : Math.Max(0, Chapter?.flipAttackBonus ?? 0);
         public int ReadyFlipAttackBonus => switched && !Player.FlipAttackSpent ? FlipAttackBonus : 0;
 
         private Hit PreviewHit(ActionPreview action, Enemy enemy, Cell at)

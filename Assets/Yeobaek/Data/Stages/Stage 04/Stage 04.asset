@@ -28,7 +28,7 @@ MonoBehaviour:
     name: 공격 명령
     description: "지정 적 공격 +{0}"
     damage: 0
-    targetCount: 2
+    targetCount: 3
     drain: 0
     attackBonus: 2
   - id: foldOrder

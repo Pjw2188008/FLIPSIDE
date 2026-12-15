@@ -48,6 +48,8 @@ namespace Yeobaek
         [SerializeField] private MapLine[] mapLines = Array.Empty<MapLine>();
         [SerializeField] private bool usePageLink;
         [SerializeField] private PageLink pageLink = new PageLink();
+        [Tooltip("0이면 스테이지 설정을 사용합니다. 전환 후 도착한 면에서 첫 공격에 적용됩니다.")]
+        [Min(0)] [SerializeField] private int flipAttackBonus;
         [Min(0)] [SerializeField] private int summonInterval, summonLimit;
         [SerializeField] private SummonWave[] bossWaves = Array.Empty<SummonWave>();
         [SerializeField] private EncounterGoal goal;
@@ -88,6 +90,7 @@ namespace Yeobaek
                 mapEffect = Layout(MapEffect), secondEffect = Layout(OtherEffect),
                 strongholds = strongholds, commandPhases = commandPhases,
                 pageLink = usePageLink ? pageLink : null,
+                flipAttackBonus = flipAttackBonus,
                 goal = goal, survivalRounds = survivalRounds, escape = escape,
                 summonInterval = summonInterval, summonLimit = summonLimit,
                 bossWaves = bossWaves.Select(wave => new BossWave

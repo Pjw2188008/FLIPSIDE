@@ -332,7 +332,7 @@ namespace Yeobaek
             page.bossRanges.interactable = game.CanInspectEnemy;
             page.bossRangeLabel.text = L.Text(game.ShowBossRanges ? "보스 범위 켜짐" : "보스 범위 꺼짐");
             Select(page.bossRanges, game.ShowBossRanges);
-            passageLabel.text = L.Text(s.AtPageLink ? "연결점 통과 · 무료" : s.AtFoldPassage ? "접힘 통과 · 무료" : "찢어진 종이 통과");
+            passageLabel.text = L.Text(s.AtPageLink ? "연결점 통과 · 무료" : s.AtFoldPassage ? "접힘 통과 · 무료" : "찢김 통과 · 무료");
             var link = s.Stage.pageLink;
             sideObjectives.gameObject.SetActive(link != null || s.Stage.summonInterval > 0 || s.Stage.goal != EncounterGoal.DefeatAll);
             string objectives = s.EscapeGoal is Cell exit ? L.Format(s.Hero.Hp > 0 ? "탈출 · 주인공을 {0}까지 이동" : "탈출 · 아군을 {0}까지 이동", L.Position(exit)) :
@@ -413,6 +413,8 @@ namespace Yeobaek
         {
             if (enemy == null) return L.Text("적을 선택하면 이번 턴 행동을 볼 수 있어요.");
             var type = enemy.Type;
+            if (battle.Pursuer == enemy && battle.PreviewEnemyAction(enemy) is Battle.EnemyActionPreview pursuit)
+                return $"<b>{EnemyActionLabel(enemy, pursuit)}</b>\n" + L.Text("이번 턴 공격 없음");
             if (battle.Stage.secondEffect != null && !enemy.Boss)
             {
                 var trait = EnemyTrait(type, false);

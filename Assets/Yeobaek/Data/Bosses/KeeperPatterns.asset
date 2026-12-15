@@ -41,6 +41,7 @@ MonoBehaviour:
   - id: collapse
     name: "\uACF5\uCC45 \uBD95\uAD34"
     shape: collapse
+    backShape: diagonals
     damage: 10
     radius: 1
     center: 3
@@ -51,9 +52,9 @@ MonoBehaviour:
   - press
   phaseTwo:
   - collapse
+  - press
   - crossLines
   - row
-  - press
   - column
-  phaseTwoPercent: 50
+  phaseTwoPercent: 60
   weakness: 3

@@ -244,6 +244,50 @@ namespace Yeobaek.Tests
             }
         }
 
+        [Test]
+        public void KeeperPassageDodgesCollapseAndBoostsOneLocalAttack()
+        {
+            var b = new Battle(AuthoredBattle.Rules(), 42);
+            b.StartStage(3);
+            var boss = b.Alive.Single();
+            boss.Hp = 36;
+            b.InjectDice(1, 2, 3);
+            Assert.That(b.EndTurn(), Is.True);
+            b.InjectDice(3, 4, 5);
+            var landing = boss.At.Offset(-1, 0);
+            int move = b.Describe("move", -1, freeMove: true).Match(landing);
+            Assert.That(b.Use("move", -1, move, freeMove: true), Is.True);
+            var danger = b.EnemyRanges(boss).Now;
+            Assert.That(danger, Does.Contain(landing));
+            Assert.That(danger.Contains(landing.Reverse), Is.False);
+            Assert.That(b.Tear(), Is.True);
+            Assert.That(b.Dice, Is.EqualTo(new[] { 3, 4, 5 }));
+            Assert.That(b.Describe("attack", 0, pierce: true).Options.Single().Hits.Single().FlipBonus, Is.Zero);
+            var hit = b.Describe("attack", 0).Options.Single().Hits.Single();
+            Assert.That((hit.FlipBonus, hit.Weakness), Is.EqualTo((2, 3)));
+            Assert.That(b.Use("attack", 0), Is.True);
+            Assert.That(b.ReadyFlipAttackBonus, Is.Zero);
+        }
+
+        [Test]
+        public void TwinLinkAllowsFreeCrossingWithinReachOfBothBosses()
+        {
+            var b = EnterSecondStage("stylus");
+            b.StartStage(7);
+            b.InjectDice(2, 2, 2, 2, 2);
+            var link = b.LinkCell(0);
+            Assert.That(b.EnemyRanges(b.Alive.Single(e => e.At.side == 0)).Now, Does.Contain(link));
+            Assert.That(b.EnemyRanges(b.Alive.Single(e => e.At.side == 1)).Now.Contains(link.Reverse), Is.False);
+            int move = b.Describe("move", -1, freeMove: true).Match(link);
+            Assert.That(b.Use("move", -1, move, freeMove: true), Is.True);
+            Assert.That(b.Describe("attack", 0).Options.Single().Hits.Single().Enemy.Twin, Is.True);
+            Assert.That(b.Tear(), Is.True);
+            Assert.That(b.LinkedSides, Is.EqualTo(3));
+            Assert.That(b.Party.All(a => a.Shield >= b.Stage.pageLink.shield), Is.True);
+            var hit = b.Describe("attack", 0).Options.Single().Hits.Single();
+            Assert.That((hit.Enemy.At.side, hit.FlipBonus), Is.EqualTo((1, 2)));
+        }
+
         [Serializable] private class Run { public uint seed; public int hp; public Command[] actions; }
         [Serializable] private class Command { public string id, value; public int die, option; public bool pierce, free; }
 
@@ -256,6 +300,16 @@ namespace Yeobaek.Tests
             // Keep the encounter and attack data used when this exact replay was recorded.
             rules.chapters = Array.Empty<CampaignStage>();
             rules.stages[1].foes.Single(e => e.kind == "eye").kind = "ghost";
+            rules.stages[2].foes.Single(e => e.at == new Cell(0, 5, 2)).kind = "archer";
+            rules.bossPhaseTwoPercent = 50;
+            foreach (var page in rules.stages) page.flipAttackBonus = 0;
+            rules.bossPatterns.Single(pattern => pattern.id == "collapse").backShape = "";
+            foreach (var tile in rules.stages[3].map)
+            {
+                if (tile.id == "tear") tile.at = new Cell(tile.at.side, 2, 2);
+                else if (tile.at == new Cell(1, 1, 3)) tile.at = new Cell(1, 2, 3);
+            }
+            rules.bossPhaseTwo = new[] { "collapse", "crossLines", "row", "press", "column" };
             var attack = rules.Card("attack");
             attack.damageBoost = attack.pierceDamageBoost = DamageBoost.DieFace;
             rules.Card("heavy").damageBoost = DamageBoost.DieFace;
@@ -298,6 +352,78 @@ namespace Yeobaek.Tests
             Assert.That(battle.Recruit(recruit), Is.True);
             Assert.That(battle.Hero.Hp, Is.EqualTo(hp));
             return battle;
+        }
+
+        private static Battle SeparatedArchers(int count)
+        {
+            var battle = EnterSecondStage("stylus");
+            battle.Map.Clear();
+            battle.Enemies.Clear();
+            for (int i = 0; i < count; i++)
+                battle.Enemies.Add(battle.Spawn("archer", new Cell(1, 2 + i, 3), i));
+            return battle;
+        }
+
+        private static void PassRound(Battle battle)
+        {
+            battle.InjectDice(2, 2, 2, 2, 2);
+            Assert.That(battle.EndTurn(), Is.True);
+        }
+
+        [Test]
+        public void OnlyOneStrandedEnemyCrossesAfterTwoQuietRoundsAndCannotAttackOnArrival()
+        {
+            var b = SeparatedArchers(2);
+            PassRound(b); // Enemy HP changed when the encounter was reduced to its last pair.
+            PassRound(b);
+            Assert.That(b.Pursuer, Is.Null);
+            PassRound(b);
+            var enemy = b.Pursuer;
+            Assert.That(enemy, Is.Not.Null);
+            var landing = enemy.At.Reverse;
+            Assert.That(b.EnemyRanges(enemy).Cross, Is.EqualTo(new[] { landing }));
+            Assert.That(b.EnemyRanges(enemy).After, Is.Empty);
+            Assert.That(b.PreviewEnemyAction(enemy).Value.ChangesSide, Is.True);
+            Assert.That(b.PreviewEnemyAction(enemy).Value.Attacks, Is.False);
+            PassRound(b);
+            Assert.That(enemy.At, Is.EqualTo(landing));
+            Assert.That(b.Alive.Count(e => e.At.side == 0), Is.EqualTo(1));
+            Assert.That(b.Stats.Taken, Is.Zero);
+            Assert.That(b.Pursuer, Is.Null);
+        }
+
+        [Test]
+        public void PursuitWalksToAnOpenCrossingWhenAnAllyBlocksTheMirrorCell()
+        {
+            var b = SeparatedArchers(1);
+            var enemy = b.Alive.Single();
+            b.Hero.At = enemy.At.Reverse;
+            for (int i = 0; i < 3; i++) PassRound(b);
+            Assert.That(b.Pursuer, Is.SameAs(enemy));
+            Assert.That(b.EnemyRanges(enemy).Cross, Is.Empty);
+            var origin = enemy.At;
+            PassRound(b);
+            Assert.That(enemy.At.side, Is.EqualTo(origin.side));
+            Assert.That(enemy.At.Distance(origin), Is.EqualTo(1));
+            var landing = enemy.At.Reverse;
+            Assert.That(b.Free(landing), Is.True);
+            PassRound(b);
+            Assert.That(enemy.At, Is.EqualTo(landing));
+            Assert.That(b.Hero.At, Is.EqualTo(origin.Reverse));
+        }
+
+        [Test]
+        public void PursuitStopsWhenAnAllyCrossesAndResetsOnTheNextPage()
+        {
+            var b = SeparatedArchers(1);
+            for (int i = 0; i < 3; i++) PassRound(b);
+            Assert.That(b.Pursuer, Is.Not.Null);
+            b.InjectDice(2, 2, 2, 2, 2);
+            Assert.That(b.Use("flip", 0), Is.True);
+            Assert.That(b.Pursuer, Is.Null);
+            Assert.That(b.EnemyRanges(b.Alive.Single()).Cross, Is.Empty);
+            b.StartStage(7);
+            Assert.That(b.Pursuer, Is.Null);
         }
 
         [TestCase("stylus", 24, "heavy")]
@@ -549,7 +675,7 @@ namespace Yeobaek.Tests
             var twins = battle.Alive.OrderBy(e => e.At.side).ToArray();
             Assert.That(twins.Select(e => e.Hp), Is.EqualTo(new[] { 65, 65 }));
             Assert.That(battle.EnemyRanges(twins[0]).Now, Is.EquivalentTo(battle.BoardCells(0).Where(c => Math.Abs(c.y - 3) <= 1)));
-            Assert.That(battle.EnemyRanges(twins[1]).Now, Is.EquivalentTo(battle.BoardCells(1).Where(c => Math.Abs(c.x - 3) <= 1)));
+            Assert.That(battle.EnemyRanges(twins[1]).Now, Is.EquivalentTo(battle.BoardCells(1).Where(c => Math.Abs(c.x - 2) <= 1)));
             battle.Map.Clear();
             var hero = battle.Hero;
             hero.Loadout.Add("ink");
@@ -559,11 +685,9 @@ namespace Yeobaek.Tests
             Assert.That(twins[1].Hp, Is.EqualTo(65));
             hero.At = new Cell(0, 0, 0);
             battle.Party[1].At = new Cell(1, 6, 6);
-            while (battle.Turn < 4)
-            {
-                battle.InjectDice(2, 2, 2, 2, 2);
-                Assert.That(battle.EndTurn(), Is.True);
-            }
+            battle.InjectDice(2, 2, 2, 2, 2);
+            Assert.That(battle.EndTurn(), Is.True);
+            Assert.That(battle.Turn, Is.EqualTo(2));
             Assert.That(battle.BossWarning(twins[0]), Is.EqualTo("공명 공격"));
             hero.At = twins[0].At.Offset(0, 1);
             battle.InjectDice(2, 2, 2, 2, 2);

@@ -33,7 +33,7 @@ MonoBehaviour:
     - enemy: {fileID: 11400000, guid: f1048e024c3048a18bbfabda00000020, type: 2}
       coordinate: {x: 5, y: 6}
       layoutRadius: 1
-    - enemy: {fileID: 11400000, guid: f73703690b3cf894b8fa0f77c3f5275b, type: 2}
+    - enemy: {fileID: 11400000, guid: 61a8e4ca93c92734cbe8343e794d9a97, type: 2}
       coordinate: {x: 2, y: 4}
       layoutRadius: 1
     - enemy: {fileID: 11400000, guid: d95d3d6b5fa94763b6bc403454d2cbbc, type: 2}
@@ -52,7 +52,7 @@ MonoBehaviour:
       coordinate: {x: 8, y: 8}
   back:
     foes:
-    - enemy: {fileID: 11400000, guid: bc91ac53c9cb4ae08b7b10662799dc48, type: 2}
+    - enemy: {fileID: 11400000, guid: b9d3a0046a51a264aac721f2560ad7db, type: 2}
       coordinate: {x: 4, y: 6}
       layoutRadius: 1
     - enemy: {fileID: 11400000, guid: f1048e024c3048a18bbfabda00000022, type: 2}

@@ -48,7 +48,7 @@ MonoBehaviour:
     - enemy: {fileID: 11400000, guid: adbb6809033553240a41cc3cf56e09e4, type: 2}
       coordinate: {x: 4, y: 3}
       layoutRadius: 0
-    - enemy: {fileID: 11400000, guid: 0857e099dab048c489f10494dbae2095, type: 2}
+    - enemy: {fileID: 11400000, guid: 61a8e4ca93c92734cbe8343e794d9a97, type: 2}
       coordinate: {x: 2, y: 3}
       layoutRadius: 1
     terrain:

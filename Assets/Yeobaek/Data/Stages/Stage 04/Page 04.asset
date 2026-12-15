@@ -24,14 +24,14 @@ MonoBehaviour:
     - enemy: {fileID: 11400000, guid: f1048e024c3048a18bbfabda00000023, type: 2}
       coordinate: {x: 5, y: 4}
       layoutRadius: 1
-    - enemy: {fileID: 11400000, guid: 2b20904825b70f24fbe3aa37f9bff8da, type: 2}
+    - enemy: {fileID: 11400000, guid: f73703690b3cf894b8fa0f77c3f5275b, type: 2}
       coordinate: {x: 3, y: 4}
       layoutRadius: 1
     - enemy: {fileID: 11400000, guid: fc77609586624bcca7c825827352e195, type: 2}
       coordinate: {x: 7, y: 6}
       layoutRadius: 1
     - enemy: {fileID: 11400000, guid: d95d3d6b5fa94763b6bc403454d2cbbc, type: 2}
-      coordinate: {x: 7, y: 3}
+      coordinate: {x: 7, y: 5}
       layoutRadius: 1
     terrain:
     - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
@@ -115,9 +115,9 @@ MonoBehaviour:
     moveInterval: 3
     sequence:
     - order
-    - foldOrder
-    - living
     - cut
+    - living
+    - foldOrder
   - maxHp: 88
     moveInterval: 2
     sequence:

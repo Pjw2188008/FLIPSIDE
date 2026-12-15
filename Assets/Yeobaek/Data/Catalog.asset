@@ -146,3 +146,4 @@ MonoBehaviour:
     adjustmentStep: 1
     flipsPerTurn: 1
     flipCooldown: 1
+    pursuitDelay: 2

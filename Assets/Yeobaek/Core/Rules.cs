@@ -140,6 +140,7 @@ namespace Yeobaek
         public Cell[] strongholds = Array.Empty<Cell>();
         public CommandPhase[] commandPhases = Array.Empty<CommandPhase>();
         public PageLink pageLink;
+        public int flipAttackBonus;
         public int summonInterval, summonLimit;
         public BossWave[] bossWaves = Array.Empty<BossWave>();
         public EncounterGoal goal;
@@ -173,6 +174,7 @@ namespace Yeobaek
         public bool dieAdjustment = true;
         public int adjustmentsPerTurn = 1, adjustmentStep = 1;
         public int flipsPerTurn = 1, flipCooldown = 1;
+        public int pursuitDelay = 2;
 
         public int AdjustmentLimit => dieAdjustment ? Math.Max(0, adjustmentsPerTurn) : 0;
         public int AdjustmentStep => Math.Max(1, Math.Min(5, adjustmentStep));

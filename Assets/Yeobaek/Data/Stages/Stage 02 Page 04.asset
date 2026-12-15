@@ -36,7 +36,7 @@ MonoBehaviour:
     - terrain: {fileID: 11400000, guid: 4d4b7de83a0ef954daae2509f7ec7628, type: 2}
       coordinate: {x: 3, y: 4}
     - terrain: {fileID: 11400000, guid: 78474647eb6b42c4582375e49752f2ee, type: 2}
-      coordinate: {x: 6, y: 4}
+      coordinate: {x: 5, y: 3}
   back:
     foes:
     - enemy: {fileID: 11400000, guid: 840f5f477f3a0cc41bd85d5b96254396, type: 2}
@@ -47,14 +47,14 @@ MonoBehaviour:
     - terrain: {fileID: 11400000, guid: 4d4b7de83a0ef954daae2509f7ec7628, type: 2}
       coordinate: {x: 6, y: 6}
     - terrain: {fileID: 11400000, guid: 78474647eb6b42c4582375e49752f2ee, type: 2}
-      coordinate: {x: 1, y: 3}
+      coordinate: {x: 5, y: 3}
     - terrain: {fileID: 11400000, guid: b89df8a883cf1a5429c78f5c7f3c3765, type: 2}
       coordinate: {x: 5, y: 2}
   rewards:
   usePageLink: 1
   pageLink:
     x: 4
-    y: 5
+    y: 4
     shield: 3
   summonInterval: 3
   summonLimit: 4
@@ -64,7 +64,7 @@ MonoBehaviour:
       coordinate: {x: 3, y: 4}
     back:
     - enemy: {fileID: 11400000, guid: 91400cc1bb774ab43a2f5aab7252e511, type: 2}
-      coordinate: {x: 4, y: 4}
+      coordinate: {x: 4, y: 5}
   - front:
     - enemy: {fileID: 11400000, guid: e71d20e8e43a63f488fe6eaab99b6180, type: 2}
       coordinate: {x: 6, y: 5}

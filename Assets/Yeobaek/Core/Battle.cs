@@ -202,6 +202,8 @@ namespace Yeobaek
             if (Stats.Start == default) Stats.Start = DateTime.UtcNow;
             StageIndex = index;
             Turn = 0;
+            separatedRounds = 0;
+            pursuer = null;
             Phase = Phase.Battle;
             Events.Clear();
             Map.Clear();
@@ -245,6 +247,7 @@ namespace Yeobaek
             Turn++;
             ForecastMapEffect();
             ForecastSummons();
+            PreparePursuit();
             Stats.Turns++;
             foreach (var ally in party)
             {

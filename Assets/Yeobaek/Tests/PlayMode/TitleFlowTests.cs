@@ -565,7 +565,9 @@ namespace Yeobaek.Tests
             Assert.That(game.StartDeveloperPage(3, 3, "stylus", 42), Is.True);
             yield return Unlocked(game);
             Assert.That(HasText("TwinHealth", GameLanguage.Text("공책의 지배자")), Is.True);
-            Assert.That(game.Battle.Orders.Count, Is.EqualTo(2));
+            Assert.That(game.Battle.Command.id, Is.EqualTo("order"));
+            Assert.That(game.Battle.Command.targetCount, Is.EqualTo(3));
+            Assert.That(game.Battle.Orders.Count, Is.EqualTo(game.Battle.Command.targetCount));
             Assert.That(game.ClearDeveloperEncounter(), Is.True);
             yield return Unlocked(game);
             Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Won));

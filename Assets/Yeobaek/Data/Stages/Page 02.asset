@@ -11,6 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f054c21241d8a114398ce145341630ee, type: 3}
   m_Name: Page 02
+  flipAttackBonus: 2
   m_EditorClassIdentifier: 
   title: "\uC591\uBA74 \uCD94\uC801"
   subtitle: "\uC885\uC774 \uB108\uBA38\uC758 \uBC1C\uC18C\uB9AC"
