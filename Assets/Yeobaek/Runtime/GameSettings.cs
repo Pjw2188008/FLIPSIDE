@@ -14,9 +14,11 @@ namespace Yeobaek
         public float EffectsVolume { get; private set; }
         public Vector2Int DisplaySize { get; private set; }
         public bool Fullscreen { get; private set; }
+        public bool InstantActions { get; private set; }
 
         public void Load()
         {
+            InstantActions = PlayerPrefs.GetInt(Prefix + "InstantActions", 0) != 0;
             MasterVolume = ReadVolume("Master", .8f);
             MusicVolume = ReadVolume("Music", .6f);
             EffectsVolume = ReadVolume("Effects", .8f);
@@ -70,6 +72,11 @@ namespace Yeobaek
             Fullscreen ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed);
 
         public void SetMaster(float value) { MasterVolume = SaveVolume("Master", value); ApplyVolume(); }
+        public void SetInstantActions(bool enabled)
+        {
+            InstantActions = enabled;
+            PlayerPrefs.SetInt(Prefix + "InstantActions", enabled ? 1 : 0);
+        }
         public void SetMusic(float value) { MusicVolume = SaveVolume("Music", value); ApplyVolume(); }
         public void SetEffects(float value) { EffectsVolume = SaveVolume("Effects", value); ApplyVolume(); }
 

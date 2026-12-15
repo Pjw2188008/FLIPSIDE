@@ -369,7 +369,7 @@ namespace Yeobaek
                 if (Preview is ActionPreview a && (a.Pierce || a.Card.Cross || a.Card.id == "pierce") &&
                     (a.Options.Count > 0 || a.Blocked.Count > 0)) ViewedSide = Battle.Player.At.Reverse.side;
             }
-            Refresh();
+            FinishSelection();
         }
 
         public bool AllowsDie(int value) => !InPractice || DieIndex < 0 && value > 0 && value == guide.RequiredDie;
@@ -487,7 +487,7 @@ namespace Yeobaek
             option = -1;
             extraDice.Clear();
             feedback = null;
-            Refresh();
+            FinishSelection();
         }
 
         public void DropDie(string card, int index)
@@ -525,6 +525,7 @@ namespace Yeobaek
                 if (option >= 0 && !AllowsTarget(preview, GetOption(preview, option))) option = -1;
                 if (option >= 0) PlayClick();
                 feedback = option < 0 && preview.Reason.Length == 0 ? () => GameLanguage.Text("강조된 칸을 선택하세요.") : null;
+                if (option >= 0) { FinishSelection(); return; }
             }
             else
             {
@@ -614,6 +615,23 @@ namespace Yeobaek
             feedback = null;
             extraDice.Clear();
             FreeMoveSelected = FreeFlipSelected = AdjustOpen = piercing = false;
+        }
+
+        // Only a deliberate selection can commit an action. Hover, resume and
+        // settings changes must never spend a die.
+        private void FinishSelection()
+        {
+            if (settings.InstantActions && CanApply)
+            {
+                var action = Preview;
+                // Keep Confirm available to stop early on optional multi-die cards.
+                if (action.ExtraTargets <= extraDice.Count || action.Options.Count <= 1 + extraDice.Count)
+                {
+                    ApplySelection();
+                    return;
+                }
+            }
+            Refresh();
         }
 
         public void ApplySelection()

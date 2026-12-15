@@ -9,6 +9,8 @@ namespace Yeobaek
     {
         [SerializeField] private Button resolutionPrevious, resolutionNext, mode, apply, close, language;
         [SerializeField] private TMP_Text resolutionLabel, modeLabel, displayStatus, languageValue;
+        [SerializeField] private Button actionMode;
+        [SerializeField] private TMP_Text actionModeValue;
         [SerializeField] private Slider master, music, effects;
         [SerializeField] private TMP_Text masterValue, musicValue, effectsValue;
         private GameSettings settings;
@@ -33,6 +35,11 @@ namespace Yeobaek
                 GameLanguage.Toggle();
                 RenderDisplay(displayMessage);
                 refreshLanguage();
+            });
+            actionMode.onClick.AddListener(() =>
+            {
+                settings.SetInstantActions(!settings.InstantActions);
+                RenderDisplay(displayMessage);
             });
             apply.onClick.AddListener(ApplyDisplay);
             close.onClick.AddListener(() => closeMenu());
@@ -75,6 +82,7 @@ namespace Yeobaek
             resolutionLabel.text = $"{choices[selected].x} × {choices[selected].y}";
             displayMessage = status;
             languageValue.text = GameLanguage.English ? "English" : "한국어";
+            actionModeValue.text = GameLanguage.Text(settings.InstantActions ? "선택 즉시 실행" : "실행 버튼으로 확인");
             modeLabel.text = GameLanguage.Text(fullscreen ? "전체 화면" : "창 모드");
             bool changed = choices[selected] != settings.DisplaySize || fullscreen != settings.Fullscreen;
             displayStatus.text = GameLanguage.Text(status.Length > 0 ? status : changed ? "화면 적용을 눌러 변경하세요." : "");

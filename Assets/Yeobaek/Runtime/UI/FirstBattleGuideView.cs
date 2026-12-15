@@ -41,7 +41,13 @@ namespace Yeobaek
             gameObject.SetActive(true);
             progress.text = $"{position:00} / {pages.Length + 1 + adjust}   {L.Text(page.heading)}";
             heading.text = action;
-            instructions.text = L.Text(page.instructions);
+            instructions.text = L.Text(rolling || !game.Settings.InstantActions ? page.instructions : guide.Current switch
+            {
+                FirstBattleGuide.Step.Move => "칸을 누르면 바로\n이동합니다.",
+                FirstBattleGuide.Step.Attack => "옆 칸의 적을 누르면\n바로 공격합니다.",
+                FirstBattleGuide.Step.Guard => "카드를 누르면 바로\n보호막을 얻습니다.",
+                _ => page.instructions
+            });
             bool ready = guide.Current == FirstBattleGuide.Step.Ready;
             finish.gameObject.SetActive(ready);
             finish.interactable = ready && game.CanAct;

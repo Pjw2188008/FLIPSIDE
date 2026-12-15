@@ -11,7 +11,7 @@ using UnityEngine.EventSystems;
 
 namespace Yeobaek.Tests
 {
-    public class NotebookPlayTests
+    public class NotebookPlayTests : ActionModeTestsBase
     {
         private bool hadPracticePreference;
         private int practicePreference;

@@ -1,5 +1,11 @@
 {
   "entries": [
+    {"ko":"행동 실행 방식","en":"Action mode"},
+    {"ko":"선택 즉시 실행","en":"Act immediately"},
+    {"ko":"실행 버튼으로 확인","en":"Require Confirm"},
+    {"ko":"칸을 누르면 바로\n이동합니다.","en":"Click a tile to\nmove immediately."},
+    {"ko":"옆 칸의 적을 누르면\n바로 공격합니다.","en":"Click an adjacent\nenemy to attack\nimmediately."},
+    {"ko":"카드를 누르면 바로\n보호막을 얻습니다.","en":"Click the card to\ngain a shield\nimmediately."},
     {"ko":"다음 눈금 · {0}","en":"Next die · {0}"},
     {"ko":"선택 확정을\n누르세요.","en":"Click\nConfirm Dice."},
     {"ko":"눈금 {0} 주사위를\n누르세요.","en":"Click the die\nshowing {0}."},
@@ -1956,8 +1962,8 @@
       "en": "Use the die showing 6\nwith Basic Guard.\n\nAn even die boosts\nyour shield to 6."
     },
     {
-      "ko": "1. 주사위 하나를 고르면 강화되는 카드에 ◆가 켜집니다. 모든 눈금으로 카드의 기본 효과를 사용할 수 있어요.\n\n2. 카드와 대상 칸을 고른 뒤 행동 실행을 누르세요. 주사위를 카드로 끌어도 됩니다. 기본 이동은 주사위 없이 사용할 수 있어요.\n\n3. 주사위 보정으로 미사용 눈금 하나를 ±1 바꿀 수 있어요. 남은 주사위가 있어도 턴을 끝낼 수 있습니다.\n\n작은 지도는 반대 면을 보여 줍니다. 실제로 이동하려면 전환 카드를 쓰세요. 기본 공격의 양면 관통은 반대 면 대응 칸과 주변 네 칸을 공격할 수 있습니다.",
-      "en": "1. Pick a die to see which cards get a boost. Every roll can pay for a card's base effect.\n\n2. Pick a card and a target, then select Confirm. You can drag dice onto cards. Basic Move can be used without a die.\n\n3. Adjust one unused die by ±1 each turn. You can end a turn with dice left.\n\nThe small map previews the other side. Use a flip card to move there. Basic Attack's Pierce can target the matching tile and its four neighbors on the other side."
+      "ko": "1. 주사위 하나를 고르면 강화되는 카드에 ◆가 켜집니다. 모든 눈금으로 카드의 기본 효과를 사용할 수 있어요.\n\n2. 카드와 대상을 고르고 행동 실행을 누르세요. 설정에서 즉시 실행으로 바꿀 수 있어요. 주사위를 카드로 끌어도 됩니다. 기본 이동은 주사위 없이 사용할 수 있어요.\n\n3. 주사위 보정으로 미사용 눈금 하나를 ±1 바꿀 수 있어요. 남은 주사위가 있어도 턴을 끝낼 수 있습니다.\n\n작은 지도는 반대 면을 보여 줍니다. 실제로 이동하려면 전환 카드를 쓰세요. 기본 공격의 양면 관통은 반대 면 대응 칸과 주변 네 칸을 공격할 수 있습니다.",
+      "en": "1. Pick a die to see which cards get a boost. Every roll can pay for a card's base effect.\n\n2. Pick a card and target, then click Confirm. Switch to Act immediately in Settings to skip this step. You can drag dice onto cards. Basic Move can be used without a die.\n\n3. Adjust one unused die by ±1 each turn. You can end a turn with dice left.\n\nThe small map previews the other side. Use a flip card to move there. Basic Attack's Pierce can target the matching tile and its four neighbors on the other side."
     },
     {
       "ko": "이번 턴 주사위를 먼저 확정하세요.",

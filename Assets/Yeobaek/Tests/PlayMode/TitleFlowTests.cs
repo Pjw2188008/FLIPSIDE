@@ -10,7 +10,28 @@ using UnityEngine.UI;
 
 namespace Yeobaek.Tests
 {
-    public sealed class TitleFlowTests
+    public abstract class ActionModeTestsBase
+    {
+        private const string Key = "FLIPSIDE.Settings.InstantActions";
+        private int? previous;
+
+        [SetUp]
+        public void ResetActionMode()
+        {
+            previous = PlayerPrefs.HasKey(Key) ? PlayerPrefs.GetInt(Key) : (int?)null;
+            PlayerPrefs.DeleteKey(Key);
+        }
+
+        [TearDown]
+        public void RestoreActionMode()
+        {
+            if (previous.HasValue) PlayerPrefs.SetInt(Key, previous.Value);
+            else PlayerPrefs.DeleteKey(Key);
+            PlayerPrefs.Save();
+        }
+    }
+
+    public sealed class TitleFlowTests : ActionModeTestsBase
     {
         [UnityTest]
         public IEnumerator TitleSettingsControlVolumeAndDisplaySelections()
@@ -64,7 +85,12 @@ namespace Yeobaek.Tests
         }
 
         [UnityTest]
-        public IEnumerator FirstPageOnlyOpensAfterAllPracticeActions()
+        public IEnumerator FirstPageOnlyOpensAfterAllPracticeActions() => PlayTutorial(false);
+
+        [UnityTest]
+        public IEnumerator InstantActionsSkipOnlyConfirmationSteps() => PlayTutorial(true);
+
+        private IEnumerator PlayTutorial(bool instant)
         {
             yield return SceneManager.LoadSceneAsync("YeobaekTactics");
             var game = Object.FindFirstObjectByType<NotebookGame>();
@@ -75,9 +101,33 @@ namespace Yeobaek.Tests
             game.SetSpeed(4);
             try
             {
+                if (instant)
+                {
+                    Click("TitleSettingsButton");
+                    Assert.That(HasText("ActionModeButton", GameLanguage.Text("실행 버튼으로 확인")), Is.True);
+                    Click("ActionModeButton");
+                    Assert.That(HasText("ActionModeButton", GameLanguage.Text("선택 즉시 실행")), Is.True);
+                    Click("CloseSettingsButton");
+                    game.Settings.Load();
+                }
+                Assert.That(game.Settings.InstantActions, Is.EqualTo(instant));
                 Click("StartButton");
                 yield return Unlocked(game);
                 var heading = GameObject.Find("DraftHeading").GetComponent<TMP_Text>();
+                IEnumerator CompleteAction()
+                {
+                    if (instant)
+                    {
+                        Assert.That(game.SelectedCard, Is.Null);
+                        Assert.That(GameObject.Find("ApplyAction"), Is.Null);
+                    }
+                    else
+                    {
+                        yield return Focused("ApplyAction");
+                        Click("ApplyAction");
+                    }
+                    yield return Unlocked(game);
+                }
                 var confirm = GameObject.Find("ConfirmDraft").GetComponent<Button>();
                 IEnumerator Focused(string name)
                 {
@@ -132,9 +182,7 @@ namespace Yeobaek.Tests
                 Assert.That(game.CanApply, Is.False);
                 yield return Focused("Cell 3,4");
                 ClickCell(3, 4);
-                yield return Focused("ApplyAction");
-                Click("ApplyAction");
-                yield return Unlocked(game);
+                yield return CompleteAction();
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Adjust));
                 Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 4, 1, 6 }));
                 Assert.That(game.RequestEndTurn(), Is.False);
@@ -150,18 +198,16 @@ namespace Yeobaek.Tests
                 yield return Focused("Card 2");
                 Click("Card 2");
                 yield return Focused("Cell 3,3");
+                game.HoverCell(new Cell(0, 2, 2));
+                Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Attack));
                 ClickCell(3, 3);
-                yield return Focused("ApplyAction");
-                Click("ApplyAction");
-                yield return Unlocked(game);
+                yield return CompleteAction();
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Guard));
                 yield return Focused("Die 3");
                 Click("Die 3");
                 yield return Focused("Card 3");
                 Click("Card 3");
-                yield return Focused("ApplyAction");
-                Click("ApplyAction");
-                yield return Unlocked(game);
+                yield return CompleteAction();
                 Assert.That(game.Battle.Player.Shield, Is.EqualTo(6));
                 yield return Focused("EndTurnButton");
                 Click("EndTurnButton");
@@ -181,9 +227,7 @@ namespace Yeobaek.Tests
                 Click("PiercingAttack");
                 yield return Focused("Cell 4,4");
                 ClickCell(4, 4);
-                yield return Focused("ApplyAction");
-                Click("ApplyAction");
-                yield return Unlocked(game);
+                yield return CompleteAction();
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Flip));
                 yield return Focused("Die 2");
                 Click("Die 2");
@@ -191,9 +235,7 @@ namespace Yeobaek.Tests
                 Click("Card 4");
                 yield return Focused("Cell 3,4");
                 ClickCell(3, 4);
-                yield return Focused("ApplyAction");
-                Click("ApplyAction");
-                yield return Unlocked(game);
+                yield return CompleteAction();
                 Assert.That(game.Battle.Player.At.side, Is.EqualTo(1));
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.Threat));
 
@@ -218,6 +260,22 @@ namespace Yeobaek.Tests
                 yield return Unlocked(game);
                 yield return ConfirmDraft(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.None));
+                Click("PauseMenuButton");
+                Click("PauseSettings");
+                Click("ActionModeButton");
+                Click("CloseSettingsButton");
+                Click("ResumeBattle");
+                Assert.That(game.Settings.InstantActions, Is.EqualTo(!instant));
+                Click("Card 1");
+                var destination = game.Preview.Options.First().At.Value;
+                game.ClickCell(destination);
+                if (instant)
+                {
+                    Assert.That(game.Battle.Player.At, Is.Not.EqualTo(destination));
+                    Click("ApplyAction");
+                }
+                yield return Unlocked(game);
+                Assert.That(game.Battle.Player.At, Is.EqualTo(destination));
                 game.ReturnToTitle();
                 Click("TitleTutorialButton");
                 yield return Unlocked(game);
