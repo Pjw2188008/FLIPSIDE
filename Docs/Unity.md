@@ -70,6 +70,7 @@ YeobaekTactics
         │   ├── TopPanel, StageHeader
         │   ├── BoardPanel / AlliedUnits, TwinHealth, MainBoard, FirstBattleTutorial
         │   ├── Sidebar / MiniMapPanel, EnemyInfoPanel, AugmentPanel
+        │   ├── BattleCommands / FrontTab, BackTab, ApplyAction, EndTurnButton
         │   ├── TutorialSpotlight
         │   └── ActionPanel / DiceContainer, CardContainer, TrayEffectTiles
         └── TitlePanel, SettingsPanel, CardRewardPanel, AugmentRewardPanel
@@ -82,7 +83,7 @@ YeobaekTactics
 
 타이틀과 환경 설정은 각각 `Prefabs/UI/FlipsideTitle`과 `Prefabs/UI/FlipsideSettings`에서 수정합니다. 튜토리얼 강조 색과 어둡기는 `BattlePanel → TutorialSpotlight`에서 조절합니다. 전투 중 안내 문구는 `BoardPanel → FirstBattleTutorial`의 Inspector에서, 배경음과 효과음은 `GameSystems → Audio`의 참조에서 바꿀 수 있습니다.
 
-`Assets/Yeobaek/Data/Catalog.asset`의 **Dice Per Turn**과 **Tactics**에서 주사위 후보·확정 개수, 증강의 증가량, 무료 이동, 보정, 뒤집기 제한을 편집합니다. 조작 버튼과 안내 텍스트는 전투 씬의 `ActionPanel`에서 편집합니다. [주사위 선택 및 피해 강화](DiceDraft.md) · [직전 카드·증강 개편표](CombatOverhaul.md)
+`Assets/Yeobaek/Data/Catalog.asset`의 **Dice Per Turn**과 **Tactics**에서 주사위 후보·확정 개수, 증강의 증가량, 무료 이동, 보정, 뒤집기 제한을 편집합니다. 전투 씬의 `BattlePanel → BattleCommands`에서 앞뒷면 탭, 이동·공격·전환 방식, 선택 취소, 행동 실행, 턴 종료 버튼을 편집합니다. 방식별 버튼은 같은 자리를 번갈아 사용합니다. 주사위·카드·턴 안내는 `ActionPanel`에서 편집합니다. [주사위 선택 및 피해 강화](DiceDraft.md) · [직전 카드·증강 개편표](CombatOverhaul.md)
 
 | 편집 대상 | Unity에서 수정하는 위치 |
 |---|---|

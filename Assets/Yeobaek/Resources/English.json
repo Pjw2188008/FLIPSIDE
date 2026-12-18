@@ -1,5 +1,6 @@
 {
   "entries": [
+    {"ko":"적을 눌러 범위 확인","en":"Click a foe for range"},
     {"ko":"행동 실행 방식","en":"Action mode"},
     {"ko":"선택 즉시 실행","en":"Act immediately"},
     {"ko":"실행 버튼으로 확인","en":"Require Confirm"},

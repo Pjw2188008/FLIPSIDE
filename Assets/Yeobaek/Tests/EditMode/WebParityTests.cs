@@ -139,7 +139,7 @@ namespace Yeobaek.Tests
         }
 
         [TestCase(7, 3)]
-        [TestCase(11, 2)]
+        [TestCase(11, 3)]
         public void BossSummonForecastCanBeBlockedAndEndsWithTheBoss(int page, int round)
         {
             var battle = EnterSecondStage("shooter");

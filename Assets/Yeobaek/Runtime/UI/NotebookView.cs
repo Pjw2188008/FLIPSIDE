@@ -38,7 +38,7 @@ namespace Yeobaek
         [Serializable] private class Tray
         {
             public TMP_Text diceCount, cardCount, turnStatus, prediction, cardBrief;
-            public RectTransform dice, cards, cardTooltip;
+            public RectTransform dice, cards, cardTooltip, commands;
             public NotebookDie diePrefab;
             public NotebookItem cardPrefab, slotPrefab;
             public Button end, cancel, apply, normal, pierce, freeMove, diceMove;
@@ -361,6 +361,7 @@ namespace Yeobaek
             page.status.text = s.Player.At.side == side ? L.Text("캐릭터가 있는 면") : L.Format("열람 중 · 캐릭터는 {0}", L.Side(s.Player.At.side));
             if (s.Phase == Phase.Battle && s.ReadyFlipAttackBonus > 0 && s.Player.At.side == side)
                 page.status.text = L.Format("전환 공격 준비 · 피해 +{0}", s.ReadyFlipAttackBonus);
+            page.status.text = L.Side(side) + "   ·   " + page.status.text;
             page.mapSide.text = L.Side(1 - side);
             var mirror = s.Player.At.Reverse;
             string restriction = L.RuleMessage(s.FlipRestriction);
@@ -448,7 +449,7 @@ namespace Yeobaek
                 NotebookGame.ThreatMode.Movement => "황색 · 이동 범위와 칸 수",
                 NotebookGame.ThreatMode.AfterMove => "붉은 점선 · 이동하면 닿는 칸",
                 NotebookGame.ThreatMode.All => "붉은색 · 전체 적의 공격 위협",
-                _ => "적을 선택해 범위를 확인하세요."
+                _ => "적을 눌러 범위 확인"
             });
             var living = s.Alive.ToArray();
             for (int i = 0; i < living.Length; i++)

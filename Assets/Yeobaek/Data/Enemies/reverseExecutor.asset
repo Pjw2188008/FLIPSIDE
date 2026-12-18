@@ -19,7 +19,7 @@ MonoBehaviour:
     pattern: eye
     ai: reverseExecutor
     hp: 20
-    damage: 4
+    damage: 3
     movement: 1
     range: 3
     shield: 0

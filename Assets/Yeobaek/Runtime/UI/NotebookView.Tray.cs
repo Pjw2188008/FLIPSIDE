@@ -151,7 +151,11 @@ namespace Yeobaek
             float height = label.GetPreferredValues(label.text, label.rectTransform.rect.width, Mathf.Infinity).y;
             tip.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Ceil(height) - label.rectTransform.sizeDelta.y);
             float half = tip.rect.width * .5f;
-            tip.localPosition = new Vector3(Mathf.Clamp(point.x, parent.rect.xMin + half, parent.rect.xMax - half), point.y + 10f);
+            // 카드와 전장 사이의 조작 바를 가리지 않도록 같은 좌표계에서 위쪽 경계를 비교한다.
+            var commands = tray.commands;
+            var barTop = parent.InverseTransformPoint(commands.TransformPoint(commands.rect.max));
+            tip.localPosition = new Vector3(Mathf.Clamp(point.x, parent.rect.xMin + half, parent.rect.xMax - half),
+                Mathf.Max(point.y, barTop.y) + 8f);
         }
 
         private void RenderShift(Battle s, AugmentEffect effect, Button button, TMP_Text label)

@@ -55,7 +55,7 @@ MonoBehaviour:
     x: 4
     y: 5
     shield: 3
-  summonInterval: 2
+  summonInterval: 3
   summonLimit: 4
   bossWaves:
   - front:

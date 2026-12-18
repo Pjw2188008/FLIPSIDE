@@ -143,6 +143,7 @@ namespace Yeobaek.Tests
                     Assert.That(overlay.transform.GetSiblingIndex(), Is.EqualTo(overlay.transform.parent.childCount - 1));
                     Canvas.ForceUpdateCanvases();
                     CheckSpotlight(overlay);
+                    if (overlay.Target.parent.name == "BattleCommands") CheckCommandLayout();
                     foreach (var text in GameObject.Find("FirstBattleTutorial").GetComponentsInChildren<TMP_Text>())
                     {
                         text.ForceMeshUpdate();
@@ -441,6 +442,11 @@ namespace Yeobaek.Tests
                 Assert.That(HasText("BattleCardBrief", GameLanguage.Text("자신에게 보호막을 씌웁니다.")), Is.True);
                 var tip = GameObject.Find("ActionCardTooltip");
                 Assert.That(tip.GetComponentsInChildren<Graphic>().All(g => !g.raycastTarget), Is.True);
+                CheckCommandLayout();
+                var tooltip = (RectTransform)tip.transform;
+                var bar = GameObject.Find("BattleCommands").GetComponent<RectTransform>();
+                Assert.That(tooltip.TransformPoint(tooltip.rect.min).y, Is.GreaterThan(bar.TransformPoint(bar.rect.max).y),
+                    "Card descriptions must clear the action buttons.");
                 float guardX = tip.transform.position.x;
                 guardItem.OnPointerExit(null);
                 Assert.That(tip.activeSelf, Is.False);
@@ -718,6 +724,26 @@ namespace Yeobaek.Tests
 
         private static bool HasText(string root, string text)
             => GameObject.Find(root).GetComponentsInChildren<TMP_Text>(true).Any(label => label.text.Contains(text));
+
+        private static void CheckCommandLayout()
+        {
+            var bar = GameObject.Find("BattleCommands").GetComponent<RectTransform>();
+            var board = GameObject.Find("MainBoard").GetComponent<RectTransform>();
+            var tray = GameObject.Find("ActionPanel").GetComponent<RectTransform>();
+            var buttons = bar.GetComponentsInChildren<Button>()
+                .Select(button => (RectTransform)button.transform).OrderBy(rect => rect.position.x);
+            float previousRight = bar.rect.xMin;
+            foreach (var rect in buttons)
+            {
+                var min = bar.InverseTransformPoint(rect.TransformPoint(rect.rect.min));
+                var max = bar.InverseTransformPoint(rect.TransformPoint(rect.rect.max));
+                Assert.That(min.x, Is.GreaterThanOrEqualTo(previousRight), rect.name);
+                Assert.That(max.x, Is.LessThanOrEqualTo(bar.rect.xMax), rect.name);
+                Assert.That(rect.TransformPoint(rect.rect.max).y, Is.LessThan(board.TransformPoint(board.rect.min).y), rect.name);
+                Assert.That(rect.TransformPoint(rect.rect.min).y, Is.GreaterThan(tray.TransformPoint(tray.rect.max).y), rect.name);
+                previousRight = max.x;
+            }
+        }
 
         private static void CheckSpotlight(TutorialSpotlight overlay)
         {
