@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 효과 수치 목록을 정해진 수의 표시 칸에 배치한다.
     public sealed class EffectTiles : MonoBehaviour
     {
         [SerializeField] private TMP_Text[] values;

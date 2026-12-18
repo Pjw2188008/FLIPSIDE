@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 전장 한 칸에 지형의 외형을 표시한다.
     public sealed class TerrainView : MonoBehaviour
     {
         [SerializeField] private TMP_Text symbol;

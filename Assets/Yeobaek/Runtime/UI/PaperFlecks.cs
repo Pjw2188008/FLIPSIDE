@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 종이와 잉크 파편을 UI 메시로 그린다.
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class PaperFlecks : MaskableGraphic
     {

@@ -4,8 +4,10 @@ using System.Linq;
 
 namespace Yeobaek
 {
+    // 일반 전투의 장애물과 적 위치를 페이지별 시드로 변형한다.
     public sealed partial class Battle
     {
+        // 일반 전투에만 변형을 적용한다. 같은 시드로 배치를 재현해도 주사위와 보상 추첨은 달라지지 않는다.
         private Placement[] VaryEncounter(Placement[] foes, Cell[] starts)
         {
             if (foes.Length == 0 || foes.Any(foe => IsBossType(Rules.Enemy(foe.kind)))) return foes;

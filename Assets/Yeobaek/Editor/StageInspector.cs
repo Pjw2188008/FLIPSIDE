@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 페이지 에셋의 앞면과 뒷면을 모눈판에서 편집하게 한다.
     [CustomEditor(typeof(StageAsset))]
     internal sealed class StageInspector : Editor
     {

@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 유닛 그림, 체력과 상태 표시를 실제 전투 상태에 맞춘다.
     public sealed class UnitView : MonoBehaviour
     {
         [SerializeField] private Image artwork, weakness, active;

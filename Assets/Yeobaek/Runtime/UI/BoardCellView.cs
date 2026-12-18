@@ -7,6 +7,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 한 칸의 지형과 상태 표시를 갱신하고 포인터 입력을 전달한다.
     public sealed class BoardCellView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         [SerializeField] private Button button;

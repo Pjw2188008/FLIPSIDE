@@ -11,6 +11,7 @@ using UnityEngine.EventSystems;
 
 namespace Yeobaek.Tests
 {
+    // 게임 씬에서 주사위·카드·대상 입력과 턴 재생을 검증한다.
     public class NotebookPlayTests : ActionModeTestsBase
     {
         private bool hadPracticePreference;

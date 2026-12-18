@@ -6,6 +6,7 @@ using L = Yeobaek.GameLanguage;
 
 namespace Yeobaek
 {
+    // 튜토리얼의 진행도, 현재 지시문, 보충 설명과 완료 버튼을 표시한다.
     public sealed class FirstBattleGuideView : MonoBehaviour
     {
         [SerializeField] private TMP_Text progress, heading, instructions;

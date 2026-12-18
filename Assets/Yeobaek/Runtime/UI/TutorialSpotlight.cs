@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 다음 클릭 대상과 안내판을 제외한 화면을 어둡게 덮는다.
     // Draw the shade in canvas coordinates so scaling, letterboxing and grid layout
     // affect the hole and its actual button identically.
     public sealed class TutorialSpotlight : MaskableGraphic

@@ -7,6 +7,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 전장 한 면의 타일과 유닛, 범위 표시를 좌표에 맞춰 배치한다.
     public sealed class BattleBoardView : MonoBehaviour
     {
         [Serializable] private class MarkerPrefab { public Marker marker; public RangeView prefab; }
@@ -104,6 +105,7 @@ namespace Yeobaek
         public RectTransform CellRect(Cell q) => (RectTransform)View(q).transform;
         private Vector3 Center(Cell q) => View(q).Rect.TransformPoint(View(q).Rect.rect.center);
 
+        // 한 면의 타일과 유닛을 갱신한다. 메인 보드와 미니맵은 같은 전투 상태를 서로 다른 면에서 읽는다.
         public void Render(NotebookGame controller, int side, ActionPreview preview, Target target, Enemy focus)
         {
             face = side;

@@ -4,6 +4,7 @@ using NUnit.Framework;
 
 namespace Yeobaek.Tests
 {
+    // 주사위 확정 전후에 허용되는 입력과 다음 턴의 초기화를 검증한다.
     public sealed class DiceDraftTests
     {
         [Test]

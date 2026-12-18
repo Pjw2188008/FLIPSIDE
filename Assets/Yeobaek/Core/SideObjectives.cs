@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace Yeobaek
 {
+    // 페이지별 승리 조건과 양면 연결 지점, 보스의 부하 소환을 처리한다.
     public sealed partial class Battle
     {
         private readonly List<Placement> plannedSummons = new List<Placement>();

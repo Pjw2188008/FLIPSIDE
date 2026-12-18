@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace Yeobaek
 {
+    // 면과 좌표를 기준으로 칸의 점유 상태와 이동·공격 경로를 조회한다.
     public sealed partial class Battle
     {
         private static readonly (int x, int y)[] Directions = { (0, -1), (1, 0), (0, 1), (-1, 0) };
@@ -59,6 +60,7 @@ namespace Yeobaek
             return paths;
         }
 
+        // 대상까지의 직선 경로에서 공격을 가로막는 칸을 확인한다.
         private bool ClearRay(Cell a, Cell b)
         {
             int x = a.x, y = a.y, ix = 0, iy = 0;

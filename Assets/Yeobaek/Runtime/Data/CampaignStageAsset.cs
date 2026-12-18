@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 스테이지의 페이지 순서와 영입 후보, 파티 규칙을 묶는다.
     [CreateAssetMenu(menuName = "여백 전술/공책")]
     public sealed class CampaignStageAsset : ScriptableObject
     {

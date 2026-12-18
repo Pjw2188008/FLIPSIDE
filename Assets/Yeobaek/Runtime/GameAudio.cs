@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 메뉴 음악과 전투 효과음을 재생하고 채널별 음량을 적용한다.
     public sealed class GameAudio : MonoBehaviour
     {
         [SerializeField] private AudioSource musicSource, effectsSource;

@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace Yeobaek
 {
+    // 적의 이동과 공격 후보를 평가하고 플레이어에게 보여 줄 위협 범위를 구한다.
     public sealed partial class Battle
     {
         private class Charge
@@ -143,6 +144,7 @@ namespace Yeobaek
             return attack;
         }
 
+        // 쌍둥이 보스의 공격 예고를 함께 준비해 두 면의 패턴을 조율한다.
         private void PrepareTwinAttacks()
         {
             ResonanceCancelled = false;
@@ -387,6 +389,7 @@ namespace Yeobaek
                 new HashSet<Cell>(reserved.Where(kv => kv.Key != e.Id).Select(kv => kv.Value));
         }
 
+        // 현재 공격할 수 있는 칸과 이동 후 닿는 칸을 구분해 적 정보 화면에 전달한다.
         public Danger EnemyRanges(Enemy e)
         {
             var result = new Danger();
@@ -495,6 +498,7 @@ namespace Yeobaek
             return approach == null ? MakePlan(at) : MakePlan(at, approach.Path, movement: "공격 위치 확보");
         }
 
+        // 각 생존 아군을 대상으로 행동 후보를 비교해 이번에 수행할 계획을 선택한다.
         private Plan DecideAgainstParty(Enemy enemy, HashSet<Cell> held)
         {
             var at = enemy.At;

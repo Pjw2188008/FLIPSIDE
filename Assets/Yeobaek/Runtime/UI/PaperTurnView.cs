@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 전환 전 화면을 캡처해 휘어지는 종이처럼 표시한다.
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class PaperTurnView : MaskableGraphic
     {
@@ -70,6 +71,7 @@ namespace Yeobaek
             snapshot = null;
         }
 
+        // 화면 캡처를 여러 구간으로 나눠 전환 진행도에 따라 종이의 굴곡과 명암을 그린다.
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();

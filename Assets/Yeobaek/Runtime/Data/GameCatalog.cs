@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 에셋을 ID로 찾고 새 게임에서 독립적으로 사용할 규칙을 만든다.
     [CreateAssetMenu(menuName = "여백 전술/게임 데이터 모음")]
     public sealed class GameCatalog : ScriptableObject
     {
@@ -36,6 +37,7 @@ namespace Yeobaek
             return secondary ? page?.OtherEffect : page?.MapEffect;
         }
 
+        // 새 판에 넘길 규칙을 복사해 카드 조건이나 연습용 설정 변경이 원본 에셋에 남지 않게 한다.
         public Rules CreateRules()
         {
             var rules = new Rules

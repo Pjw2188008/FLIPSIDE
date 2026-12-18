@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace Yeobaek
 {
+    // 한 판의 파티, 공용 주사위, 보상과 페이지 진행 상태를 소유한다.
     public sealed partial class Battle
     {
         public readonly Rules Rules;
@@ -36,6 +37,7 @@ namespace Yeobaek
         public bool DraftPending => rolledDice.Length > 0;
         public bool CanPlay => Phase == Phase.Battle && !DraftPending && !ChoosingReroll;
 
+        // 같은 눈금도 슬롯이 다르면 별개다. 후보의 원래 순서를 유지한 채 선택한 슬롯만 남긴다.
         public bool ConfirmDice(IEnumerable<int> selected)
         {
             if (Phase != Phase.Battle || !DraftPending || selected == null) return false;
@@ -197,6 +199,7 @@ namespace Yeobaek
             return new Enemy { At = at, Home = at, Id = id, Type = type, Max = type.hp, Hp = type.hp, Shield = type.shield };
         }
 
+        // 페이지의 시작 좌표와 배치를 준비한 다음 첫 턴의 예고와 주사위를 만든다.
         public void StartStage(int index = 0)
         {
             if (Stats.Start == default) Stats.Start = DateTime.UtcNow;
@@ -239,6 +242,7 @@ namespace Yeobaek
             BeginTurn();
         }
 
+        // 아군별 사용 기록과 파티 공용 보정 횟수를 각각 초기화한다.
         private void BeginTurn()
         {
             reserved = null;
@@ -384,6 +388,7 @@ namespace Yeobaek
             Emit("heal", ally.At, gain);
         }
 
+        // 조작 중인 유닛의 생존과 파티 전체의 패배를 구분해 다음 상태를 결정한다.
         private bool CheckResult(bool completedRound = false, bool forceWin = false)
         {
             var survivor = LivingAllies.FirstOrDefault();
@@ -422,6 +427,7 @@ namespace Yeobaek
             return true;
         }
 
+        // 대기 중인 보상을 순서대로 꺼낸다. 카드와 증강이 함께 있는 페이지도 이 경로를 쓴다.
         private void NextReward()
         {
             Choices.Clear();
@@ -526,6 +532,7 @@ namespace Yeobaek
         }
 
 #if UNITY_EDITOR
+        // 에디터의 스테이지·페이지 번호를 전체 캠페인에서 쓰는 페이지 인덱스로 변환한다.
         public bool StartDeveloperPage(int chapterIndex, int pageIndex, string recruitId)
         {
             if (Phase != Phase.Title || chapterIndex < 0 || pageIndex < 0) return false;

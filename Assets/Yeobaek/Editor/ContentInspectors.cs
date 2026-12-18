@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 카드·증강·적의 종류에 맞춰 Inspector 편집 항목을 구성한다.
+
+    /// <summary>여러 Inspector가 공통으로 사용하는 식별자와 선택 입력란이다.</summary>
     internal static class ContentFields
     {
         public static void Show(SerializedProperty root, string field, string label, bool expanded = false)
@@ -28,6 +31,7 @@ namespace Yeobaek
         }
     }
 
+    /// <summary>카드 종류에 맞는 효과와 강화 항목을 표시한다.</summary>
     [CustomEditor(typeof(CardAsset))]
     internal sealed class CardInspector : Editor
     {
@@ -74,6 +78,7 @@ namespace Yeobaek
         }
     }
 
+    /// <summary>증강의 발동 방식에 필요한 항목을 표시한다.</summary>
     [CustomEditor(typeof(AugmentAsset))]
     internal sealed class AugmentInspector : Editor
     {
@@ -98,6 +103,7 @@ namespace Yeobaek
         }
     }
 
+    /// <summary>적의 행동 유형과 능력치 편집을 연결한다.</summary>
     [CustomEditor(typeof(EnemyAsset))]
     internal sealed class EnemyInspector : Editor
     {

@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace Yeobaek
 {
+    // 공책의 지배자가 예고한 명령과 거점 이동을 관리한다.
     public sealed partial class Battle
     {
         // The cells are a snapshot. Only the survival of the designated unit is checked again.
@@ -23,6 +24,7 @@ namespace Yeobaek
             strongholdIndex = 0;
         }
 
+        // 예고한 명령의 기준점을 저장해 이후 유닛이 밀려도 예고 위치가 따라가지 않게 한다.
         private void ForecastCommand()
         {
             var boss = Alive.FirstOrDefault(e => e.Commander);
@@ -106,6 +108,7 @@ namespace Yeobaek
             }
         }
 
+        // 명령이 발동할 때까지 남아 있는 대상을 기준으로 효과를 처리한다.
         private IEnumerable<TurnFrame> ExecuteCommand(Enemy boss, int total)
         {
             TurnFrame Frame(string kind, Cell at, Cell? from = null, Cell[] tiles = null) =>

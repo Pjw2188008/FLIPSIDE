@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 턴 시작의 주사위 후보 목록과 선택 개수, 확정 버튼을 관리한다.
     public sealed class DiceDraftView : MonoBehaviour
     {
         [SerializeField] private TMP_Text heading, count;

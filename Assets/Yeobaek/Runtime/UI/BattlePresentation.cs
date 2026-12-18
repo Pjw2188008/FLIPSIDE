@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 페이지와 전투 연출에 쓰는 Inspector 설정을 모은다.
     [CreateAssetMenu(menuName = "FLIPSIDE/전투 연출")]
     public sealed class BattlePresentation : ScriptableObject
     {

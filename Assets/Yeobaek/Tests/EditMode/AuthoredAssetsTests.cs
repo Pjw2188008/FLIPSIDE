@@ -9,6 +9,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek.Tests
 {
+    // 실제 Unity 에셋이 의도한 전투 규칙으로 변환되는지 검증한다.
     public sealed class AuthoredAssetsTests
     {
         [Test]

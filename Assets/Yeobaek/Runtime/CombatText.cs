@@ -2,6 +2,7 @@ using L = Yeobaek.GameLanguage;
 
 namespace Yeobaek
 {
+    // 전투 규칙의 수치와 조건을 카드·증강에 표시할 문구로 바꾼다.
     public static class CombatText
     {
         public static string Condition((DieCondition kind, int face) condition) => condition.kind switch

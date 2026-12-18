@@ -10,6 +10,9 @@ using UnityEngine.UI;
 
 namespace Yeobaek.Tests
 {
+    // 타이틀에서 튜토리얼과 본편으로 이어지는 UI 흐름을 검증한다.
+
+    /// <summary>실행 방식 설정을 테스트마다 격리하고 종료 후 원래 값으로 복구한다.</summary>
     public abstract class ActionModeTestsBase
     {
         private const string Key = "FLIPSIDE.Settings.InstantActions";

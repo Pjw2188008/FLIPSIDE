@@ -4,12 +4,19 @@ using System.Linq;
 
 namespace Yeobaek
 {
+    // 지도 효과마다 예고 칸, 발동 시점, 적용 중인 칸을 별도로 추적한다.
     public enum MapEffectKind { Ink, Fold, Tear, Pressure, Storm, Blessing }
+
+    /// <summary>지도 효과를 예고, 적용, 제거 대기, 제거 상태로 나눈다.</summary>
     public enum MapMark { Active, Forecast, Pending, Removed }
 
+    /// <summary>한 번의 지도 효과가 함께 적용되는 칸 묶음이다.</summary>
     [Serializable] public sealed class MapZone { public Cell[] cells = Array.Empty<Cell>(); }
+
+    /// <summary>효과가 적용될 면과 행 또는 열을 지정한다.</summary>
     [Serializable] public sealed class MapLine { public int side, index; public bool column; }
 
+    /// <summary>효과의 공통 설정에 페이지별 배치를 결합한다.</summary>
     [Serializable]
     public sealed class MapEffectRules
     {
@@ -134,6 +141,7 @@ namespace Yeobaek
 
         private bool MapPreventsEntry(Cell q) => mapRemoved.Contains(q) || mapPending.Contains(q);
 
+        // 찢어질 칸을 점유하던 유닛이 떠난 뒤에 제거할 수 있는지 다시 검사한다.
         private void FinishPendingTears()
         {
             foreach (var q in mapPending.Where(q => FoeAt(q) == null && AllyAt(q) == null).ToArray())
@@ -150,6 +158,7 @@ namespace Yeobaek
             }
         }
 
+        // 같은 턴에 발동하는 효과도 페이지에 설정된 레이어 순서대로 처리한다.
         private void ResolveMapRound()
         {
             foreach (var layer in layers) ResolveMapLayer(layer);

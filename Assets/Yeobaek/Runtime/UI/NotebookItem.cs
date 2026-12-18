@@ -6,6 +6,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 카드와 목록 항목에 공통으로 쓰는 입력과 외형을 묶는다.
     public sealed class NotebookItem : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDropHandler
     {
         [SerializeField] private Button button;

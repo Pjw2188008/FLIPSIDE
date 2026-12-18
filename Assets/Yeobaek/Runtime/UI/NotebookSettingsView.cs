@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 타이틀과 전투에서 공유하는 환경 설정 창을 제어한다.
     public sealed class NotebookSettingsView : MonoBehaviour
     {
         [SerializeField] private Button resolutionPrevious, resolutionNext, mode, apply, close, language;

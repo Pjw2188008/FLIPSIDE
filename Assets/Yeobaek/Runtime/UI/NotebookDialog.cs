@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 보상·장착·결과 창이 공유하는 화면 요소를 Inspector에서 연결한다.
     public sealed class NotebookDialog : MonoBehaviour
     {
         [SerializeField] private TMP_Text title, subtitle, detail;

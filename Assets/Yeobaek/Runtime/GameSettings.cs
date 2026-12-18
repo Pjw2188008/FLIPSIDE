@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 화면, 음량과 행동 실행 방식에 대한 사용자의 선택을 저장하고 복원한다.
     public sealed class GameSettings : MonoBehaviour
     {
         private const string Prefix = "FLIPSIDE.Settings.";

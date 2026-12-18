@@ -6,6 +6,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 사용할 주사위 하나의 눈금과 선택·소모 표시를 그리고 드래그 입력을 받는다.
     public sealed class NotebookDie : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] private Button button;

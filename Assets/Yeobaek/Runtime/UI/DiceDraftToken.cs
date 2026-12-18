@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 턴 시작에 제시되는 후보 주사위 한 개의 선택과 강조를 처리한다.
     public sealed class DiceDraftToken : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
     {
         [SerializeField] private Button button;

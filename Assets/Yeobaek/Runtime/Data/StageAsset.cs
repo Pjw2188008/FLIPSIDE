@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 한 페이지의 양면 배치, 목표, 지형, 소환과 보상을 편집한다.
     [CreateAssetMenu(menuName = "여백 전술/스테이지")]
     public sealed class StageAsset : ScriptableObject
     {

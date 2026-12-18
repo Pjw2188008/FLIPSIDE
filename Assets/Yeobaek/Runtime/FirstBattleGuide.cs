@@ -1,5 +1,6 @@
 namespace Yeobaek
 {
+    // 첫 전투에서 허용할 행동과 다음 연습 단계로 넘어가는 조건을 관리한다.
     public sealed class FirstBattleGuide
     {
         public const string CompletedKey = "FLIPSIDE.Tutorial.CoreTraining.v2";

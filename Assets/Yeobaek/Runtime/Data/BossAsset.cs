@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 첫 스테이지 보스의 패턴과 페이즈별 실행 순서를 설정한다.
     [CreateAssetMenu(menuName = "여백 전술/보스 패턴")]
     public sealed class BossAsset : ScriptableObject
     {

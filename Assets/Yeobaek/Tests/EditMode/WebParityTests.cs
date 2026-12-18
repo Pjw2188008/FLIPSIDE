@@ -7,6 +7,9 @@ using UnityEngine;
 
 namespace Yeobaek.Tests
 {
+    // 실제 카탈로그에서 만든 전투로 캠페인 진행과 보스 규칙을 검증한다.
+
+    /// <summary>실제 카탈로그에서 테스트용 전투를 만드는 공통 준비 코드다.</summary>
     internal static class AuthoredBattle
     {
         public static GameCatalog Catalog()
@@ -15,6 +18,7 @@ namespace Yeobaek.Tests
         public static Rules Rules() => Catalog().CreateRules();
     }
 
+    /// <summary>캠페인 페이지 전환과 보스 패턴을 규칙 수준에서 확인한다.</summary>
     public sealed class CampaignTests
     {
         private static Battle ReachBossRound(int page, int round)

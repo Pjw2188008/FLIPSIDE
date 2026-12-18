@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 지도 효과의 발동 규칙과 예고·발동 시 사용할 그림 및 색상을 연결한다.
     [CreateAssetMenu(menuName = "여백 전술/맵 효과")]
     public sealed class MapEffectAsset : ScriptableObject
     {

@@ -5,6 +5,7 @@ using NUnit.Framework;
 
 namespace Yeobaek.Tests
 {
+    // 각 카드와 눈금 조합에 대해 강화 결과와 실제 실행을 비교한다.
     public sealed class CardEnhancementTests
     {
         // ID, boosting faces, base value, boosted value (null for roll-based damage).

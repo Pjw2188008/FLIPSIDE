@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace Yeobaek
 {
+    // 적의 한 턴을 실행 순서대로 진행하고 단계마다 연출에 필요한 결과를 반환한다.
     public sealed partial class Battle
     {
         public Cell? EnemyPushPreview(Enemy enemy, Cell target) =>
@@ -34,6 +35,7 @@ namespace Yeobaek
             return attack.Tiles.Where(legal.Contains).ToArray();
         }
 
+        // 호출자가 다음 프레임을 요청할 때까지 진행을 멈춰 화면과 판정이 같은 순서를 따르게 한다.
         public IEnumerable<TurnFrame> EnemyTurn()
         {
             if (!CanPlay) yield break;
@@ -233,6 +235,7 @@ namespace Yeobaek
             }
         }
 
+        // 연출이 필요 없는 호출자도 EnemyTurn을 끝까지 순회해 동일한 턴 정산을 거친다.
         public bool EndTurn()
         {
             if (!CanPlay) return false;

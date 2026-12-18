@@ -4,6 +4,9 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 칸에 겹친 지도 효과와 양면 전투 표식을 구별해 그린다.
+
+    /// <summary>양면 전투에서 특정 칸에 덧붙일 표식 종류다.</summary>
     public enum SideMark { Link, Linked, Summon, Stronghold, Transfer, CommandRange }
 
     public sealed class MapTileView : MonoBehaviour

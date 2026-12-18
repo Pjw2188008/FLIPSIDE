@@ -4,6 +4,7 @@ using System.Linq;
 
 namespace Yeobaek
 {
+    // 카드의 대상 후보와 효과를 계산하고 확정된 행동을 전투에 적용한다.
     public sealed partial class Battle
     {
         public bool AtPageLink => Stage.pageLink != null && Player.At == LinkCell(Player.At.side);
@@ -96,6 +97,7 @@ namespace Yeobaek
         public int FlipAttackBonus => Stage.flipAttackBonus > 0 ? Stage.flipAttackBonus : Math.Max(0, Chapter?.flipAttackBonus ?? 0);
         public int ReadyFlipAttackBonus => switched && !Player.FlipAttackSpent ? FlipAttackBonus : 0;
 
+        // 보호막 흡수와 실제 체력 손실을 구분해 미리보기와 피해 적용에 필요한 값을 만든다.
         private Hit PreviewHit(ActionPreview action, Enemy enemy, Cell at)
         {
             bool LowHp(int percent) => enemy.Hp * 100L <= enemy.Max * (long)percent;
@@ -132,6 +134,7 @@ namespace Yeobaek
             return hit;
         }
 
+        // 공격할 수 있는 칸과 각 선택으로 맞는 적을 계산한다. 범위 안의 빈칸과 피해 대상은 다를 수 있다.
         private void DescribeAttack(ActionPreview preview)
         {
             var card = preview.Card;
@@ -180,6 +183,7 @@ namespace Yeobaek
             }
         }
 
+        // 반대 면의 대응 칸과 거기서 맞는 적을 주 공격과 분리해 기록한다.
         private void DescribeEcho(ActionPreview preview, Target target)
         {
             var card = preview.Card;
@@ -280,6 +284,7 @@ namespace Yeobaek
             return action;
         }
 
+        // 카드 선택 중에도 반복 호출된다. 실행할 수 없는 조합은 Reason에 사유를 담아 반환한다.
         public ActionPreview Describe(string id, int index, bool pierce = false, bool freeMove = false, bool freeFlip = false)
         {
             var card = Rules.Card(id);
@@ -359,6 +364,7 @@ namespace Yeobaek
             return preview.Options.Count == 0 ? Fail("현재 사용할 수 있는 대상이 없습니다.") : preview;
         }
 
+        // 표시 이후 전투 상태가 달라질 수 있어 실행 직전에 후보와 추가 주사위를 다시 검사한다.
         public bool Use(string id, int index, int choice = 0, bool pierce = false, bool freeMove = false,
             bool freeFlip = false, IReadOnlyCollection<int> extraDice = null)
         {
@@ -429,6 +435,7 @@ namespace Yeobaek
             return true;
         }
 
+        // 미리 계산한 명중 목록을 순회해 피해와 후속 효과를 전투 상태에 반영한다.
         private void ResolveHits(ActionPreview preview, Target target)
         {
             string id = preview.Card.id;

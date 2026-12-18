@@ -8,6 +8,7 @@ using L = Yeobaek.GameLanguage;
 
 namespace Yeobaek
 {
+    // 전투와 보상·장착 화면에서 카드 수치와 강화 조건을 같은 형식으로 표시한다.
     public sealed class CardFaceView : MonoBehaviour
     {
         public enum Effect { Damage, Shield, Move, Heal, Range, Pierce, Flip, Push, Die, Counter }

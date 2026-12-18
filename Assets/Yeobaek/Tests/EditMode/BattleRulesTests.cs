@@ -5,6 +5,7 @@ using NUnit.Framework;
 
 namespace Yeobaek.Tests
 {
+    // 독립적인 전투 상황에서 카드·적·아군의 규칙을 검증한다.
     public class BattleRulesTests
     {
         private static Cell At(int side, int x, int y) => new Cell(side, x, y);

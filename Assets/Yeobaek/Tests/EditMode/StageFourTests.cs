@@ -3,6 +3,7 @@ using NUnit.Framework;
 
 namespace Yeobaek.Tests
 {
+    // 마지막 스테이지의 중첩 지도 효과와 보스 명령을 검증한다.
     public class StageFourTests
     {
         private static Battle Page(int page, string first = null)

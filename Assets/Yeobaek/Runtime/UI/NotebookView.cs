@@ -9,7 +9,8 @@ using L = Yeobaek.GameLanguage;
 
 namespace Yeobaek
 {
-    public sealed class NotebookView : MonoBehaviour
+    // 게임 상태를 읽어 전장과 메뉴, 안내판 및 선택 창을 갱신한다.
+    public sealed partial class NotebookView : MonoBehaviour
     {
         [Serializable] private class Header
         {
@@ -207,6 +208,7 @@ namespace Yeobaek
             button.targetGraphic.color = on ? tabOn : tabOff;
         }
 
+        // 메뉴와 전장을 갱신한 뒤 배치가 끝난 버튼·칸을 기준으로 튜토리얼 강조 위치를 구한다.
         public void Render()
         {
             var s = game.Battle;
@@ -257,6 +259,7 @@ namespace Yeobaek
             if (dialog != null && current == dialog.gameObject) RenderDialog(s, dialog);
         }
 
+        // 연습 단계와 현재 선택을 함께 확인해 지금 클릭할 조작 요소 하나를 찾는다.
         private void RenderTutorial(Battle s, ActionPreview action)
         {
             if (!game.InPractice || !game.CanAct && !game.CanChooseDice)
@@ -556,143 +559,6 @@ namespace Yeobaek
                 ? L.Format("약점 {0}", L.Side(battle.Turn % 2 == 1 ? 0 : 1)) : "";
         }
 
-        private void RenderTray(Battle s, ActionPreview action, Target target, bool unlocked)
-        {
-            diceDraft.Render();
-            tray.dice.gameObject.SetActive(!s.DraftPending);
-            tray.diceCount.gameObject.SetActive(!s.DraftPending);
-            tray.diceCount.text = $"{s.Dice.Count(n => n > 0)} / {s.Dice.Length}";
-            tray.cardCount.text = $"{s.Loadout.Count} / {s.Rules.loadoutLimit}";
-            float availableWidth = tray.dice.rect.width - diceLayout.spacing * Mathf.Max(0, s.Dice.Length - 1);
-            float scale = s.Dice.Length == 0 ? 1 : Mathf.Min(1, availableWidth / (dieWidth * s.Dice.Length));
-            for (int i = 0; i < s.Dice.Length; i++)
-            {
-                var die = ItemAt(dice, i, tray.diePrefab, tray.dice);
-                die.name = $"Die {i + 1}";
-                die.transform.localScale = Vector3.one * scale;
-                die.Bind(i, s.Dice[i], unlocked && game.AllowsDie(s.Dice[i]), game.DieIndex == i, game.IsDieTarget(i), game.SelectDie);
-            }
-            HideTail(dice, s.Dice.Length);
-            int limit = s.Rules.tactics.AdjustmentLimit;
-            tray.adjustToggle.gameObject.SetActive(!s.DraftPending && !s.ChoosingReroll && (limit > 0 || game.HasAugmentShifts));
-            tray.adjustToggle.interactable = game.CanOpenAdjustment;
-            Select(tray.adjustToggle, game.AdjustOpen);
-            tray.adjustmentCount.gameObject.SetActive(!s.DraftPending && !s.ChoosingReroll && limit > 0);
-            tray.adjustmentCount.text = $"{s.AdjustmentsLeft} / {limit}" + (s.AdjustmentsLeft == 0 ? " · " + L.Text("완료") : "");
-            tray.adjustmentControls.SetActive(!s.DraftPending && !s.ChoosingReroll && (limit > 0 || game.HasAugmentShifts) && game.AdjustOpen);
-            tray.adjustmentDie.gameObject.SetActive(!game.HasAugmentShifts);
-            RenderShift(s, AugmentEffect.LuckShift, tray.luckShift, tray.luckShiftLabel);
-            RenderShift(s, AugmentEffect.GoldShift, tray.goldShift, tray.goldShiftLabel);
-            for (int i = 0; i < tray.rerollChoices.Length; i++)
-            {
-                bool shown = i < s.RerollOptions.Count;
-                tray.rerollChoices[i].gameObject.SetActive(shown);
-                tray.rerollChoices[i].interactable = game.CanResolveReroll;
-                if (shown) tray.rerollFaces[i].text = s.RerollOptions[i].ToString();
-            }
-            tray.adjustmentDie.text = game.DieIndex < 0 ? L.Text("주사위 선택") : $"{s.Dice[game.DieIndex]}";
-            tray.adjustMinus.interactable = game.CanAdjust(-1);
-            tray.adjustPlus.interactable = game.CanAdjust(1);
-            tray.adjustmentMinusLabel.text = $"−{s.Rules.tactics.AdjustmentStep}";
-            tray.adjustmentPlusLabel.text = $"+{s.Rules.tactics.AdjustmentStep}";
-            for (int i = 0; i < s.Loadout.Count; i++)
-            {
-                string id = s.Loadout[i];
-                var asset = game.Catalog.Card(id);
-                var card = s.Rules.Card(id);
-                var item = ItemAt(cards, i, tray.cardPrefab, tray.cards);
-                if (item.name.EndsWith("(Clone)", StringComparison.Ordinal)) item.name = $"Card {i + 1}";
-                item.transform.SetSiblingIndex(i);
-                bool used = s.UsedUp(id);
-                bool available = unlocked && game.CardAvailable(id);
-                bool chosen = game.SelectedCard == id;
-                bool allowed = game.AllowsCard(id);
-                bool enabled = game.CanChooseDice && !game.InPractice || unlocked && !used && allowed &&
-                    (!game.InPractice || game.SelectedCard == null) && (game.DieIndex < 0 || available || chosen);
-                var display = used ? null : chosen ? action : game.CardDisplayPreview(card);
-                string reason = unlocked && game.DieIndex >= 0 && !available ? display?.Reason : null;
-                string status = used ? L.Text("사용 완료") :
-                    unlocked && !allowed ? L.Text("연습 잠금") :
-                    !enabled && !string.IsNullOrEmpty(reason) ? ShortCardReason(card, reason) :
-                    chosen ? L.Text("선택됨") :
-                    id == "move" && s.CanFreeMove ? L.Format("무료 {0}칸", s.FreeMoveDistance) : "";
-                var hit = chosen ? target?.Hits?.FirstOrDefault(h => h.At == game.Hovered) ?? target?.Hits?.FirstOrDefault() : null;
-                BindCard(item, s, card, display, hit, status, used);
-                item.ShowState(false, dim: used, enabled: enabled);
-                item.Clicked = () => game.SelectCard(id);
-                item.Entered = () => game.HoverCard(id);
-                item.Exited = () => game.HoverCard(null);
-                item.DieDropped = die => game.DropDie(id, die);
-            }
-            HideTail(cards, s.Loadout.Count);
-            int empty = Mathf.Max(0, s.Rules.loadoutLimit - s.Loadout.Count);
-            for (int i = 0; i < empty; i++)
-            {
-                var item = ItemAt(slots, i, tray.slotPrefab, tray.cards);
-                item.transform.SetSiblingIndex(s.Loadout.Count + i);
-                item.Bind("· · ·");
-            }
-            HideTail(slots, empty);
-            tray.turnStatus.text = L.Text(s.Phase == Phase.Enemy ? "● 적 턴" : "● 플레이어 턴");
-            tray.end.interactable = game.CanEndTurn;
-            tray.cancel.interactable = unlocked && (game.DieIndex >= 0 || game.SelectedCard != null);
-            bool attack = action?.Card.id == "attack";
-            tray.normal.gameObject.SetActive(attack);
-            tray.pierce.gameObject.SetActive(attack);
-            tray.normal.interactable = !game.InPractice;
-            tray.pierce.interactable = !game.InPractice || game.GuideStep == FirstBattleGuide.Step.Pierce && action?.Pierce == false;
-            Select(tray.normal, action?.Pierce != true);
-            Select(tray.pierce, action?.Pierce == true);
-            bool move = action?.Card.id == "move";
-            tray.freeMove.gameObject.SetActive(move && s.Rules.tactics.freeMove);
-            tray.diceMove.gameObject.SetActive(move && s.Rules.tactics.freeMove);
-            tray.freeMove.interactable = game.CanChooseFreeMove;
-            tray.diceMove.interactable = unlocked && (!game.InPractice || !game.Guide.FreeMovePractice) && !s.UsedUp("move");
-            Select(tray.freeMove, game.FreeMoveSelected);
-            Select(tray.diceMove, !game.FreeMoveSelected);
-            bool flip = action?.Card.Cross == true && s.CanFreeFlip;
-            tray.freeFlip.gameObject.SetActive(flip);
-            tray.diceFlip.gameObject.SetActive(flip);
-            tray.freeFlip.interactable = flip && game.CanChooseFreeFlip(action.Card.id);
-            tray.diceFlip.interactable = flip && unlocked;
-            Select(tray.freeFlip, game.FreeFlipSelected);
-            Select(tray.diceFlip, !game.FreeFlipSelected);
-            tray.effects.Bind(game.DiceTargetTiles(action, target));
-            tray.apply.gameObject.SetActive(game.CanApply);
-            string notice = game.DescribeTarget(action, target);
-            tray.prediction.text = game.InPractice ? "" : notice.Length > 0 ? notice : game.DescribeAction(action);
-        }
-
-        private void RenderCardTooltip(Battle s, ActionPreview action)
-        {
-            var tip = tray.cardTooltip;
-            string id = game.HoveredCard;
-            int index = id == null ? -1 : s.Loadout.IndexOf(id);
-            bool visible = !game.InPractice && index >= 0 && current == null && s.Phase == Phase.Battle && !game.InputLocked;
-            tip.gameObject.SetActive(visible);
-            if (!visible) return;
-
-            var card = (RectTransform)cards[index].transform;
-            var top = card.TransformPoint(new Vector3(card.rect.center.x, card.rect.yMax));
-            var parent = (RectTransform)tip.parent;
-            var point = parent.InverseTransformPoint(top);
-            var label = tray.cardBrief;
-            ShowCardBrief(label, s, id, action?.Card?.id == id && action.Pierce);
-            float height = label.GetPreferredValues(label.text, label.rectTransform.rect.width, Mathf.Infinity).y;
-            tip.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Ceil(height) - label.rectTransform.sizeDelta.y);
-            float half = tip.rect.width * .5f;
-            tip.localPosition = new Vector3(Mathf.Clamp(point.x, parent.rect.xMin + half, parent.rect.xMax - half), point.y + 10f);
-        }
-
-        private void RenderShift(Battle s, AugmentEffect effect, Button button, TMP_Text label)
-        {
-            var augment = s.Rules.augments.FirstOrDefault(a => a.effect == effect && s.Has(a.id));
-            button.gameObject.SetActive(augment != null);
-            button.interactable = game.CanShift(effect);
-            if (augment != null)
-                label.text = s.ShiftAvailable(effect) ? $"{augment.threshold} → {augment.value}" : L.Text("완료");
-        }
-
         private void RenderDialog(Battle s, NotebookDialog current)
         {
             if (current == dialogs.recruit)
@@ -856,173 +722,5 @@ namespace Yeobaek
             if (!choices.TryGetValue(panel, out var rows)) { rows = new List<NotebookItem>(); choices.Add(panel, rows); }
             return rows;
         }
-
-        private void BindCard(NotebookItem item, Battle battle, Card card, ActionPreview preview, Hit hit,
-            string status, bool used = false)
-        {
-            item.Bind(L.Text(card.name), CardType(card), art: game.Catalog.Card(card.id).Artwork, accent: CardAccent(card));
-            item.GetComponent<CardFaceView>().Present(battle, card, preview, hit, status, used);
-        }
-
-        private void LinkCardBrief(NotebookItem item, TMP_Text label, Battle battle, string id)
-        {
-            item.Entered = item.Focused = () =>
-            {
-                inspectedCard = id;
-                ShowCardBrief(label, battle, id);
-            };
-        }
-
-        private static void ShowCardBrief(TMP_Text label, Battle battle, string id, bool pierce = false)
-        {
-            var card = id == null ? null : battle.Rules.Card(id);
-            label.text = card == null ? "" : CardFaceView.Brief(battle, card, pierce);
-        }
-
-        private static string ShortCardReason(Card card, string reason)
-        {
-            if (reason == "미사용 주사위를 선택하세요.") return L.Text("주사위 필요");
-            if (reason == "현재 사용할 수 있는 대상이 없습니다.") return L.Text("대상 없음");
-            if (reason == "이번 턴 이 면에서는 방어 카드가 봉인됐습니다.") return L.Text("방어 봉인");
-            if (reason == "이번 턴 이 면에서는 양면 전환이 봉인됐습니다.") return L.Text("전환 봉인");
-            if (card.Cross) return L.Text("전환 불가");
-            return L.Text("사용 불가");
-        }
-
-        private static string CardType(Card card) => L.Text(card.type switch
-        {
-            "move" => "이동", "attack" => "공격", "guard" => "방어", "flip" => "양면형", _ => "특수"
-        });
-
-        private Color CardAccent(Card card) => card.type switch
-        {
-            "move" => moveAccent, "attack" => attackAccent, "guard" => guardAccent, "flip" => flipAccent, _ => specialAccent
-        };
-
-        public void StartAnimation(TurnFrame frame, BattleEvent[] events, float contact, bool strong)
-        {
-            var profile = presentation;
-            bool enhanced = profile != null && profile.enhanced;
-            var attack = events.FirstOrDefault(e => e.Kind == "attack");
-            Cell? source = frame?.Enemy?.At ?? attack?.From;
-            float impact = attack == null ? 0 : contact;
-            foreach (var board in new[] { page.main, page.mini })
-            {
-                board.ClearEffects();
-                if (enhanced) board.QueueWipes(profile, impact, events.Any(e => e.Kind == "boss"));
-                if (frame?.Kind == "attack")
-                {
-                    if (enhanced && profile.attackMotion) board.QueueLunge(frame.Enemy.Id, frame.From, frame.At, frame.Style == "projectile");
-                    else board.Pulse(frame.Enemy.Id, game.Speed);
-                    AttackEffects(board, frame.Style, frame.From, frame.At, frame.Tiles, contact, strong);
-                }
-                if (frame?.Kind == "guard" && frame.At is Cell guard) board.DrawEffect("guard", guard, null, game.Speed);
-                if (frame?.Kind == "flip" && frame.At is Cell destination) board.DrawEffect("flip", destination, null, game.Speed);
-                foreach (var e in events)
-                {
-                    if (e.Kind == "attack")
-                    {
-                        if (enhanced && profile.attackMotion)
-                            board.QueueLunge(game.Battle.Player.Id, e.From, e.At, e.Detail == "projectile");
-                        AttackEffects(board, e.Detail, e.From, e.At, e.Tiles, contact, strong);
-                    }
-                    else if (e.Kind == "echo" && e.Tiles != null)
-                    {
-                        foreach (var q in e.Tiles) board.DrawEffect("pierce", q, null, game.Speed, delay: contact);
-                    }
-                    else if (e.At is Cell at)
-                    {
-                        string label = e.Kind switch
-                        {
-                            "damage" => $"-{e.Amount}", "heal" => $"+{e.Amount}", "shield" => $"◇ +{e.Amount}",
-                            "absorb" => $"◇ -{e.Amount}", "evade" => L.Text("회피"), _ => null
-                        };
-                        string effect = e.Kind is "summon" or "pageLink" ? "flip" : e.Kind;
-                        bool number = label != null && e.Amount > 0;
-                        float delay = number || e.Kind == "erase" ? impact : 0;
-                        board.DrawEffect(effect, at, label, game.Speed, delay: delay,
-                            duration: enhanced && number ? profile.damageTextSeconds : 0,
-                            textScale: enhanced && number ? profile.damageTextScale : 1, mapKind: e.Detail);
-                        if (!enhanced) continue;
-                        if ((e.Kind is "damage" or "absorb") && profile.reactions) board.QueueReaction(at, source, impact);
-                        if (e.Kind is "damage" or "absorb" or "heal" or "shield")
-                        {
-                            var kind = e.Kind == "heal" ? PaperFlecks.Style.Healing :
-                                e.Kind is "shield" or "absorb" ? PaperFlecks.Style.Shield : PaperFlecks.Style.Graphite;
-                            var ink = e.Kind == "heal" ? profile.heal : kind == PaperFlecks.Style.Shield ? profile.guard : profile.graphite;
-                            board.DrawPaper(profile, at, kind, ink, strong, impact, profile.damageTextSeconds);
-                        }
-                        if (e.Kind == "buff") board.DrawPaper(profile, at, PaperFlecks.Style.Up, profile.guard, false, 0, profile.damageTextSeconds);
-                        if (e.Kind == "mapEffect")
-                        {
-                            var kind = e.Detail == nameof(MapEffectKind.Tear) ? PaperFlecks.Style.Tear :
-                                PaperFlecks.Style.ReverseInk;
-                            board.DrawPaper(profile, at, kind, kind == PaperFlecks.Style.Tear ? profile.paper : profile.reverseInk,
-                                strong, 0, profile.eraseSeconds);
-                        }
-                    }
-                    else if (enhanced && e.Kind == "augment")
-                        board.DrawPaper(profile, game.Battle.Player.At, PaperFlecks.Style.Up, profile.guard, false, 0, profile.damageTextSeconds);
-                }
-                if (enhanced && events.Any(e => e.Kind == "roll"))
-                    foreach (var rule in game.Battle.BossLocks)
-                        foreach (var ally in game.Battle.LivingAllies.Where(ally => ally.At.side == rule.side))
-                            board.DrawPaper(profile, ally.At, PaperFlecks.Style.Down, profile.graphite, false, 0, profile.damageTextSeconds);
-            }
-            if (events.Any(e => e.Kind == "roll"))
-                foreach (var die in dice.Where(d => d.gameObject.activeSelf)) die.Roll(game.Speed);
-            if (events.Any(e => e.Kind == "flip") && (paperTurn == null || !paperTurn.gameObject.activeSelf) &&
-                page.animator != null && page.animator.isActiveAndEnabled && page.animator.runtimeAnimatorController != null)
-            {
-                page.animator.speed = game.Speed;
-                page.animator.Play("Pulse", 0, 0);
-            }
-        }
-
-        private void AttackEffects(BattleBoardView board, string style, Cell? from, Cell? at, Cell[] tiles, float contact, bool strong)
-        {
-            if (tiles == null) return;
-            var profile = presentation;
-            bool enhanced = profile != null && profile.enhanced;
-            if (style == "projectile" && at.HasValue)
-            {
-                float flight = enhanced ? profile.projectileSeconds / Mathf.Max(.5f, profile.attackSpeed) : 0;
-                float launch = enhanced ? Mathf.Max(0, contact - flight) : 0;
-                board.DrawEffect("projectile", at.Value, null, game.Speed, from, launch, flight);
-                if (enhanced)
-                    for (int i = 1; i <= 2; i++)
-                        board.DrawEffect("projectile", at.Value, null, game.Speed, from, launch + i * .025f, flight, alpha: .36f / i);
-            }
-            foreach (var q in tiles)
-            {
-                bool crosses = from.HasValue && from.Value.side != q.side;
-                string effect = style == "projectile" ? "melee" : crosses ? "pierce" : style;
-                if (enhanced || style != "projectile") board.DrawEffect(effect, q, null, game.Speed, delay: contact);
-                if (!enhanced) continue;
-                if (crosses && profile.inkOnReverse)
-                {
-                    var kind = game.Battle.Layer(MapEffectKind.Fold) != null ? PaperFlecks.Style.Fold : PaperFlecks.Style.ReverseInk;
-                    board.DrawPaper(profile, q, kind, profile.reverseInk, strong, contact, profile.damageTextSeconds);
-                    board.DrawPaper(profile, q.Reverse, PaperFlecks.Style.Pencil, profile.reverseInk, false, contact, profile.flashSeconds);
-                }
-                else if (style != "projectile")
-                    board.DrawPaper(profile, q, PaperFlecks.Style.Pencil, profile.graphite, strong, contact, profile.flashSeconds);
-            }
-        }
-
-        public void Animate(TurnFrame frame, BattleEvent movement, float elapsed, float duration, bool strong, float contact)
-        {
-            float progress = Mathf.Clamp01(elapsed / duration);
-            foreach (var board in new[] { page.main, page.mini })
-            {
-                if (frame?.Kind == "move" && frame.From is Cell from && frame.At is Cell at)
-                    board.AnimateMove(frame.Enemy.Id, from, new[] { at }, progress);
-                else if (movement?.Kind == "move" && movement.From is Cell start)
-                    board.AnimateMove(game.Battle.Player.Id, start, movement.Tiles, progress);
-                board.AnimateEffects(elapsed, duration, presentation, strong, contact);
-            }
-        }
-
-        public void ClearEffects() { FinishPage(); page.main.ClearEffects(); page.mini.ClearEffects(); }
     }
 }

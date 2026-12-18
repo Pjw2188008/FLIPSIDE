@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // 선택한 언어와 한국어 원문에 대응하는 영어 번역을 관리한다.
     public static class GameLanguage
     {
         public const string PreferenceKey = "FLIPSIDE.Settings.Language";

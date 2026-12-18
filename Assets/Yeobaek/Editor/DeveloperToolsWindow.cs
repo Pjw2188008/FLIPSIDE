@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace Yeobaek
 {
+    // Unity 재생 중 특정 전투를 열고 주사위와 아군 상태를 조작하는 에디터 창이다.
     internal sealed class DeveloperToolsWindow : EditorWindow
     {
         [SerializeField] private int chapterIndex, pageIndex, recruitIndex = 1;

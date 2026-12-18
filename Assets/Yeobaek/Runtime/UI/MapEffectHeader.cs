@@ -5,6 +5,7 @@ using L = Yeobaek.GameLanguage;
 
 namespace Yeobaek
 {
+    // 전장 상단에 지도 효과의 순서와 다음 발동 정보를 표시한다.
     public sealed class MapEffectHeader : MonoBehaviour
     {
         [SerializeField] private Image icon, firstIcon, secondIcon;

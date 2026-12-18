@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 전투 이펙트 한 개의 위치, 숫자와 투명도를 표시한다.
     public sealed class BattleEffectView : MonoBehaviour
     {
         [SerializeField] private Image art;

@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 namespace Yeobaek
 {
+    // 일시정지 메뉴와 나가기 확인 창의 버튼 상태를 관리한다.
     public sealed class PauseMenuView : MonoBehaviour
     {
         [SerializeField] private GameObject actions, confirmation;
