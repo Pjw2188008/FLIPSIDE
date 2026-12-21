@@ -26,7 +26,7 @@ MonoBehaviour:
     distance: 0
     damage: 2
     range: 1
-    shield: 0
+    shield: 2
     heal: 0
     push: 0
     counterDamage: 0

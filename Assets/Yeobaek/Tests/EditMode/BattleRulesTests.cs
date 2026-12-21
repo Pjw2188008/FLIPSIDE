@@ -284,10 +284,10 @@ namespace Yeobaek.Tests
 
         [TestCase("move", 4, 5)]
         [TestCase("step", 2, 4)]
-        [TestCase("rush", 4, 5)]
+        [TestCase("rush", 4, 6)]
         [TestCase("leap", 3, 3)]
         [TestCase("dodge", 3, 2)]
-        [TestCase("pursue", 4, 5)]
+        [TestCase("pursue", 4, 6)]
         public void MoveCardsUseSharedTargetAndPath(string id, int die, int distance)
         {
             var s = Fixture(id, die);
@@ -300,7 +300,7 @@ namespace Yeobaek.Tests
             Assert.That(s.Player.At, Is.EqualTo(option.At));
             Assert.That(before.Distance(s.Player.At), Is.LessThanOrEqualTo(distance));
             Assert.That(s.Dice[0], Is.Zero);
-            Assert.That(s.Player.Shield, Is.EqualTo(id == "dodge" ? 4 : 0));
+            Assert.That(s.Player.Shield, Is.EqualTo(id switch { "dodge" => 4, "rush" or "pursue" => 1, _ => 0 }));
             if (id == "pursue") Assert.That(s.Player.At.Distance(s.Enemies[0].At), Is.EqualTo(1));
         }
 
@@ -312,10 +312,10 @@ namespace Yeobaek.Tests
         [TestCase("spin", 4, 4)]
         [TestCase("push", 3, 3)]
         [TestCase("finish", 3, 7)]
-        [TestCase("pierce", 4, 1)]
-        [TestCase("pierce", 6, 4)]
+        [TestCase("pierce", 4, 2)]
+        [TestCase("pierce", 6, 5)]
         [TestCase("ink", 5, 5)]
-        [TestCase("shadow", 3, 6)]
+        [TestCase("shadow", 3, 7)]
         public void AttackCardsApplyPreviewDamage(string id, int die, int damage)
         {
             var s = Fixture(id, die);
@@ -331,14 +331,15 @@ namespace Yeobaek.Tests
             int before = enemy.Hp;
             var target = Use(s, id);
             Assert.That(target.Hits[0].Lost, Is.EqualTo(damage));
+            if (id is "shadow" or "pierce") Assert.That(s.Player.Shield, Is.EqualTo(2));
             Assert.That(before - enemy.Hp, Is.EqualTo(damage));
             Assert.That(s.Dice[0], Is.Zero);
             if (id == "push") Assert.That(enemy.At.x, Is.EqualTo(4));
         }
 
         [TestCase("guard", 6, 6)]
-        [TestCase("quickGuard", 2, 6)]
-        [TestCase("wall", 5, 9)]
+        [TestCase("quickGuard", 2, 4)]
+        [TestCase("wall", 5, 6)]
         [TestCase("counter", 2, 2)]
         [TestCase("heal", 3, 0)]
         public void GuardCardsRespectShieldCounterAndBattleLimit(string id, int die, int shield)
@@ -426,14 +427,34 @@ namespace Yeobaek.Tests
             }
             if (id == "deep") enemy.At = s.Player.At.Reverse;
             int before = enemy.Hp;
-            var hit = Use(s, card).Hits.Single();
+            int shieldBefore = s.Player.Shield;
+            var target = Use(s, card);
+            int expected = id switch { "pressure" or "execute" => 2, "deep" or "bleed" => 4, _ => 0 };
+            Assert.That(target.AttackShield, Is.EqualTo(expected));
+            Assert.That(s.Player.Shield - shieldBefore, Is.EqualTo(expected + s.Rules.Card(card).shield));
+            var hit = target.Hits.Single();
             Assert.That(hit.Bonuses.Single().value, Is.EqualTo(bonus));
             Assert.That(before - enemy.Hp, Is.EqualTo(hit.Lost));
         }
 
+        [Test]
+        public void InkPaysOnlyTheStrongestAttackShieldAcrossBothFaces()
+        {
+            var s = Fixture("ink", 6);
+            s.Enemies[1].At = At(1, 2, 4);
+            s.SetAugment("pressure", true);
+            s.SetAugment("deep", true);
+            var target = s.Describe("ink", 0).Options.Single();
+            Assert.That(target.Hits.Count, Is.EqualTo(2));
+            Assert.That(target.AttackShield, Is.EqualTo(4));
+            Assert.That(s.Player.Shield, Is.Zero);
+            Use(s, "ink");
+            Assert.That(s.Player.Shield, Is.EqualTo(6));
+        }
+
         [TestCase("lightStep", 4, 0)]
         [TestCase("stride", 5, 0)]
-        [TestCase("movingGuard", 3, 2)]
+        [TestCase("movingGuard", 3, 1)]
         public void MoveAugments(string id, int distance, int shield)
         {
             var s = Fixture(die: 1);
@@ -444,7 +465,7 @@ namespace Yeobaek.Tests
         }
 
         [TestCase("lightPage", 3, 0)]
-        [TestCase("otherGuard", 0, 3)]
+        [TestCase("otherGuard", 0, 4)]
         public void PageAugments(string id, int remaining, int shield)
         {
             var s = Fixture(die: 3);
@@ -456,7 +477,7 @@ namespace Yeobaek.Tests
             Assert.That(s.Use("flip", 2), Is.False);
         }
 
-        [TestCase("safe", 3, 2)]
+        [TestCase("safe", 3, 1)]
         [TestCase("chance", 4, 0)]
         [TestCase("extra", 3, 0)]
         public void StartAugments(string id, int dice, int shield)
@@ -498,18 +519,18 @@ namespace Yeobaek.Tests
         {
             var s = Fixture(die: 5);
             s.SetAugment("thick", true);
-            Assert.That((s.Player.Max, s.Player.Hp), Is.EqualTo((40, 40)));
+            Assert.That((s.Player.Max, s.Player.Hp), Is.EqualTo((36, 36)));
             s.SetAugment("thick", false);
             Assert.That((s.Player.Max, s.Player.Hp), Is.EqualTo((30, 30)));
             s.SetAugment("film", true);
             Use(s, "guard");
-            Assert.That(s.Player.Shield, Is.EqualTo(5));
+            Assert.That(s.Player.Shield, Is.EqualTo(4));
             s.SetAugment("recovery", true);
             s.Player.Hp = 12;
             s.Enemies[0].Hp = 1;
             s.Enemies[1].Hp = 0;
             Use(s, "attack", die: 2);
-            Assert.That(s.Player.Hp, Is.EqualTo(17));
+            Assert.That(s.Player.Hp, Is.EqualTo(14));
             Assert.That(s.Phase, Is.EqualTo(Phase.Reward));
         }
 
@@ -615,7 +636,7 @@ namespace Yeobaek.Tests
             Assert.That(s.Describe("move", 0).MaxDistance, Is.EqualTo(6));
             Assert.That(s.Use("move", 0, free.Match(s.Player.At.Offset(1, 1)), freeMove: true), Is.True);
             Assert.That(s.Dice[0], Is.EqualTo(1));
-            Assert.That(s.Player.Shield, Is.EqualTo(2));
+            Assert.That(s.Player.Shield, Is.EqualTo(1));
             Assert.That(s.Events.Any(e => e.Detail == "stride"), Is.False);
             var hit = s.Describe("attack", 0).Options.Single().Hits.Single();
             Assert.That(hit.Bonuses, Does.Contain(("momentum", 2)));
@@ -783,6 +804,68 @@ namespace Yeobaek.Tests
             s.EndTurn();
             Assert.That(boss.BossPhase, Is.EqualTo(2));
             Assert.That(s.BossWarning(boss), Is.EqualTo("공책 붕괴"));
+        }
+
+        [Test]
+        public void RewardsSeparateRolesAndRememberCardsAndAugmentsIndependently()
+        {
+            var rules = AuthoredBattle.Rules();
+            rules.stages[1].rewards = Enumerable.Repeat(new[] { "card", "augment" }, 4).SelectMany(pair => pair).ToArray();
+            for (uint seed = 1; seed <= 32; seed++)
+            {
+                var s = new Battle(rules, seed);
+                s.StartStage(1);
+                s.Map.Clear();
+                s.Enemies.Clear();
+                s.Player.At = At(0, 3, 3);
+                var enemy = s.Spawn("slime", At(0, 4, 3), 0);
+                enemy.Hp = 1;
+                s.Enemies.Add(enemy);
+                s.InjectDice(2, 3, 4);
+                Assert.That(s.Use("attack", 0), Is.True);
+                var previous = new Dictionary<string, string[]>();
+                var seen = new Dictionary<string, HashSet<string>>
+                {
+                    ["card"] = new HashSet<string>(), ["augment"] = new HashSet<string>()
+                };
+                foreach (string kind in rules.stages[1].rewards)
+                {
+                    Assert.That(s.RewardType, Is.EqualTo(kind));
+                    Assert.That(s.Choices.Count, Is.EqualTo(3));
+                    var roles = s.Choices.Select(id => kind == "card" ? rules.Card(id).type : rules.Augment(id).Category);
+                    Assert.That(roles.Distinct().Count(), Is.EqualTo(3));
+                    if (previous.TryGetValue(kind, out var last))
+                        Assert.That(s.Choices.Intersect(last), Is.Empty);
+                    Assert.That(s.Choices.Count(id => !seen[kind].Contains(id)), Is.GreaterThanOrEqualTo(2), kind);
+                    seen[kind].UnionWith(s.Choices);
+                    previous[kind] = s.Choices.ToArray();
+                    Assert.That(s.ChooseReward(s.Choices[0]), Is.True);
+                }
+                Assert.That(s.Phase, Is.EqualTo(Phase.Loadout));
+            }
+        }
+
+        [Test]
+        public void RewardsStillOfferRemainingCardsWhenOnlyOneRoleIsAvailable()
+        {
+            var s = Fixture();
+            s.StartStage(1);
+            s.Stage.rewards = new[] { "card", "card" };
+            s.Collection.AddRange(s.Rules.cards.Select(c => c.id).Except(s.Collection)
+                .Except(new[] { "heavy", "spin" }).ToArray());
+            s.Map.Clear();
+            s.Enemies.Clear();
+            s.Player.At = At(0, 3, 3);
+            var enemy = s.Spawn("slime", At(0, 4, 3), 0);
+            enemy.Hp = 1;
+            s.Enemies.Add(enemy);
+            s.InjectDice(2, 3, 4);
+            Assert.That(s.Use("attack", 0), Is.True);
+            Assert.That(s.Choices, Is.EquivalentTo(new[] { "heavy", "spin" }));
+            Assert.That(s.ChooseReward("spin"), Is.True);
+            Assert.That(s.Choices, Is.EqualTo(new[] { "heavy" }));
+            Assert.That(s.ChooseReward("heavy"), Is.True);
+            Assert.That(s.Phase, Is.EqualTo(Phase.Loadout));
         }
 
         [Test]

@@ -31,7 +31,10 @@ namespace Yeobaek
             heading.text = game.InPractice
                 ? game.DraftSelectedCount == battle.DiceToKeep ? GameLanguage.Text("선택 확정")
                     : GameLanguage.Format("다음 눈금 · {0}", battle.RolledDice[game.DraftSelectedCount])
-                : battle.Party.Count > 1 ? GameLanguage.Format("공용 주사위 · {0}개", battle.RolledDice.Count)
+                : game.DraftSelectedCount == battle.DiceToKeep ? GameLanguage.Text("선택 확정 [F]")
+                : game.ExcludedCount > 0 ? GameLanguage.Format("우클릭 제외 {0} / {1}", game.ExcludedCount, battle.RolledDice.Count - battle.DiceToKeep)
+                : battle.RolledDice.Count > battle.DiceToKeep
+                    ? GameLanguage.Text(battle.Party.Count > 1 ? "공용 주사위 · 우클릭 제외" : "주사위 · 우클릭 제외")
                 : GameLanguage.Text("주사위 선택");
             count.text = GameLanguage.Format("선택 {0} / {1}", game.DraftSelectedCount, battle.DiceToKeep);
             confirm.interactable = game.CanConfirmDice;

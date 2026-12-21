@@ -12,8 +12,32 @@ namespace Yeobaek
         {
             if (!CanToggleDraftDie(index)) return;
             inspectedDraft = index;
+            if (FilledByExclusion)
+            {
+                // 자동으로 채운 뒤 직접 수정하면 화면에 보이던 선택을 이어받는다.
+                if (IsExcluded(index)) return;
+                for (int i = 0; i < Battle.RolledDice.Count; i++)
+                    if (!IsExcluded(i)) draftSelection.Add(i);
+                excludedDice.Clear();
+            }
+            excludedDice.Remove(index);
             if (!draftSelection.Remove(index) && draftSelection.Count < Battle.DiceToKeep)
                 draftSelection.Add(index);
+            PlayClick();
+            Refresh();
+        }
+
+        // 눈금이 같아도 슬롯별로 제외한다. 우클릭을 취소하면 수동 선택만 남는다.
+        public void ToggleDraftExclusion(int index)
+        {
+            if (InPractice || !CanToggleDraftDie(index)) return;
+            if (!excludedDice.Remove(index))
+            {
+                if (ExcludedCount >= Battle.RolledDice.Count - Battle.DiceToKeep) return;
+                draftSelection.Remove(index);
+                excludedDice.Add(index);
+            }
+            inspectedDraft = index;
             PlayClick();
             Refresh();
         }
@@ -39,9 +63,9 @@ namespace Yeobaek
             while (time > 0)
             {
                 yield return null;
-                if (!PauseOpen && !SettingsOpen && !HelpOpen) time -= Time.unscaledDeltaTime;
+                if (!PauseOpen && !SettingsOpen && !HelpOpen) time -= Time.unscaledDeltaTime * Speed;
             }
-            Battle.ConfirmDice(draftSelection);
+            Battle.ConfirmDice(Enumerable.Range(0, Battle.RolledDice.Count).Where(IsDraftSelected));
             if (InPractice) ViewedSide = Battle.Player.At.side;
             ClearDraft();
             InputLocked = false;
@@ -51,6 +75,7 @@ namespace Yeobaek
         private void ClearDraft()
         {
             draftSelection.Clear();
+            excludedDice.Clear();
             hoveredDraft = inspectedDraft = -1;
         }
 

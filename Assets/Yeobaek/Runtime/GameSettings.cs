@@ -16,9 +16,12 @@ namespace Yeobaek
         public Vector2Int DisplaySize { get; private set; }
         public bool Fullscreen { get; private set; }
         public bool InstantActions { get; private set; }
+        public int PlaybackSpeed { get; private set; } = 1;
 
         public void Load()
         {
+            int speed = PlayerPrefs.GetInt(Prefix + "PlaybackSpeed", 1);
+            PlaybackSpeed = speed is 2 or 4 ? speed : 1;
             InstantActions = PlayerPrefs.GetInt(Prefix + "InstantActions", 0) != 0;
             MasterVolume = ReadVolume("Master", .8f);
             MusicVolume = ReadVolume("Music", .6f);
@@ -73,6 +76,14 @@ namespace Yeobaek
             Fullscreen ? FullScreenMode.ExclusiveFullScreen : FullScreenMode.Windowed);
 
         public void SetMaster(float value) { MasterVolume = SaveVolume("Master", value); ApplyVolume(); }
+        public void SetPlaybackSpeed(int speed)
+        {
+            if (speed is not (1 or 2 or 4) || PlaybackSpeed == speed) return;
+            PlaybackSpeed = speed;
+            PlayerPrefs.SetInt(Prefix + "PlaybackSpeed", speed);
+            Save();
+        }
+
         public void SetInstantActions(bool enabled)
         {
             InstantActions = enabled;

@@ -97,6 +97,23 @@ namespace Yeobaek
         public AugmentEffect effect;
         public int value, threshold;
         public int echoDamage, crossAssistDamage, crossAssistRange;
+        public int attackShield;
+
+        // 보상 추첨과 화면의 유형 표시가 같은 발동 조건을 기준으로 분류한다.
+        public string Category => effect switch
+        {
+            AugmentEffect.AttackDamage or AugmentEffect.HighDieDamage or AugmentEffect.FirstAttack
+                or AugmentEffect.LowHpDamage => "공격 증강",
+            AugmentEffect.MaxHealth or AugmentEffect.GuardShield or AugmentEffect.StartShield
+                or AugmentEffect.VictoryHeal => "생존 증강",
+            AugmentEffect.MoveDistance or AugmentEffect.LowDieMove or AugmentEffect.MoveShield
+                or AugmentEffect.AfterMoveDamage => "이동 증강",
+            AugmentEffect.FreeFlip or AugmentEffect.AfterFlipDamage or AugmentEffect.FlipShield
+                or AugmentEffect.CrossDamage => "양면 증강",
+            AugmentEffect.LuckShift or AugmentEffect.GoldShift or AugmentEffect.FirstTurnDie
+                or AugmentEffect.PeriodicDie => "주사위 증강",
+            _ => "패시브 증강"
+        };
     }
 
     /// <summary>지형 종류별 이름과 기호, 효과 수치다.</summary>
@@ -325,6 +342,8 @@ namespace Yeobaek
         public Cell? At;
         public Cell[] Path, Tiles;
         public List<Hit> Hits;
+        // 한 공격에서 여러 대상이나 증강이 조건을 만족해도 가장 큰 보호막만 받는다.
+        public int AttackShield => Hits == null || Hits.Count == 0 ? 0 : Hits.Max(hit => hit.AttackShield);
         public Cell[] EchoTiles;
         public List<Hit> EchoHits;
         public bool AugmentEcho;
@@ -358,6 +377,7 @@ namespace Yeobaek
         public int Base, CardBonus, SituationBonus, FlipBonus, Weakness, Total, Absorbed, Lost, ShieldBypass;
         public bool Kill => Lost >= Enemy.Hp;
         public readonly List<(string id, int value)> Bonuses = new List<(string, int)>();
+        public int AttackShield;
     }
 
     /// <summary>이동 목적지와 그곳까지의 경로를 연결한다.</summary>

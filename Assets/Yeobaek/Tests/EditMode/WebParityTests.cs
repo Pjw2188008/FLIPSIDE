@@ -139,7 +139,7 @@ namespace Yeobaek.Tests
         }
 
         [TestCase(7, 3)]
-        [TestCase(11, 3)]
+        [TestCase(11, 4)]
         public void BossSummonForecastCanBeBlockedAndEndsWithTheBoss(int page, int round)
         {
             var battle = EnterSecondStage("shooter");
@@ -249,6 +249,47 @@ namespace Yeobaek.Tests
         }
 
         [Test]
+        public void KeeperOpeningProvidesADiceFreePassageAndAlternatingWeakSide()
+        {
+            var b = new Battle(AuthoredBattle.Rules(), 42);
+            b.StartStage(3);
+            b.InjectDice(3, 4, 5);
+            var keeper = b.Alive.Single();
+            var tiles = b.EnemyRanges(keeper).Now;
+            Assert.That(b.KeeperWeakSide, Is.EqualTo(0));
+            Assert.That(tiles, Does.Contain(b.Player.At));
+            Assert.That(tiles.Contains(b.Player.At.Reverse), Is.False);
+            Assert.That(b.AtFoldPassage, Is.True);
+            Assert.That(b.Tear(), Is.True);
+            Assert.That(b.Dice, Is.EqualTo(new[] { 3, 4, 5 }));
+            Assert.That(b.EnemyRanges(keeper).Now, Is.EqualTo(tiles));
+            Assert.That(b.EndTurn(), Is.True);
+            Assert.That(b.KeeperWeakSide, Is.EqualTo(1));
+            Assert.That(b.AtFoldPassage, Is.False);
+        }
+
+        [TestCase("stylus", "heavy")]
+        [TestCase("shooter", "throw")]
+        public void TwinOpeningLetsEitherAllyCrossAndStainOpensThePairedFold(string recruit, string card)
+        {
+            var b = EnterSecondStage(recruit);
+            b.StartStage(7);
+            b.InjectDice(2, 3, 4, 5, 6);
+            Assert.That(b.Party.All(a => a.At.side == 0), Is.True);
+            Assert.That(b.SelectAlly(b.Party[1].Id), Is.True);
+            var flank = b.Alive.Single(e => e.At.side == 0).At.Offset(1, 0);
+            var move = b.Describe("move", -1, freeMove: true);
+            Assert.That(b.Use("move", -1, move.Match(flank), freeMove: true), Is.True);
+            Assert.That(b.Tear(), Is.True);
+            var hit = b.Describe(card, 0).Options.Single().Hits.Single();
+            Assert.That(hit.Enemy.At.side, Is.EqualTo(1));
+            Assert.That(hit.FlipBonus, Is.EqualTo(b.FlipAttackBonus));
+            var third = ReachBossRound(7, 3);
+            third.Hero.At = new Cell(0, 3, 4);
+            Assert.That(third.AtFoldPassage, Is.True);
+        }
+
+        [Test]
         public void KeeperPassageDodgesCollapseAndBoostsOneLocalAttack()
         {
             var b = new Battle(AuthoredBattle.Rules(), 42);
@@ -304,8 +345,19 @@ namespace Yeobaek.Tests
             // Keep the encounter and attack data used when this exact replay was recorded.
             rules.chapters = Array.Empty<CampaignStage>();
             rules.stages[1].foes.Single(e => e.kind == "eye").kind = "ghost";
+            rules.stages[2].foes.Single(e => e.at == new Cell(0, 0, 2)).kind = "spear";
+            rules.stages[2].foes.Single(e => e.at == new Cell(1, 5, 5)).kind = "ghost";
             rules.stages[2].foes.Single(e => e.at == new Cell(0, 5, 2)).kind = "archer";
             rules.bossPhaseTwoPercent = 50;
+            // 과거 패턴 복원이 다음 테스트에서 사용하는 카탈로그까지 바꾸지 않도록 복사한다.
+            rules.bossPatterns = rules.bossPatterns.Select(pattern =>
+                JsonUtility.FromJson<BossPattern>(JsonUtility.ToJson(pattern))).ToArray();
+            foreach (var pattern in rules.bossPatterns)
+            {
+                pattern.frontShape = "";
+                pattern.opensFoldPassages = false;
+                if (pattern.id == "press") pattern.radius = 1;
+            }
             foreach (var page in rules.stages) page.flipAttackBonus = 0;
             rules.bossPatterns.Single(pattern => pattern.id == "collapse").backShape = "";
             foreach (var tile in rules.stages[3].map)
@@ -317,6 +369,11 @@ namespace Yeobaek.Tests
             var attack = rules.Card("attack");
             attack.damageBoost = attack.pierceDamageBoost = DamageBoost.DieFace;
             rules.Card("heavy").damageBoost = DamageBoost.DieFace;
+            rules.Card("heavy").shield = 0; // 이 기록을 만들 당시 강타에는 보호막이 없었다.
+            // 녹화 당시 마지막 보상은 전투 승리 시 체력 5를 회복했다.
+            rules.augments = rules.augments.Select(a => a.id == "recovery"
+                ? JsonUtility.FromJson<Augment>(JsonUtility.ToJson(a)) : a).ToArray();
+            rules.Augment("recovery").value = 5;
             var battle = new Battle(rules, run.seed);
             battle.StartStage();
             var visited = new List<int> { battle.StageIndex };
@@ -552,8 +609,8 @@ namespace Yeobaek.Tests
             battle.SetAugment("lightPage", true);
             battle.StartStage(4);
             var ally = battle.Party[1];
-            Assert.That(battle.Party.Select(a => a.Max), Is.EqualTo(new[] { 40, 28 }));
-            Assert.That(battle.Party.Select(a => a.Shield), Is.EqualTo(new[] { 2, 2 }));
+            Assert.That(battle.Party.Select(a => a.Max), Is.EqualTo(new[] { 36, 24 }));
+            Assert.That(battle.Party.Select(a => a.Shield), Is.EqualTo(new[] { 1, 1 }));
             Assert.That((battle.RolledDice.Count, battle.DiceToKeep), Is.EqualTo((8, 6)));
             battle.Map.Clear();
             battle.Enemies.Clear();
@@ -587,6 +644,8 @@ namespace Yeobaek.Tests
             Assert.That(battle.Use("attack", 0), Is.True);
             Assert.That(battle.Phase, Is.EqualTo(Phase.Reward));
             Assert.That(battle.SelectAlly(ally.Id), Is.True);
+            Assert.That(battle.Choices.Count(id => !ally.Collection.Contains(id) && !battle.Hero.Collection.Contains(id)),
+                Is.GreaterThanOrEqualTo(2));
             string reward = battle.Choices.First(id => !ally.Collection.Contains(id) && !battle.Hero.Collection.Contains(id));
             Assert.That(battle.ChooseReward(reward), Is.True);
             Assert.That(ally.Loadout, Does.Contain(reward));
@@ -740,10 +799,16 @@ namespace Yeobaek.Tests
             battle.InjectDice(1, 1, 1, 1, 1);
             Assert.That(battle.EndTurn(), Is.True);
             Assert.That(battle.SharedBossPattern(boss).damage, Is.EqualTo(4));
-            Assert.That(battle.EnemyRanges(boss).Now.Length, Is.GreaterThan(16));
+            var burst = battle.EnemyRanges(boss).Now;
+            Assert.That(burst, Does.Contain(boss.At.Offset(0, 2)));
+            Assert.That(burst.Contains(boss.At.Offset(0, 3)), Is.False);
+            Assert.That(burst, Does.Contain(boss.At.Reverse.Offset(2, 2)));
+            Assert.That(burst.Contains(boss.At.Reverse.Offset(3, 3)), Is.False);
+            Assert.That(battle.PlannedSummons, Is.Empty);
             battle.InjectDice(1, 1, 1, 1, 1);
             Assert.That(battle.EndTurn(), Is.True);
             Assert.That(boss.Hp, Is.EqualTo(147));
+            Assert.That(battle.PlannedSummons.Count(), Is.EqualTo(2));
             Assert.That(battle.CollapseBonus(boss), Is.EqualTo(2));
 
             battle.Hero.At = boss.At.Offset(0, 1);

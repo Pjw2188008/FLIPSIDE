@@ -45,9 +45,9 @@ MonoBehaviour:
   - id: pressureBurst
     name: "\uD544\uC555 \uBC29\uCD9C"
     shape: pressureBurst
-    description: "\uC591\uCABD \uBCF4\uC2A4 \uC8FC\uBCC0 8\uCE78"
+    description: "보스 중심으로 앞면은 마름모, 뒷면은 X자로 공격합니다."
     damage: 4
-    radius: 3
+    radius: 2
     frontShape: diamond
     backShape: diagonals
   - id: guardErase
@@ -65,7 +65,7 @@ MonoBehaviour:
     shape: doubleResonance
     description: "\uC591\uBA74\uC758 \uC9C0\uC815 \uCE78\uACFC \uC8FC\uBCC0\uC744 \uACF5\uACA9\uD569\uB2C8\uB2E4. \uC591\uBA74 \uD0C0\uACA9\uC73C\uB85C \uCDE8\uC18C\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
     damage: 7
-    radius: 3
+    radius: 2
     actionLock: 0
     interruptOnBothFaces: 1
     frontShape: wideCross

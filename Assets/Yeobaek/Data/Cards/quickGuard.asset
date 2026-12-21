@@ -21,11 +21,11 @@ MonoBehaviour:
     boostCondition: 2
     boostFace: 2
     boostEffect: 2
-    boostValue: 3
+    boostValue: 2
     distance: 0
     damage: 0
     range: 0
-    shield: 3
+    shield: 2
     heal: 0
     push: 0
     counterDamage: 0

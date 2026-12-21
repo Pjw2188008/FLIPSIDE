@@ -53,7 +53,10 @@ namespace Yeobaek
             var pattern = Rules.bossPatterns.First(p => p.id == id);
             var at = (Hero.Hp > 0 ? Hero : Player).At;
             var both = BoardCells(0).Concat(BoardCells(1));
-            var range = (string.IsNullOrEmpty(pattern.shape) ? id : pattern.shape) switch
+            // 양면 도형은 턴 시작 좌표를 양쪽에 투영해 고정한다. 이동·전환 후에는 다시 조준하지 않는다.
+            var range = !string.IsNullOrEmpty(pattern.frontShape) && !string.IsNullOrEmpty(pattern.backShape)
+                ? DualBossTiles(pattern, new Cell(0, at.x, at.y), new Cell(1, at.x, at.y))
+                : (string.IsNullOrEmpty(pattern.shape) ? id : pattern.shape) switch
             {
                 "row" => BoardCells(at.side).Where(q => q.y == at.y),
                 "column" => BoardCells(at.side).Where(q => q.x == at.x),

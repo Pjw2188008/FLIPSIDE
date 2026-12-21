@@ -434,9 +434,9 @@ namespace Yeobaek
             Select(sidebar.now, mode == NotebookGame.ThreatMode.Attack);
             Select(sidebar.after, mode == NotebookGame.ThreatMode.AfterMove);
             Select(sidebar.all, mode == NotebookGame.ThreatMode.All);
-            Select(sidebar.speedOne, game.Speed == 1);
-            Select(sidebar.speedTwo, game.Speed == 2);
-            Select(sidebar.speedFour, game.Speed == 4);
+            Select(sidebar.speedOne, game.SelectedSpeed == 1);
+            Select(sidebar.speedTwo, game.SelectedSpeed == 2);
+            Select(sidebar.speedFour, game.SelectedSpeed == 4);
             sidebar.move.interactable = sidebar.now.interactable = sidebar.after.interactable = game.CanInspectEnemy && focus != null;
             sidebar.all.interactable = game.CanInspectEnemy && s.Alive.Any();
             sidebar.clear.interactable = game.FocusId >= 0 || mode != NotebookGame.ThreatMode.Off;
@@ -557,7 +557,7 @@ namespace Yeobaek
             if (preview.LockedSide >= 0 && preview.Lock != BossActionLock.None)
                 return L.Format(preview.Lock == BossActionLock.Flip ? "{0} · 전환 봉인" : "{0} · 방어 봉인", L.Side(preview.LockedSide));
             return enemy.MirrorBoss && !enemy.Type.sharedBoss
-                ? L.Format("약점 {0}", L.Side(battle.Turn % 2 == 1 ? 0 : 1)) : "";
+                ? L.Format("약점 {0}", L.Side(battle.KeeperWeakSide)) : "";
         }
 
         private void RenderDialog(Battle s, NotebookDialog current)
@@ -578,7 +578,8 @@ namespace Yeobaek
             }
             else if (current == dialogs.card || current == dialogs.augment)
             {
-                current.Subtitle.text = L.Format("PAGE {0:00} · {1} 완료", s.PageNumber, L.Text(s.Stage.name));
+                string cleared = L.Format("PAGE {0:00} · {1} 완료", s.PageNumber, L.Text(s.Stage.name));
+                current.Subtitle.text = cleared;
                 if (current == dialogs.card) RenderParty(s, rewardRecipients, rewardTabs, true, false);
                 var rows = Choices(current);
                 for (int i = 0; i < s.Choices.Count; i++)
@@ -597,9 +598,16 @@ namespace Yeobaek
                     {
                         var augment = game.Catalog.Augment(id);
                         var data = s.Rules.Augment(id);
-                        row.Bind(L.Text(data.name), L.Text("패시브 증강"), CombatText.AugmentDescription(data),
+                        row.Bind(L.Text(data.name), L.Text(data.Category), CombatText.AugmentDescription(data),
                             augment.Icon, stats: CombatText.AugmentTiles(data, s.Rules));
+                        row.Entered = row.Focused = null;
                     }
+                    // 재사용한 행의 콜백이 이전 보상을 가리키지 않도록 매번 다시 연결한다.
+                    string links = CombatText.RewardLinks(s, id);
+                    void ShowLinks() => current.Subtitle.text = links.Length == 0 ? cleared : links;
+                    row.Entered += ShowLinks;
+                    row.Focused += ShowLinks;
+                    row.Exited = () => current.Subtitle.text = cleared;
                     row.Clicked = () => game.ChooseReward(id);
                 }
                 HideTail(rows, s.Choices.Count);
@@ -696,7 +704,10 @@ namespace Yeobaek
             {
                 var boss = bosses[i];
                 var row = ItemAt(bossRows, i, allyTabPrefab, bossBar);
-                string health = $"{L.Text(boss.Type.sharedBoss ? "양면" : Cell.SideName(boss.At.side))} · ♥ {boss.Hp}/{boss.Max}";
+                string face = boss.MirrorBoss && !boss.Type.sharedBoss && battle.Rules.bossWeakness > 0
+                    ? L.Format("약점 {0}", L.Side(battle.KeeperWeakSide))
+                    : L.Text(boss.Type.sharedBoss ? "양면" : Cell.SideName(boss.At.side));
+                string health = $"{face} · ♥ {boss.Hp}/{boss.Max}";
                 string action = boss.Hp <= 0 ? L.Text("처치") : "";
                 if (battle.PreviewEnemyAction(boss) is Battle.EnemyActionPreview preview)
                 {

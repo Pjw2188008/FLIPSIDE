@@ -190,6 +190,39 @@ namespace Yeobaek.Tests
             Assert.That(GameObject.Find("ConfirmDraft"), Is.Null);
         }
 
+        [UnityTest]
+        public IEnumerator DraftExclusionCanBeUndoneAndKeepsTheOriginalSlotOrder()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            game.SetSpeed(2);
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            game = Object.FindFirstObjectByType<NotebookGame>();
+            Assert.That(game.SelectedSpeed, Is.EqualTo(2));
+            game.StartRun();
+            yield return new WaitUntil(() => !game.InputLocked);
+            game.Battle.InjectPracticeDraft(3, 2, 5, 2, 6, 1);
+            game.RefreshLanguage();
+            void Exclude(int slot) => ExecuteEvents.Execute(GameObject.Find($"Draft Die {slot}"),
+                new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Right },
+                ExecuteEvents.pointerClickHandler);
+            Click(GameObject.Find("Draft Die 2"));
+            Exclude(1);
+            Assert.That(game.CanConfirmDice, Is.False);
+            Exclude(5);
+            Assert.That(game.CanConfirmDice, Is.True);
+            Assert.That(game.Battle.DraftPending, Is.True);
+            Exclude(5);
+            Assert.That(game.DraftSelectedCount, Is.EqualTo(1));
+            Assert.That(game.IsDraftSelected(1), Is.True);
+            Exclude(5);
+            game.ConfirmDraftDice();
+            game.ToggleDraftExclusion(0);
+            yield return new WaitUntil(() => !game.InputLocked);
+            Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 5, 2, 6 }));
+            Assert.That(game.ExcludedCount, Is.Zero);
+        }
+
         private static IEnumerator KeepFirst(NotebookGame game)
         {
             for (int i = 0; i < game.Battle.DiceToKeep; i++) game.ToggleDraftDie(i);

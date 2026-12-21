@@ -22,10 +22,10 @@ MonoBehaviour:
     boostFace: 0
     boostEffect: 0
     boostValue: 2
-    distance: 3
+    distance: 4
     damage: 0
     range: 0
-    shield: 0
+    shield: 1
     heal: 0
     push: 0
     counterDamage: 0

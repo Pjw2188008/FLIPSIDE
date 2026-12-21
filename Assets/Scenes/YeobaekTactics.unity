@@ -19972,7 +19972,7 @@ MonoBehaviour:
   fixedSeed: 0
   seed: 42
   playerStep: 0.105
-  enemyStep: 0.16
+  enemyStep: 0.11
   attackTime: 0.3
   damageTime: 0.25
   pageTurnTime: 0.27

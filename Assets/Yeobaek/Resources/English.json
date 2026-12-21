@@ -1,5 +1,10 @@
 {
   "entries": [
+    {"ko":"공격 증강","en":"Offense"},
+    {"ko":"생존 증강","en":"Survival"},
+    {"ko":"이동 증강","en":"Movement"},
+    {"ko":"양면 증강","en":"Two-sided"},
+    {"ko":"주사위 증강","en":"Dice"},
     {"ko":"적을 눌러 범위 확인","en":"Click a foe for range"},
     {"ko":"행동 실행 방식","en":"Action mode"},
     {"ko":"선택 즉시 실행","en":"Act immediately"},
@@ -987,8 +992,8 @@
       "en": "Protective Film"
     },
     {
-      "ko": "방어 카드 보호막 +2",
-      "en": "Guard cards grant +2 shield."
+      "ko": "방어 카드 보호막 +1",
+      "en": "Guard cards grant +1 shield."
     },
     {
       "ko": "황금 눈금",
@@ -1035,8 +1040,8 @@
       "en": "Mobile Guard"
     },
     {
-      "ko": "이동 카드 사용 시 보호막 2",
-      "en": "Gain 2 shield when using a move card."
+      "ko": "이동 카드 사용 시 보호막 1",
+      "en": "Gain 1 shield when using a move card."
     },
     {
       "ko": "날카로운 펜촉",
@@ -1059,8 +1064,8 @@
       "en": "Reverse Guard"
     },
     {
-      "ko": "전환 시 보호막 3",
-      "en": "Gain 3 shield when you flip."
+      "ko": "전환 시 보호막 4",
+      "en": "Gain 4 shield when you flip."
     },
     {
       "ko": "강력한 필압",
@@ -1075,16 +1080,16 @@
       "en": "Field Repairs"
     },
     {
-      "ko": "전투 승리 시 체력 5 회복",
-      "en": "Heal 5 HP after winning a battle."
+      "ko": "전투 승리 시 체력 2 회복",
+      "en": "Heal 2 HP after winning a battle."
     },
     {
       "ko": "안전한 시작",
       "en": "Safe Start"
     },
     {
-      "ko": "매 턴 시작 시 보호막 2",
-      "en": "Gain 2 shield at the start of each turn."
+      "ko": "매 턴 시작 시 보호막 1",
+      "en": "Gain 1 shield at the start of each turn."
     },
     {
       "ko": "긴 보폭",
@@ -1099,16 +1104,19 @@
       "en": "Thick Paper"
     },
     {
-      "ko": "최대 체력 및 현재 체력 +10",
-      "en": "Gain 10 max HP and current HP."
+      "ko": "최대 체력 및 현재 체력 +6",
+      "en": "Gain 6 max HP and current HP."
     },
+    { "ko": "공격당 보호막 +{0} (최댓값만 적용)", "en": "+{0} shield per attack (highest only)" },
+    { "ko": "연계 증강 · {0}", "en": "Matching augments · {0}" },
+    { "ko": "연계 장착 카드 · {0}", "en": "Equipped cards · {0}" },
     {
       "ko": "양면의 관리자",
       "en": "The Keeper"
     },
     {
-      "ko": "가로 찢기",
-      "en": "Horizontal Tear"
+      "ko": "십자 찢기",
+      "en": "Cross Tear"
     },
     {
       "ko": "엇갈린 줄",
@@ -2066,6 +2074,10 @@
     { "ko": "아군을 선택해 장착 카드를 바꿔 보세요. 주사위는 공용입니다. 양면 공격은 반대 면까지 닿습니다.", "en": "Select an ally to use their cards. Dice are shared. Two-sided attacks can reach the other page." },
     { "ko": "같은 턴에 양쪽 보스에게 체력 피해를 주면 공명 공격이 취소됩니다.", "en": "Damage both bosses' HP in the same turn to cancel Resonance." },
     { "ko": "공용 주사위 · {0}개", "en": "Shared dice · {0} rolled" },
+    { "ko": "선택 확정 [F]", "en": "Confirm dice [F]" },
+    { "ko": "우클릭 제외 {0} / {1}", "en": "Right-click skip {0} / {1}" },
+    { "ko": "주사위 · 우클릭 제외", "en": "Right-click to exclude" },
+    { "ko": "공용 주사위 · 우클릭 제외", "en": "Shared · Right-click skip" },
     { "ko": "이미 보유", "en": "Already owned" },
     { "ko": "전투불능", "en": "Downed" },
     { "ko": "보유 {0} · 장착 {1}", "en": "Owned {0} · Equipped {1}" },
@@ -2194,7 +2206,7 @@
     { "ko": "필압 방출", "en": "Pressure Burst" },
     { "ko": "앞면 가로줄 · 뒷면 세로줄", "en": "Front row · Back column" },
     { "ko": "각 면의 지정 칸과 상하좌우", "en": "Each side: marked tile and four neighbors" },
-    { "ko": "양쪽 보스 주변 8칸", "en": "Eight tiles around each side of the boss" },
+    { "ko": "보스 중심으로 앞면은 마름모, 뒷면은 X자로 공격합니다.", "en": "The boss attacks in a diamond on the front and an X on the back, centered on itself." },
     { "ko": "공격 우선 · 축복 칸 선호", "en": "Attacks first; seeks blessed tiles." },
     { "ko": "공격 후 {0}칸 밀침 · 막히면 정지", "en": "Pushes {0} tile(s) if clear." },
     { "ko": "한 명 공격 · 필압 연쇄 우선", "en": "One target; favors pressure echoes." },

@@ -42,9 +42,9 @@ MonoBehaviour:
     - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
       coordinate: {x: 5, y: 1}
     - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
-      coordinate: {x: 1, y: 5}
+      coordinate: {x: 3, y: 4}
     - terrain: {fileID: 11400000, guid: 1d8b0be19eb62ed4d987ef430ad0c7fc, type: 2}
-      coordinate: {x: 1, y: 3}
+      coordinate: {x: 3, y: 2}
     - terrain: {fileID: 11400000, guid: 78474647eb6b42c4582375e49752f2ee, type: 2}
       coordinate: {x: 2, y: 3}
     - terrain: {fileID: 11400000, guid: 4d4b7de83a0ef954daae2509f7ec7628, type: 2}

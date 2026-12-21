@@ -1,3 +1,4 @@
+using System.Linq;
 using L = Yeobaek.GameLanguage;
 
 namespace Yeobaek
@@ -71,6 +72,35 @@ namespace Yeobaek
 
         private static string Stat(string label, string value) => $"{L.Text(label)} {value}";
 
+        // 보상 화면에는 발동에 직접 쓰이는 카드만 예시로 표시한다. 상시 효과는 따로 추천하지 않는다.
+        private static bool PairsWith(Card card, Augment augment) => augment.effect switch
+        {
+            AugmentEffect.GuardShield => card.type == "guard" && card.shield > 0,
+            AugmentEffect.LowDieMove => card.id == "move",
+            AugmentEffect.MoveDistance or AugmentEffect.MoveShield or AugmentEffect.AfterMoveDamage =>
+                card.action == CardAction.Move,
+            AugmentEffect.FlipShield or AugmentEffect.FreeFlip or AugmentEffect.AfterFlipDamage =>
+                card.Cross || (augment.effect == AugmentEffect.AfterFlipDamage && card.afterFlipBonus > 0),
+            AugmentEffect.CrossDamage => card.pierceDamage > 0 || card.id is "ink" or "pierce" ||
+                (card.Cross && card.boostEffect == EffectBonus.Damage && card.boostValue > 0),
+            AugmentEffect.AttackDamage or AugmentEffect.FirstAttack or AugmentEffect.LowHpDamage
+                or AugmentEffect.HighDieDamage => card.action == CardAction.Attack,
+            _ => false
+        };
+
+        public static string RewardLinks(Battle battle, string id)
+        {
+            bool card = battle.RewardType == "card";
+            var rules = battle.Rules;
+            var links = card
+                ? battle.Augments.Select(rules.Augment).Where(a => PairsWith(rules.Card(id), a))
+                    .Select(a => L.Text(a.name))
+                : battle.Party.SelectMany(ally => ally.Loadout).Distinct().Select(rules.Card)
+                    .Where(c => PairsWith(c, rules.Augment(id))).Select(c => L.Text(c.name));
+            var names = string.Join(" · ", links.Take(2));
+            return names.Length == 0 ? "" : L.Format(card ? "연계 증강 · {0}" : "연계 장착 카드 · {0}", names);
+        }
+
         public static string AugmentDescription(Augment a) => a.effect switch
         {
             AugmentEffect.AttackDamage => L.Text("공격 카드로 주는 피해가 늘어납니다."),
@@ -101,6 +131,13 @@ namespace Yeobaek
         public static string[] AugmentTiles(Augment a, Rules rules)
         {
             string value = $"+{a.value}";
+            if (a.attackShield > 0)
+            {
+                var damage = Stat("피해", value);
+                var shield = Stat("보호막", $"+{a.attackShield}");
+                return a.echoDamage > 0 ? new[] { damage, shield, Stat("반향", a.echoDamage.ToString()) }
+                    : new[] { damage, shield };
+            }
             return a.effect switch
             {
                 AugmentEffect.CrossDamage when a.echoDamage > 0 => new[] { Stat("피해", value), Stat("반향", a.echoDamage.ToString()) },
@@ -123,7 +160,10 @@ namespace Yeobaek
             };
         }
 
-        public static string AugmentSummary(Augment a, Rules rules) => a.effect switch
+        public static string AugmentSummary(Augment a, Rules rules) => Summary(a, rules) +
+            (a.attackShield > 0 ? " · " + L.Format("공격당 보호막 +{0} (최댓값만 적용)", a.attackShield) : "");
+
+        private static string Summary(Augment a, Rules rules) => a.effect switch
         {
             AugmentEffect.AttackDamage => L.Format("공격 카드 피해 +{0}", a.value),
             AugmentEffect.HighDieDamage => L.Format("주사위 {0} 사용 시 피해 +{1}", a.threshold, a.value),

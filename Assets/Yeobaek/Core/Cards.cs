@@ -96,6 +96,7 @@ namespace Yeobaek
 
         public int FlipAttackBonus => Stage.flipAttackBonus > 0 ? Stage.flipAttackBonus : Math.Max(0, Chapter?.flipAttackBonus ?? 0);
         public int ReadyFlipAttackBonus => switched && !Player.FlipAttackSpent ? FlipAttackBonus : 0;
+        public int KeeperWeakSide => Turn % 2 == 1 ? 0 : 1;
 
         // 보호막 흡수와 실제 체력 손실을 구분해 미리보기와 피해 적용에 필요한 값을 만든다.
         private Hit PreviewHit(ActionPreview action, Enemy enemy, Cell at)
@@ -109,7 +110,9 @@ namespace Yeobaek
             void Add(AugmentEffect effect, Func<Augment, bool> applies)
             {
                 var augment = Effect(effect);
-                if (augment != null && applies(augment)) hit.Bonuses.Add((augment.id, augment.value));
+                if (augment == null || !applies(augment)) return;
+                hit.Bonuses.Add((augment.id, augment.value));
+                hit.AttackShield = Math.Max(hit.AttackShield, augment.attackShield);
             }
             Add(AugmentEffect.AttackDamage, _ => true);
             Add(AugmentEffect.HighDieDamage, a => action.Die == a.threshold);
@@ -126,7 +129,7 @@ namespace Yeobaek
             Add(AugmentEffect.CrossDamage, _ => at.side != Player.At.side &&
                 (action.Pierce || card.id is "ink" or "pierce" || card.Cross));
             hit.Weakness = enemy.Type.sharedBoss ? CollapseBonus(enemy) :
-                enemy.MirrorBoss && at.side == (Turn % 2 == 1 ? 0 : 1) ? Rules.bossWeakness : 0;
+                enemy.MirrorBoss && at.side == KeeperWeakSide ? Rules.bossWeakness : 0;
             hit.Total = Math.Max(0, action.Damage + situation + hit.FlipBonus + hit.Bonuses.Sum(b => b.value) + hit.Weakness);
             hit.ShieldBypass = action.Die > 0 && action.Die <= card.precisionMaxFace ? Math.Max(0, card.shieldBypass) : 0;
             hit.Absorbed = Math.Min(Math.Max(0, enemy.Shield - hit.ShieldBypass), hit.Total);
@@ -443,6 +446,8 @@ namespace Yeobaek
                 id == "throw" ? "projectile" : id == "slash" ? "line" : id == "spin" ? "area" : "melee";
             if (!preview.Card.Cross)
                 Emit("attack", target.At, detail: style, from: Player.At, tiles: target.Tiles);
+            int shield = target.AttackShield;
+            if (shield > 0) GainShield(shield);
             var pressure = UniquePressure(target.Hits.Select(hit => PressureVictim(hit.Enemy, hit.At, hit.Total))).ToArray();
             foreach (var hit in target.Hits)
             {

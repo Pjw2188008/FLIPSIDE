@@ -44,6 +44,7 @@ MonoBehaviour:
   - id: stain
     name: "\uC789\uD06C \uD655\uC0B0"
     shape: stain
+    opensFoldPassages: 1
     damage: 3
     radius: 3
     center: 4

@@ -15,7 +15,8 @@ MonoBehaviour:
   rules:
     id: bleed
     name: "\uC789\uD06C \uBC88\uC9D0"
-    description: "\uC804\uD658 \uD6C4 \uC774\uBC88 \uD134 \uB2E4\uC74C \uACF5\uACA9 \uD53C\uD574 +3"
+    description: "전환 후 이번 턴 다음 공격 피해 +3 · 공격당 보호막 +4 (중첩 불가)"
+    attackShield: 4
     effect: 14
     value: 3
     threshold: 0

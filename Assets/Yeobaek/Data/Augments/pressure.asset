@@ -15,7 +15,8 @@ MonoBehaviour:
   rules:
     id: pressure
     name: "\uAC15\uB825\uD55C \uD544\uC555"
-    description: "\uC8FC\uC0AC\uC704 6\uC744 \uC0AC\uC6A9\uD55C \uACF5\uACA9 \uD53C\uD574 +2"
+    description: "주사위 6을 사용한 공격 피해 +2 · 공격당 보호막 +2 (중첩 불가)"
+    attackShield: 2
     effect: 2
     value: 2
     threshold: 6

@@ -21,7 +21,7 @@ MonoBehaviour:
     boostCondition: 1
     boostFace: 5
     boostEffect: 2
-    boostValue: 5
+    boostValue: 2
     distance: 0
     damage: 0
     range: 0

@@ -15,7 +15,8 @@ MonoBehaviour:
   rules:
     id: execute
     name: "\uACB0\uC815\uD0C0"
-    description: "\uCCB4\uB825\uC774 \uC808\uBC18 \uC774\uD558\uC778 \uC801\uC5D0\uAC8C \uD53C\uD574 +2"
+    description: "체력이 절반 이하인 적에게 피해 +2 · 공격당 보호막 +2 (중첩 불가)"
+    attackShield: 2
     effect: 4
     value: 2
     threshold: 50

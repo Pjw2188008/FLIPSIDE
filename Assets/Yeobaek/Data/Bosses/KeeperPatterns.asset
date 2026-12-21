@@ -15,10 +15,13 @@ MonoBehaviour:
   enemy: {fileID: 11400000, guid: 0426a585e7c0ef34da48988b12332cb1, type: 2}
   patterns:
   - id: row
-    name: "\uAC00\uB85C \uCC22\uAE30"
+    name: "십자 찢기"
     shape: row
+    frontShape: wideCross
+    backShape: splitColumns
+    opensFoldPassages: 1
     damage: 6
-    radius: 1
+    radius: 2
     center: 3
   - id: crossLines
     name: "\uC5C7\uAC08\uB9B0 \uC904"
@@ -29,14 +32,18 @@ MonoBehaviour:
   - id: column
     name: "\uC138\uB85C \uC808\uB2E8"
     shape: column
+    frontShape: columnBand
+    backShape: rowBand
     damage: 6
     radius: 1
     center: 3
   - id: press
     name: "\uC774\uBA74 \uC555\uCC29"
     shape: press
+    frontShape: diamond
+    backShape: square
     damage: 8
-    radius: 1
+    radius: 2
     center: 3
   - id: collapse
     name: "\uACF5\uCC45 \uBD95\uAD34"

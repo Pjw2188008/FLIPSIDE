@@ -11,6 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f054c21241d8a114398ce145341630ee, type: 3}
   m_Name: Page 04
+  flipAttackBonus: 3
   m_EditorClassIdentifier:
   title: 공책의 지배자
   subtitle: 보스 전투
@@ -27,7 +28,7 @@ MonoBehaviour:
     - enemy: {fileID: 11400000, guid: f73703690b3cf894b8fa0f77c3f5275b, type: 2}
       coordinate: {x: 3, y: 4}
       layoutRadius: 1
-    - enemy: {fileID: 11400000, guid: fc77609586624bcca7c825827352e195, type: 2}
+    - enemy: {fileID: 11400000, guid: 91400cc1bb774ab43a2f5aab7252e511, type: 2}
       coordinate: {x: 7, y: 6}
       layoutRadius: 1
     - enemy: {fileID: 11400000, guid: d95d3d6b5fa94763b6bc403454d2cbbc, type: 2}
@@ -52,7 +53,7 @@ MonoBehaviour:
     - enemy: {fileID: 11400000, guid: f73703690b3cf894b8fa0f77c3f5275b, type: 2}
       coordinate: {x: 6, y: 4}
       layoutRadius: 1
-    - enemy: {fileID: 11400000, guid: b9d3a0046a51a264aac721f2560ad7db, type: 2}
+    - enemy: {fileID: 11400000, guid: 61a8e4ca93c92734cbe8343e794d9a97, type: 2}
       coordinate: {x: 3, y: 6}
       layoutRadius: 1
     terrain:
@@ -105,11 +106,11 @@ MonoBehaviour:
     - {side: 1, x: 7, y: 2}
   strongholds:
   - {side: 0, x: 5, y: 4}
-  - {side: 1, x: 3, y: 7}
-  - {side: 0, x: 7, y: 4}
+  - {side: 1, x: 3, y: 5}
+  - {side: 0, x: 6, y: 5}
   - {side: 1, x: 5, y: 4}
-  - {side: 0, x: 3, y: 7}
-  - {side: 1, x: 7, y: 4}
+  - {side: 0, x: 4, y: 5}
+  - {side: 1, x: 6, y: 5}
   commandPhases:
   - maxHp: 132
     moveInterval: 3

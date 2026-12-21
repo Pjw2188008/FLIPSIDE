@@ -43,10 +43,13 @@ namespace Yeobaek
             var selectedBeforeTurn = Battle.Player;
             foreach (var frame in Battle.EnemyTurn())
             {
+                // 판정은 순서대로 유지하고, 표시할 사건이 없는 단순 대기만 건너뛴다.
+                if (!InPractice && frame.Kind == "wait" && Battle.Events.Count == 0) continue;
                 Frame = frame;
                 Flashes = Battle.Events.ToArray();
                 float duration = frame.Kind switch
                 {
+                    "impact" when !InPractice && Flashes.Length == 1 && Flashes[0].Kind == "evade" => framePause,
                     "move" => enemyStep, "flip" => pageTurnTime, "attack" => attackTime,
                     "impact" or "guard" or "settle" or "summon" => damageTime, _ => framePause
                 };

@@ -17,10 +17,14 @@ namespace Yeobaek.Tests
     {
         private const string Key = "FLIPSIDE.Settings.InstantActions";
         private int? previous;
+        private const string SpeedKey = "FLIPSIDE.Settings.PlaybackSpeed";
+        private int? previousSpeed;
 
         [SetUp]
         public void ResetActionMode()
         {
+            previousSpeed = PlayerPrefs.HasKey(SpeedKey) ? PlayerPrefs.GetInt(SpeedKey) : (int?)null;
+            PlayerPrefs.DeleteKey(SpeedKey);
             previous = PlayerPrefs.HasKey(Key) ? PlayerPrefs.GetInt(Key) : (int?)null;
             PlayerPrefs.DeleteKey(Key);
         }
@@ -28,6 +32,8 @@ namespace Yeobaek.Tests
         [TearDown]
         public void RestoreActionMode()
         {
+            if (previousSpeed.HasValue) PlayerPrefs.SetInt(SpeedKey, previousSpeed.Value);
+            else PlayerPrefs.DeleteKey(SpeedKey);
             if (previous.HasValue) PlayerPrefs.SetInt(Key, previous.Value);
             else PlayerPrefs.DeleteKey(Key);
             PlayerPrefs.Save();
@@ -694,6 +700,19 @@ namespace Yeobaek.Tests
             yield return Unlocked(game);
             Assert.That(game.Battle.RewardType, Is.EqualTo("card"));
             var reward = GameObject.Find("CardRewardPanel");
+            var subtitle = reward.GetComponent<NotebookDialog>().Subtitle;
+            var original = subtitle.text;
+            int attackIndex = game.Battle.Choices.ToList().FindIndex(id => game.Battle.Rules.Card(id).action == CardAction.Attack);
+            Assert.That(attackIndex, Is.GreaterThanOrEqualTo(0));
+            game.Battle.SetAugment("nib", true);
+            game.RefreshLanguage();
+            var attackReward = reward.GetComponentsInChildren<CardFaceView>()[attackIndex].GetComponent<NotebookItem>();
+            attackReward.OnPointerEnter(null);
+            StringAssert.Contains(GameLanguage.Text(game.Battle.Rules.Augment("nib").name), subtitle.text);
+            attackReward.OnPointerExit(null);
+            Assert.That(subtitle.text, Is.EqualTo(original));
+            game.Battle.SetAugment("nib", false);
+            game.RefreshLanguage();
             var nextReward = game.Battle.Rules.Card(game.Battle.Choices[1]);
             reward.GetComponentsInChildren<CardFaceView>()[1].GetComponent<NotebookItem>().OnPointerEnter(null);
             Assert.That(HasText("RewardCardBrief", CardFaceView.Brief(game.Battle, nextReward, false)), Is.True);

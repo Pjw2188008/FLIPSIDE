@@ -74,6 +74,15 @@ namespace Yeobaek.Tests
             Assert.That(boss.Hp, Is.EqualTo(132));
             Assert.That(b.FoeAt(boss.At.Reverse), Is.Null);
             Assert.That(b.Stage.strongholds.Distinct().Count(), Is.EqualTo(6));
+            Assert.That(b.FlipAttackBonus, Is.EqualTo(3));
+            // 마지막 거점에서 첫 거점으로 돌아올 때도 전환 후 기본 이동 거리 안에 둔다.
+            var route = b.Stage.strongholds;
+            for (int i = 0; i < route.Length; i++)
+            {
+                var next = route[(i + 1) % route.Length];
+                Assert.That(next.side, Is.Not.EqualTo(route[i].side));
+                Assert.That(route[i].Reverse.Distance(next), Is.LessThanOrEqualTo(b.Rules.Card("move").distance));
+            }
             b.Player.At = boss.At.Offset(0, 1);
             boss.Hp = 1;
             Assert.That(b.Use("attack", 0, b.Describe("attack", 0).Match(boss.At)), Is.True);

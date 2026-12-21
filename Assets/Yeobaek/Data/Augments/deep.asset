@@ -15,7 +15,8 @@ MonoBehaviour:
   rules:
     id: deep
     name: "\uAE4A\uC740 \uD544\uC555"
-    description: "\uBC18\uB300 \uBA74\uC758 \uC801\uC5D0\uAC8C \uD53C\uD574 +2"
+    description: "반대 면의 적에게 피해 +2 · 공격당 보호막 +4 (중첩 불가)"
+    attackShield: 4
     effect: 16
     value: 2
     echoDamage: 1

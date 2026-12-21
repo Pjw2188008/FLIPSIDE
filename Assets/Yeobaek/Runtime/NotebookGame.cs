@@ -26,7 +26,7 @@ namespace Yeobaek
         [Tooltip("플레이어가 한 칸을 이동하는 시간.")]
         [Min(.01f)] [SerializeField] private float playerStep = .105f;
         [Tooltip("적이 한 칸을 이동하는 시간.")]
-        [Min(.01f)] [SerializeField] private float enemyStep = .16f;
+        [Min(.01f)] [SerializeField] private float enemyStep = .11f;
         [Min(.01f)] [SerializeField] private float attackTime = .30f;
         [Min(.01f)] [SerializeField] private float damageTime = .25f;
         [Min(.01f)] [SerializeField] private float pageTurnTime = .27f;
@@ -51,7 +51,11 @@ namespace Yeobaek
         public bool ShowBossRanges { get; private set; } = true;
         public Battle Battle { get; private set; }
         public int ViewedSide { get; private set; }
-        public int Speed { get; private set; } = 1;
+        // 임시 가속은 저장된 배속과 튜토리얼 진행에 영향을 주지 않는다.
+        public int Speed => !InPractice && Keyboard.current?.shiftKey.isPressed == true
+            ? 4 : SelectedSpeed;
+        private int practiceSpeed = 1;
+        public int SelectedSpeed => InPractice ? practiceSpeed : settings.PlaybackSpeed;
         public bool InputLocked { get; private set; }
         public bool HelpOpen { get; private set; }
         public int DieIndex { get; private set; } = -1;
@@ -64,14 +68,18 @@ namespace Yeobaek
         private bool CanInteractBattle => !InputLocked && !HelpOpen && !PauseOpen && !SettingsOpen && Battle.Phase == Phase.Battle;
         public bool CanAct => CanInteractBattle && Battle.CanPlay;
         public bool CanChooseDice => CanInteractBattle && Battle.DraftPending;
-        public bool CanConfirmDice => CanChooseDice && draftSelection.Count == Battle.DiceToKeep;
+        public bool CanConfirmDice => CanChooseDice && DraftSelectedCount == Battle.DiceToKeep;
         public bool IsPracticeDraftDie(int index) => InPractice && Battle.DraftPending &&
             index == DraftSelectedCount && index < Battle.DiceToKeep;
         public bool CanToggleDraftDie(int index) => CanChooseDice && index >= 0 && index < Battle.RolledDice.Count &&
             (!InPractice || IsPracticeDraftDie(index));
-        public int DraftSelectedCount => draftSelection.Count;
-        public bool IsDraftSelected(int i) => draftSelection.Contains(i);
+        private bool FilledByExclusion => ExcludedCount > 0 && ExcludedCount == Battle.RolledDice.Count - Battle.DiceToKeep;
+        public int DraftSelectedCount => FilledByExclusion ? Battle.DiceToKeep : draftSelection.Count;
+        public bool IsDraftSelected(int i) => FilledByExclusion ? !IsExcluded(i) : draftSelection.Contains(i);
         private readonly HashSet<int> draftSelection = new HashSet<int>();
+        private readonly HashSet<int> excludedDice = new HashSet<int>();
+        public int ExcludedCount => excludedDice.Count;
+        public bool IsExcluded(int index) => excludedDice.Contains(index);
         private int hoveredDraft = -1;
         private int inspectedDraft = -1;
         private int DraftFace
@@ -141,6 +149,12 @@ namespace Yeobaek
                 if (SettingsOpen || HelpOpen) CloseOverlay();
                 else if (PauseOpen) { if (Leave == LeaveChoice.None) Resume(); else CancelLeave(); }
                 else OpenPause();
+                return;
+            }
+            if (!InPractice && CanConfirmDice && keyboard.fKey.wasPressedThisFrame)
+            {
+                ConfirmDraftDice();
+                return;
             }
             if (keyboard.spaceKey.wasPressedThisFrame && CanAct &&
                 EventSystem.current?.currentSelectedGameObject?.GetComponent<Button>() == null)
@@ -356,7 +370,10 @@ namespace Yeobaek
 
         public void SetSpeed(int value)
         {
-            if (value is 1 or 2 or 4) { Speed = value; Refresh(); }
+            if (value is not (1 or 2 or 4)) return;
+            if (InPractice) practiceSpeed = value;
+            else settings.SetPlaybackSpeed(value);
+            Refresh();
         }
 
         public bool RequestEndTurn()

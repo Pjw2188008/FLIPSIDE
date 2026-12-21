@@ -97,6 +97,9 @@ namespace Yeobaek
         private readonly bool varyEncounters;
         private readonly Func<int> injectedDie;
         private readonly Queue<string> rewards = new Queue<string>();
+        private readonly HashSet<string> lastCards = new HashSet<string>(), lastAugments = new HashSet<string>();
+        // 획득 여부와 별개로 이번 원정에서 실제로 제시한 횟수를 기록한다.
+        private readonly Dictionary<string, int> cardOffers = new Dictionary<string, int>(), augmentOffers = new Dictionary<string, int>();
         private int lastFlip { get => Player.LastFlip; set => Player.LastFlip = value; }
         private int flipsThisTurn { get => Player.Flips; set => Player.Flips = value; }
         private int activeEnemy = -1;
@@ -427,6 +430,35 @@ namespace Yeobaek
             return true;
         }
 
+        // 원래 뽑힌 조합은 유지하고 중복되는 슬롯만 바꾼다. 추가 추첨은 다음 턴 주사위에 영향을 주지 않는다.
+        private void DiversifyRewards(List<string> pool, bool card, HashSet<string> previous, Dictionary<string, int> offers)
+        {
+            string Category(string id) => card ? Rules.Card(id).type : Rules.Augment(id).Category;
+            bool Owned(string id) => party.Any(a => a.Collection.Contains(id));
+            int Seen(string id) => offers.TryGetValue(id, out int count) ? count : 0;
+            var draw = new Random(unchecked((int)seed));
+            for (int i = 0; i < Choices.Count && pool.Count > 0; i++)
+            {
+                var current = Choices[i];
+                var others = Choices.Where(id => id != current).ToArray();
+                bool restricted = card && others.Any(Owned);
+                var types = others.Select(Category).ToHashSet();
+                // 기존 제약을 지킨 뒤 새 후보 두 장을 우선한다. 한 자리는 놓친 보상이 다시 나올 수 있다.
+                int allowance = others.Any(id => Seen(id) > 0) ? 0 : 1;
+                (bool, bool, bool, int) Penalty(string id) =>
+                    (previous.Contains(id), restricted && Owned(id), types.Contains(Category(id)),
+                        Math.Max(0, Seen(id) - allowance));
+                var penalty = Penalty(current);
+                if (penalty == default) continue;
+                var best = pool.GroupBy(Penalty).OrderBy(group => group.Key).First();
+                if (best.Key.CompareTo(penalty) >= 0) continue;
+                string replacement = best.ElementAt(draw.Next(best.Count()));
+                Choices[i] = replacement;
+                pool.Remove(replacement);
+                pool.Add(current);
+            }
+        }
+
         // 대기 중인 보상을 순서대로 꺼낸다. 카드와 증강이 함께 있는 페이지도 이 경로를 쓴다.
         private void NextReward()
         {
@@ -437,12 +469,14 @@ namespace Yeobaek
                 bool card = RewardType == "card";
                 if (!card && Augments.Count >= Rules.augmentLimit) continue;
                 var pool = (card ? Rules.cards.Select(c => c.id) : Rules.augments.Select(a => a.id))
-                    .Where(id => card ? party.Any(a => !a.Collection.Contains(id)) : !Augments.Contains(id)).ToList();
+                    .Where(id => card ? party.Any(a => !a.Collection.Contains(id)) : !Augments.Contains(id)).Distinct().ToList();
                 if (pool.Count == 0) continue;
+                var previous = card ? lastCards : lastAugments;
                 if (card && StageIndex == 0)
                 {
                     foreach (var group in Rules.openingRewards)
                     {
+                        if (Choices.Count == 3) break;
                         var candidates = group.cards.Where(pool.Contains).ToArray();
                         if (candidates.Length == 0) continue;
                         string id = candidates[(int)(Random() * candidates.Length)];
@@ -456,6 +490,12 @@ namespace Yeobaek
                     Choices.Add(pool[i]);
                     pool.RemoveAt(i);
                 }
+                var offers = card ? cardOffers : augmentOffers;
+                if (!card || StageIndex != 0) DiversifyRewards(pool, card, previous, offers);
+                foreach (string id in Choices)
+                    offers[id] = offers.TryGetValue(id, out int count) ? count + 1 : 1;
+                previous.Clear();
+                previous.UnionWith(Choices);
                 Phase = Phase.Reward;
                 return;
             }

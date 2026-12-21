@@ -24,9 +24,9 @@ MonoBehaviour:
     boostValue: 0
     damageBoost: 2
     distance: 0
-    damage: 1
+    damage: 2
     range: 0
-    shield: 0
+    shield: 2
     heal: 0
     push: 0
     counterDamage: 0

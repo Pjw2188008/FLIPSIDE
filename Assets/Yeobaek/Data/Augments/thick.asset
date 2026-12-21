@@ -15,8 +15,8 @@ MonoBehaviour:
   rules:
     id: thick
     name: "\uB450\uAEBC\uC6B4 \uC885\uC774"
-    description: "\uCD5C\uB300 \uCCB4\uB825 \uBC0F \uD604\uC7AC \uCCB4\uB825 +10"
+    description: "최대 체력 및 현재 체력 +6"
     effect: 5
-    value: 10
+    value: 6
     threshold: 0
   icon: {fileID: 21300000, guid: a812b006f15a4a38b3293d8477cbcbdc, type: 3}
