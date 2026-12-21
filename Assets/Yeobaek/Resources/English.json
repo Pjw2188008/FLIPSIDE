@@ -391,6 +391,14 @@
       "ko": "게임 시작",
       "en": "Start Game"
     },
+    { "ko": "새 게임", "en": "New Game" },
+    { "ko": "이어하기", "en": "Continue" },
+    { "ko": "불러오는 중", "en": "Loading" },
+    { "ko": "불러오기 실패", "en": "Load failed" },
+    { "ko": "저장 실패", "en": "Save failed" },
+    { "ko": "새 게임을 시작할까요? 기존 저장 기록을 덮어씁니다.", "en": "Start a new game? This will overwrite the saved run." },
+    { "ko": "진행을 저장하고 타이틀로 돌아갈까요?", "en": "Save progress and return to the title?" },
+    { "ko": "진행을 저장하고 게임을 종료할까요?", "en": "Save progress and quit?" },
     {
       "ko": "공책의 양면을 넘나드는 주사위 전술",
       "en": "Dice tactics across both sides of a notebook"

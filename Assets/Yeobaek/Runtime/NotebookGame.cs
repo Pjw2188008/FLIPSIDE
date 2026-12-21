@@ -45,7 +45,7 @@ namespace Yeobaek
         public bool PauseOpen { get; private set; }
         public bool CanPause => Battle.Phase is Phase.Battle or Phase.Enemy or Phase.Reward or Phase.Loadout or Phase.Recruit;
         public LeaveChoice Leave { get; private set; }
-        public enum LeaveChoice { None, Title, Quit }
+        public enum LeaveChoice { None, Title, Quit, NewRun }
         public enum ThreatMode { Off, Attack, Movement, AfterMove, All }
         public ThreatMode Threat { get; private set; }
         public bool ShowBossRanges { get; private set; } = true;
@@ -175,7 +175,17 @@ namespace Yeobaek
             Refresh();
         }
 
-        public void StartRun() => BeginRun(false);
+        public void StartRun()
+        {
+            if (Battle.Phase == Phase.Title && HasSavedRun && !InputLocked && !PauseOpen && !SettingsOpen && !HelpOpen)
+            {
+                PauseOpen = true;
+                Leave = LeaveChoice.NewRun;
+                Refresh();
+                return;
+            }
+            BeginRun(false);
+        }
         public void StartTutorial() => BeginRun(true);
 
         // 첫 실행 또는 튜토리얼 재생 시에는 전용 규칙과 고정 눈금으로 연습 전장을 구성한다.
@@ -185,6 +195,8 @@ namespace Yeobaek
             PlayClick();
             if (!tutorial && PlayerPrefs.GetInt(FirstBattleGuide.CompletedKey, 0) == 1) { StartCampaign(); return; }
 
+            practiceReturnToSave = tutorial && HasSavedRun;
+            DetachSave();
             var rules = catalog.CreateRules();
             rules.tactics.rotateStarterConditions = false;
             var practice = practiceStage.ToRules();
@@ -201,8 +213,11 @@ namespace Yeobaek
         private void StartCampaign()
         {
             guide.Reset();
-            Battle = new Battle(catalog.CreateRules(), fixedSeed ? seed : (uint?)null, varyEncounters: !fixedSeed);
+            DetachSave();
+            uint runSeed = fixedSeed ? seed : unchecked((uint)DateTime.UtcNow.Ticks);
+            Battle = new Battle(catalog.CreateRules(), runSeed, varyEncounters: !fixedSeed);
             Battle.StartStage();
+            BeginCampaignSave(runSeed, !fixedSeed);
             audioPlayer.SetMenuMusic(false);
             EnterBattle();
         }
@@ -219,6 +234,7 @@ namespace Yeobaek
             var preview = new Battle(catalog.CreateRules(), runSeed, varyEncounters: varyEncounters);
             if (!preview.StartDeveloperPage(chapterIndex, pageIndex, recruitId)) return false;
             guide.Reset();
+            DetachSave();
             Battle = preview;
             audioPlayer.SetMenuMusic(false);
             EnterBattle();
@@ -230,6 +246,7 @@ namespace Yeobaek
             if (!CanEditDeveloperBattle || dice == null || dice.Length == 0 || dice.Length != DeveloperDiceCount ||
                 dice.Any(face => face < 1 || face > 6)) return false;
             Battle.InjectDice(dice);
+            DetachSave();
             ClearSelection();
             Refresh();
             return true;
@@ -238,6 +255,7 @@ namespace Yeobaek
         public bool RestoreDeveloperHealth()
         {
             if (!CanEditDeveloperBattle || !Battle.RestoreDeveloperHealth()) return false;
+            DetachSave();
             Refresh();
             return true;
         }
@@ -245,6 +263,7 @@ namespace Yeobaek
         public bool ClearDeveloperEncounter()
         {
             if (!CanEditDeveloperBattle || !Battle.ClearDeveloperEncounter()) return false;
+            DetachSave();
             ClearSelection();
             StartCoroutine(PlayerMotion());
             return true;
@@ -256,6 +275,12 @@ namespace Yeobaek
             if (!CanAct || GuideStep != FirstBattleGuide.Step.Ready) return;
             PlayerPrefs.SetInt(FirstBattleGuide.CompletedKey, 1);
             PlayerPrefs.Save();
+            if (practiceReturnToSave)
+            {
+                practiceReturnToSave = false;
+                ReturnToTitle();
+                return;
+            }
             StartCampaign();
         }
 
@@ -267,6 +292,7 @@ namespace Yeobaek
             Frame = null;
             Flashes = Array.Empty<BattleEvent>();
             view.ClearEffects();
+            DetachSave();
             Battle = new Battle(catalog.CreateRules());
             ViewedSide = 0;
             FocusId = -1;
@@ -432,11 +458,23 @@ namespace Yeobaek
             Refresh();
         }
 
-        public void CancelLeave() => AskToLeave(LeaveChoice.None);
+        public void CancelLeave()
+        {
+            if (Leave == LeaveChoice.NewRun) Resume();
+            else AskToLeave(LeaveChoice.None);
+        }
 
         public void ConfirmLeave()
         {
             if (!PauseOpen) return;
+            if (Leave == LeaveChoice.NewRun)
+            {
+                PauseOpen = false;
+                Leave = LeaveChoice.None;
+                BeginRun(false);
+                return;
+            }
+            PersistCampaign();
             if (Leave == LeaveChoice.Title) ReturnToTitle();
             else if (Leave == LeaveChoice.Quit) Application.Quit();
         }

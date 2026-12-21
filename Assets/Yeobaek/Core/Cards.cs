@@ -31,6 +31,7 @@ namespace Yeobaek
             VisitPageLink(Player);
             FinishPendingTears();
             if (Stage.goal == EncounterGoal.Escape) CheckResult();
+            Commit(new CampaignCommand { kind = CampaignCommandKind.Tear });
             return true;
         }
 
@@ -435,6 +436,11 @@ namespace Yeobaek
             VisitPageLink(Player);
             FinishPendingTears();
             CheckResult();
+            Commit(new CampaignCommand
+            {
+                kind = CampaignCommandKind.Card, id = id, first = index, second = choice,
+                pierce = pierce, freeMove = freeMove, freeFlip = freeFlip, indices = extra
+            });
             return true;
         }
 

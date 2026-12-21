@@ -8,6 +8,8 @@ namespace Yeobaek
     public sealed partial class Battle
     {
         public readonly Rules Rules;
+        public event Action<CampaignCommand> CommandCommitted;
+        private void Commit(CampaignCommand command) => CommandCommitted?.Invoke(command);
         public Ally Player { get; private set; }
         public Ally Hero => party[0];
         private readonly List<Ally> party = new List<Ally>();
@@ -18,7 +20,9 @@ namespace Yeobaek
             var ally = party.FirstOrDefault(a => a.Id == id);
             if (ally == null || Phase is not (Phase.Battle or Phase.Loadout or Phase.Reward) ||
                 (Phase == Phase.Battle && (ally.Hp == 0 || ChoosingReroll))) return false;
+            if (Player == ally) return true;
             Player = ally;
+            Commit(new CampaignCommand { kind = CampaignCommandKind.SelectAlly, first = id });
             return true;
         }
         public readonly Statistics Stats = new Statistics();
@@ -46,6 +50,7 @@ namespace Yeobaek
                 indices.Any(i => i < 0 || i >= rolledDice.Length)) return false;
             Dice = indices.Select(i => rolledDice[i]).ToArray();
             rolledDice = Array.Empty<int>();
+            Commit(new CampaignCommand { kind = CampaignCommandKind.Draft, indices = indices });
             return true;
         }
 
@@ -150,6 +155,7 @@ namespace Yeobaek
             Dice[index] += direction * Rules.tactics.AdjustmentStep;
             AdjustmentsLeft--;
             Log($"주사위 보정 · {before} → {Dice[index]}.");
+            Commit(new CampaignCommand { kind = CampaignCommandKind.Adjust, first = index, second = direction });
             return true;
         }
 
@@ -316,6 +322,7 @@ namespace Yeobaek
             usedShifts.Add(effect);
             Events.Clear();
             Aug(aug.id, $"{aug.threshold} → {aug.value}");
+            Commit(new CampaignCommand { kind = CampaignCommandKind.Shift, first = index, second = (int)effect });
             return true;
         }
 
@@ -329,6 +336,7 @@ namespace Yeobaek
             rerollOptions.Clear();
             Events.Clear();
             Emit("roll");
+            Commit(new CampaignCommand { kind = CampaignCommandKind.Reroll, first = option });
             return true;
         }
 
@@ -519,6 +527,7 @@ namespace Yeobaek
                 Log($"[보상] {Rules.Augment(id).name} 획득.");
             }
             NextReward();
+            Commit(new CampaignCommand { kind = CampaignCommandKind.Reward, id = id });
             return true;
         }
 
@@ -539,9 +548,12 @@ namespace Yeobaek
         public bool ToggleCard(string id)
         {
             if (Phase != Phase.Loadout || !Collection.Contains(id)) return false;
-            if (Loadout.Remove(id)) return true;
-            if (Loadout.Count == Rules.loadoutLimit) return false;
-            Loadout.Add(id);
+            if (!Loadout.Remove(id))
+            {
+                if (Loadout.Count == Rules.loadoutLimit) return false;
+                Loadout.Add(id);
+            }
+            Commit(new CampaignCommand { kind = CampaignCommandKind.Equip, id = id });
             return true;
         }
 
@@ -549,6 +561,7 @@ namespace Yeobaek
         {
             if (Phase != Phase.Loadout || party.Any(a => LoadoutError(a).Length > 0)) return false;
             StartStage(StageIndex + 1);
+            Commit(new CampaignCommand { kind = CampaignCommandKind.NextPage });
             return true;
         }
 
@@ -559,6 +572,7 @@ namespace Yeobaek
             if (type == null) return false;
             AddRecruit(type);
             StartStage(StageIndex + 1);
+            Commit(new CampaignCommand { kind = CampaignCommandKind.Recruit, id = id });
             return true;
         }
 

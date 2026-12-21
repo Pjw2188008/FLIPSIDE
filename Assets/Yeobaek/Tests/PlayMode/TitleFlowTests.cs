@@ -19,10 +19,14 @@ namespace Yeobaek.Tests
         private int? previous;
         private const string SpeedKey = "FLIPSIDE.Settings.PlaybackSpeed";
         private int? previousSpeed;
+        private string previousSave;
 
         [SetUp]
         public void ResetActionMode()
         {
+            previousSave = PlayerPrefs.HasKey(NotebookGame.CampaignSaveKey)
+                ? PlayerPrefs.GetString(NotebookGame.CampaignSaveKey) : null;
+            PlayerPrefs.DeleteKey(NotebookGame.CampaignSaveKey);
             previousSpeed = PlayerPrefs.HasKey(SpeedKey) ? PlayerPrefs.GetInt(SpeedKey) : (int?)null;
             PlayerPrefs.DeleteKey(SpeedKey);
             previous = PlayerPrefs.HasKey(Key) ? PlayerPrefs.GetInt(Key) : (int?)null;
@@ -32,6 +36,8 @@ namespace Yeobaek.Tests
         [TearDown]
         public void RestoreActionMode()
         {
+            if (previousSave != null) PlayerPrefs.SetString(NotebookGame.CampaignSaveKey, previousSave);
+            else PlayerPrefs.DeleteKey(NotebookGame.CampaignSaveKey);
             if (previousSpeed.HasValue) PlayerPrefs.SetInt(SpeedKey, previousSpeed.Value);
             else PlayerPrefs.DeleteKey(SpeedKey);
             if (previous.HasValue) PlayerPrefs.SetInt(Key, previous.Value);
@@ -267,6 +273,7 @@ namespace Yeobaek.Tests
 
                 game.ReturnToTitle();
                 Click("StartButton");
+                Click("ConfirmLeaving");
                 yield return Unlocked(game);
                 yield return ConfirmDraft(game);
                 Assert.That(game.GuideStep, Is.EqualTo(FirstBattleGuide.Step.None));

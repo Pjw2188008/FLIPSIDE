@@ -10,9 +10,11 @@ namespace Yeobaek
         [SerializeField] private GameObject actions, confirmation;
         [SerializeField] private Button resume, settings, title, quit, confirm, cancel;
         [SerializeField] private TMP_Text question;
+        private NotebookGame game;
 
-        public void Connect(NotebookGame game)
+        public void Connect(NotebookGame controller)
         {
+            game = controller;
             resume.onClick.AddListener(game.Resume);
             settings.onClick.AddListener(game.OpenSettings);
             title.onClick.AddListener(() => game.AskToLeave(NotebookGame.LeaveChoice.Title));
@@ -26,10 +28,16 @@ namespace Yeobaek
             bool confirming = choice != NotebookGame.LeaveChoice.None;
             actions.SetActive(!confirming);
             confirmation.SetActive(confirming);
-            if (confirming)
-                question.text = GameLanguage.Text(choice == NotebookGame.LeaveChoice.Title
-                    ? "타이틀로 돌아갈까요? 현재 진행은 저장되지 않습니다."
-                    : "게임을 종료할까요? 현재 진행은 저장되지 않습니다.");
+            if (!confirming) return;
+            if (choice == NotebookGame.LeaveChoice.NewRun)
+            {
+                question.text = GameLanguage.Text("새 게임을 시작할까요? 기존 저장 기록을 덮어씁니다.");
+                return;
+            }
+            bool saved = game.IsSavingCampaign && game.SaveNotice.Length == 0;
+            question.text = GameLanguage.Text(choice == NotebookGame.LeaveChoice.Title
+                ? saved ? "진행을 저장하고 타이틀로 돌아갈까요?" : "타이틀로 돌아갈까요? 현재 진행은 저장되지 않습니다."
+                : saved ? "진행을 저장하고 게임을 종료할까요?" : "게임을 종료할까요? 현재 진행은 저장되지 않습니다.");
         }
     }
 }

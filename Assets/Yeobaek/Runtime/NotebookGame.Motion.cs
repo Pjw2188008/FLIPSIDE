@@ -157,6 +157,7 @@ namespace Yeobaek
         {
             Flashes = Array.Empty<BattleEvent>();
             InputLocked = false;
+            if (Battle.Phase is Phase.Won or Phase.Lost) PersistCampaign();
             if (Battle.Phase == Phase.Lost) audioPlayer.PlayDefeat();
             view.ClearEffects();
             Refresh();

@@ -39,6 +39,8 @@ namespace Yeobaek
         public IEnumerable<TurnFrame> EnemyTurn()
         {
             if (!CanPlay) yield break;
+            // 적 연출 도중 종료하더라도 전체 적 턴을 재현할 수 있도록 먼저 기록한다.
+            Commit(new CampaignCommand { kind = CampaignCommandKind.EndTurn });
             var queue = Alive.OrderByDescending(e => e.Commander).ToArray();
             twinsSplitEnemyTurn = queue.Count(enemy => enemy.Twin) > 1;
             var allies = new List<Plan>();

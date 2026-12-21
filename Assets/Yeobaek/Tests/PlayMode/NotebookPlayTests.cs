@@ -69,6 +69,7 @@ namespace Yeobaek.Tests
             string baseline = null;
             foreach (int speed in new[] { 1, 2, 4 })
             {
+                PlayerPrefs.DeleteKey(NotebookGame.CampaignSaveKey);
                 yield return SceneManager.LoadSceneAsync("YeobaekTactics");
                 var game = Object.FindFirstObjectByType<NotebookGame>();
                 typeof(NotebookGame).GetField("fixedSeed", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(game, true);
@@ -221,6 +222,56 @@ namespace Yeobaek.Tests
             yield return new WaitUntil(() => !game.InputLocked);
             Assert.That(game.Battle.Dice, Is.EqualTo(new[] { 5, 2, 6 }));
             Assert.That(game.ExcludedCount, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignContinueRestoresDiceAndEnemyTurnWithoutRerolling()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            game.SetSpeed(4);
+            game.StartRun();
+            yield return new WaitUntil(() => !game.InputLocked);
+            yield return KeepFirst(game);
+            Assert.That(game.Battle.Use("guard", 0), Is.True);
+            Assert.That(game.RequestEndTurn(), Is.True);
+            yield return new WaitUntil(() => !game.InputLocked);
+            string[] logs = game.Battle.Logs.ToArray();
+            int[] rolled = game.Battle.RolledDice.ToArray();
+            var units = game.Battle.Enemies.Select(e => (e.At, e.Hp, e.Shield)).ToArray();
+            int turn = game.Battle.Turn;
+            Assert.That(game.HasSavedRun, Is.True);
+
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            game = Object.FindFirstObjectByType<NotebookGame>();
+            Assert.That(GameObject.Find("ContinueButton").GetComponent<Button>().interactable, Is.True);
+            game.StartRun();
+            Assert.That(game.Leave, Is.EqualTo(NotebookGame.LeaveChoice.NewRun));
+            game.CancelLeave();
+            Assert.That(game.HasSavedRun, Is.True);
+            Click(GameObject.Find("ContinueButton"));
+            yield return new WaitUntil(() => !game.InputLocked);
+            Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Battle));
+            Assert.That(game.Battle.Turn, Is.EqualTo(turn));
+            Assert.That(game.Battle.Logs, Is.EqualTo(logs));
+            Assert.That(game.Battle.RolledDice, Is.EqualTo(rolled));
+            Assert.That(game.Battle.Enemies.Select(e => (e.At, e.Hp, e.Shield)), Is.EqualTo(units));
+
+            // 적 턴의 중간 애니메이션에서 나가도 턴 종료 명령을 한 번만 재생한다.
+            yield return KeepFirst(game);
+            Assert.That(game.RequestEndTurn(), Is.True);
+            game.OpenPause();
+            game.AskToLeave(NotebookGame.LeaveChoice.Title);
+            game.ConfirmLeave();
+            Assert.That(game.Battle.Phase, Is.EqualTo(Phase.Title));
+            game.ContinueRun();
+            yield return new WaitUntil(() => !game.InputLocked);
+            Assert.That(game.Battle.Phase, Is.Not.EqualTo(Phase.Title).And.Not.EqualTo(Phase.Enemy));
+            if (game.Battle.Phase == Phase.Battle)
+            {
+                Assert.That(game.Battle.Turn, Is.EqualTo(turn + 1));
+                Assert.That(game.Battle.DraftPending, Is.True);
+            }
         }
 
         private static IEnumerator KeepFirst(NotebookGame game)

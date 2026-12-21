@@ -161,6 +161,7 @@ namespace Yeobaek
             }
             titleInteraction = dialogs.title.GetComponent<CanvasGroup>();
             dialogs.title.Primary.onClick.AddListener(game.StartRun);
+            dialogs.title.Secondary.onClick.AddListener(game.ContinueRun);
             dialogs.titleExit.onClick.AddListener(Application.Quit);
             dialogs.titleSettings.onClick.AddListener(game.OpenSettings);
             dialogs.titleTutorial.onClick.AddListener(game.StartTutorial);
@@ -229,6 +230,14 @@ namespace Yeobaek
             if (dialogs.title.gameObject.activeSelf != title || current != panel)
                 EventSystem.current?.SetSelectedGameObject(null);
             dialogs.title.gameObject.SetActive(title);
+            if (title)
+            {
+                dialogs.title.Primary.GetComponentInChildren<TMP_Text>().text =
+                    L.Text(game.HasSavedRun ? "새 게임" : "게임 시작");
+                dialogs.title.Secondary.interactable = game.HasSavedRun && !game.InputLocked;
+                dialogs.title.Secondary.GetComponentInChildren<TMP_Text>().text =
+                    L.Text(game.SaveNotice.Length > 0 ? game.SaveNotice : "이어하기");
+            }
             if (current != panel)
             {
                 inspectedCard = null;
@@ -239,8 +248,8 @@ namespace Yeobaek
             }
             if (game.PauseOpen && !game.SettingsOpen) dialogs.pause.Render(game.Leave);
             dialogs.shade.SetActive(current != null);
-            titleInteraction.interactable = title && current == null;
-            titleInteraction.blocksRaycasts = title && current == null;
+            titleInteraction.interactable = title && current == null && !game.InputLocked;
+            titleInteraction.blocksRaycasts = title && current == null && !game.InputLocked;
             battlePanel.alpha = title ? 0 : 1;
             battlePanel.interactable = !title && current == null;
             battlePanel.blocksRaycasts = !title && current == null;

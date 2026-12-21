@@ -376,6 +376,8 @@ namespace Yeobaek.Tests
             rules.Augment("recovery").value = 5;
             var battle = new Battle(rules, run.seed);
             battle.StartStage();
+            var savedCommands = new List<CampaignCommand>();
+            battle.CommandCommitted += savedCommands.Add;
             var visited = new List<int> { battle.StageIndex };
             foreach (var command in run.actions)
             {
@@ -395,6 +397,16 @@ namespace Yeobaek.Tests
             Assert.That(visited, Is.EqualTo(new[] { 0, 1, 2, 3 }));
             Assert.That(battle.Phase, Is.EqualTo(Phase.Won));
             Assert.That(battle.Player.Hp, Is.EqualTo(run.hp));
+            // 저장 명령만으로 페이지 전환, 보상, 주사위 난수열을 포함한 원정 전체를 재현한다.
+            var restored = new Battle(rules, run.seed);
+            restored.StartStage();
+            foreach (var command in savedCommands)
+                Assert.That(command.Apply(restored), Is.True, command.kind.ToString());
+            Assert.That(restored.Phase, Is.EqualTo(Phase.Won));
+            Assert.That(restored.Player.Hp, Is.EqualTo(run.hp));
+            Assert.That(restored.Logs, Is.EqualTo(battle.Logs));
+            Assert.That(restored.Collection, Is.EqualTo(battle.Collection));
+            Assert.That(restored.Augments, Is.EqualTo(battle.Augments));
         }
 
         private static Battle EnterSecondStage(string recruit)
