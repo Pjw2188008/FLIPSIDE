@@ -20,6 +20,7 @@ namespace Yeobaek
         private void RenderDice(Battle s, bool unlocked)
         {
             diceDraft.Render();
+            tray.diceHeading.gameObject.SetActive(!s.DraftPending);
             tray.dice.gameObject.SetActive(!s.DraftPending);
             tray.diceCount.gameObject.SetActive(!s.DraftPending);
             tray.diceCount.text = $"{s.Dice.Count(n => n > 0)} / {s.Dice.Length}";
@@ -104,6 +105,7 @@ namespace Yeobaek
         private void RenderActionButtons(Battle s, ActionPreview action, Target target, bool unlocked)
         {
             tray.turnStatus.text = L.Text(s.Phase == Phase.Enemy ? "● 적 턴" : "● 플레이어 턴");
+            page.nextAction.text = NextAction(s, action);
             tray.end.interactable = game.CanEndTurn;
             tray.cancel.interactable = unlocked && (game.DieIndex >= 0 || game.SelectedCard != null);
             bool attack = action?.Card.id == "attack";
@@ -131,6 +133,33 @@ namespace Yeobaek
             tray.apply.gameObject.SetActive(game.CanApply);
             string notice = game.DescribeTarget(action, target);
             tray.prediction.text = game.InPractice ? "" : notice.Length > 0 ? notice : game.DescribeAction(action);
+        }
+
+        // 입력 순서를 강제하지 않는다. 카드부터 골랐거나 무료 행동인 경우도 현재 미리보기를 따른다.
+        private string NextAction(Battle s, ActionPreview action)
+        {
+            if (s.Phase != Phase.Battle || game.InPractice || game.InputLocked) return "";
+            if (s.DraftPending)
+                return game.CanConfirmDice ? L.Text("선택 확정 [F]") :
+                    L.Format("주사위 {0}개 더 선택", s.DiceToKeep - game.DraftSelectedCount);
+            if (s.ChoosingReroll) return L.Text("돌려받을 눈금을 고르세요.");
+            if (game.AdjustOpen) return L.Text("주사위 보정");
+            string die = game.DieIndex < 0 ? "" : L.Format("눈금 {0}  →  ", s.Dice[game.DieIndex]);
+            if (action == null)
+            {
+                if (die.Length > 0) return die + L.Text("카드 선택");
+                if (s.Dice.Any(n => n > 0)) return L.Text("주사위 선택");
+                if (s.Loadout.Contains("move") && game.CanChooseFreeMove) return L.Text("무료 이동");
+                if (s.CanFreeFlip && s.Loadout.Any(id => s.Rules.Card(id).Cross && game.CanChooseFreeFlip(id)))
+                    return L.Text("무료 전환");
+                return s.LivingAllies.Count() > 1 ? L.Text("아군 선택 또는 턴 종료") : L.Text("턴 종료");
+            }
+            string next = game.CanApply ? "행동 실행" :
+                game.DieIndex < 0 && !action.Free ? "주사위 선택" :
+                action.Reason.Length > 0 ? "선택 취소" :
+                action.Options.Any(o => o.Die >= 0) ? "주사위 선택" :
+                action.Card.id == "move" ? "이동할 칸 선택" : "대상 선택";
+            return $"{die}{L.Text(action.Card.name)}  →  {L.Text(next)}";
         }
 
         private void RenderCardTooltip(Battle s, ActionPreview action)

@@ -1,5 +1,14 @@
 {
   "entries": [
+    {"ko":"전환 {0}","en":"Flip to {0}"},
+    {"ko":"아군 선택 또는 턴 종료","en":"Select an ally or end turn"},
+    {"ko":"적  앞면 {0} · 뒷면 {1}","en":"Front {0} · Back {1}"},
+    {"ko":" · 양면 {0}","en":" · Both {0}"},
+    {"ko":"주사위 {0}개 더 선택","en":"Select {0} more"},
+    {"ko":"눈금 {0}  →  ","en":"Die {0}  →  "},
+    {"ko":"카드 선택","en":"Choose a card"},
+    {"ko":"대상 선택","en":"Choose a target"},
+    {"ko":"이동할 칸 선택","en":"Pick a tile"},
     {"ko":"공격 증강","en":"Offense"},
     {"ko":"생존 증강","en":"Survival"},
     {"ko":"이동 증강","en":"Movement"},
@@ -305,7 +314,7 @@
     },
     {
       "ko": "남은 적",
-      "en": "Enemies Left"
+      "en": "Enemies"
     },
     {
       "ko": "양면 전환",

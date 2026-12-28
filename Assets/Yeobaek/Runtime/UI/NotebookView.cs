@@ -21,7 +21,9 @@ namespace Yeobaek
         }
         [Serializable] private class Page
         {
-            public TMP_Text status, mapSide, mapStatus, hint, terrain, bossRangeLabel;
+            public TMP_Text status, mapSide, mapStatus, hint, terrain, bossRangeLabel, nextAction;
+            public Image sheet, oppositeSheet;
+            public Color frontPaper, backPaper, frontInk, backInk;
             public Button front, back, tear, bossRanges;
             public BattleBoardView main, mini;
             public Animator animator;
@@ -29,7 +31,6 @@ namespace Yeobaek
         [Serializable] private class Sidebar
         {
             public TMP_Text enemyAction, augmentCount, augmentEmpty, augmentHint, summary;
-            public TMP_Text legend;
             public Button move, now, after, all, clear;
             public Button speedOne, speedTwo, speedFour;
             public RectTransform enemies, augments;
@@ -37,7 +38,7 @@ namespace Yeobaek
         }
         [Serializable] private class Tray
         {
-            public TMP_Text diceCount, cardCount, turnStatus, prediction, cardBrief;
+            public TMP_Text diceHeading, diceCount, cardCount, turnStatus, prediction, cardBrief;
             public RectTransform dice, cards, cardTooltip, commands;
             public NotebookDie diePrefab;
             public NotebookItem cardPrefab, slotPrefab;
@@ -88,7 +89,7 @@ namespace Yeobaek
         public void FinishPage() => paperTurn?.Finish();
         private TMP_Text passageLabel;
         [Header("선택 상태와 카드 색상")]
-        [SerializeField] private Color tabOn, tabOff, tabDone, moveAccent, attackAccent, guardAccent, flipAccent, specialAccent;
+        [SerializeField] private Color currentPage, tabOn, tabOff, tabDone, moveAccent, attackAccent, guardAccent, flipAccent, specialAccent;
         private NotebookGame game;
         private readonly List<NotebookDie> dice = new List<NotebookDie>();
         private readonly List<NotebookItem> cards = new List<NotebookItem>(), slots = new List<NotebookItem>(),
@@ -359,7 +360,7 @@ namespace Yeobaek
             header.position.text = L.Side(s.Player.At.side);
             header.health.SetValueWithoutNotify((float)s.Player.Hp / s.Player.Max);
             for (int i = 0; i < header.progress.Length; i++)
-                header.progress[i].color = game.InPractice ? tabOff : i + 1 == s.PageNumber ? tabOn : i + 1 < s.PageNumber ? tabDone : tabOff;
+                header.progress[i].color = game.InPractice ? tabOff : i + 1 == s.PageNumber ? currentPage : i + 1 < s.PageNumber ? tabDone : tabOff;
         }
 
         private void RenderPage(Battle s, bool unlocked)
@@ -367,6 +368,10 @@ namespace Yeobaek
             int side = game.ViewedSide;
             Select(page.front, side == 0);
             Select(page.back, side == 1);
+            page.sheet.color = side == 0 ? page.frontPaper : page.backPaper;
+            page.oppositeSheet.color = side == 0 ? page.backPaper : page.frontPaper;
+            page.status.color = side == 0 ? page.frontInk : page.backInk;
+            page.mapSide.color = side == 0 ? page.backInk : page.frontInk;
             page.status.text = s.Player.At.side == side ? L.Text("캐릭터가 있는 면") : L.Format("열람 중 · 캐릭터는 {0}", L.Side(s.Player.At.side));
             if (s.Phase == Phase.Battle && s.ReadyFlipAttackBonus > 0 && s.Player.At.side == side)
                 page.status.text = L.Format("전환 공격 준비 · 피해 +{0}", s.ReadyFlipAttackBonus);
@@ -378,8 +383,14 @@ namespace Yeobaek
                 restriction = L.Text(s.ReverseBlocker.Length > 0 ? s.ReverseBlocker : "페이지 뒤집기 가능");
             var warning = s.Alive.FirstOrDefault(e => e.Boss && (e.MirrorBoss || e.At.side != side));
             string tile = s.FoeAt(mirror)?.Type.name ?? s.Rules.Terrain(s.TerrainAt(mirror))?.name ?? "빈 칸";
-            page.mapStatus.text = L.Format("{0} 상세 열람", L.Side(1 - side)) +
-                $"\n{L.Position(mirror)} · {L.Text(tile)}\n{restriction}";
+            // 양면 보스는 같은 개체이므로 한 번만 집계하고 양면 표시를 따로 붙인다.
+            int front = s.Alive.Count(e => !e.MirrorBoss && e.At.side == 0);
+            int back = s.Alive.Count(e => !e.MirrorBoss && e.At.side == 1);
+            int shared = s.Alive.Count(e => e.MirrorBoss);
+            string tally = L.Format("적  앞면 {0} · 뒷면 {1}", front, back);
+            if (shared > 0) tally += L.Format(" · 양면 {0}", shared);
+            string landing = L.Format("전환 {0}", L.Position(mirror));
+            page.mapStatus.text = $"<b>{tally}</b>\n{landing} · <nobr>{L.Text(tile)}</nobr>\n{restriction}";
             if (s.PreviewEnemyAction(warning) is Battle.EnemyActionPreview bossAction &&
                 (bossAction.AttackFaces & (1 << (1 - side))) != 0)
                 page.mapStatus.text += $"\n{EnemyActionLabel(warning, bossAction)}";
@@ -452,14 +463,16 @@ namespace Yeobaek
             var frame = game.Frame;
             sidebar.enemyAction.text = frame?.Enemy != null ? $"{L.Text(frame.Enemy.Type.name)} · {EnemyFrameLabel(frame)}" : L.Text(frame?.Action) ?? game.MotionMessage;
             sidebar.summary.text = EnemySummary(s, focus);
-            sidebar.legend.text = L.Text(mode switch
-            {
-                NotebookGame.ThreatMode.Attack => "붉은색 · 지금 공격 가능한 칸",
-                NotebookGame.ThreatMode.Movement => "황색 · 이동 범위와 칸 수",
-                NotebookGame.ThreatMode.AfterMove => "붉은 점선 · 이동하면 닿는 칸",
-                NotebookGame.ThreatMode.All => "붉은색 · 전체 적의 공격 위협",
-                _ => "적을 눌러 범위 확인"
-            });
+            // 공격 재생 중에는 행동 이름을 우선하고, 그 외에는 범위 범례를 목록 바로 위에 둔다.
+            if (string.IsNullOrEmpty(sidebar.enemyAction.text))
+                sidebar.enemyAction.text = L.Text(mode switch
+                {
+                    NotebookGame.ThreatMode.Attack => "붉은색 · 지금 공격 가능한 칸",
+                    NotebookGame.ThreatMode.Movement => "황색 · 이동 범위와 칸 수",
+                    NotebookGame.ThreatMode.AfterMove => "붉은 점선 · 이동하면 닿는 칸",
+                    NotebookGame.ThreatMode.All => "붉은색 · 전체 적의 공격 위협",
+                    _ => ""
+                });
             var living = s.Alive.ToArray();
             for (int i = 0; i < living.Length; i++)
             {

@@ -274,6 +274,67 @@ namespace Yeobaek.Tests
             }
         }
 
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator BattleHeaderAndDraftFitBothLanguages()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            Assert.That(game.StartDeveloperPage(3, 3, "stylus", 42), Is.True);
+            yield return new WaitUntil(() => !game.InputLocked);
+            var saved = PlayerPrefs.GetString(GameLanguage.PreferenceKey, "");
+            try
+            {
+                foreach (var language in new[] { "ko", "en" })
+                {
+                    PlayerPrefs.SetString(GameLanguage.PreferenceKey, language);
+                    GameLanguage.Load();
+                    game.RefreshLanguage();
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    var scroll = GameObject.Find("CandidatesScroll").GetComponent<ScrollRect>();
+                    var dice = scroll.content.GetComponentsInChildren<DiceDraftToken>();
+                    Assert.That(dice.Length, Is.EqualTo(game.Battle.RolledDice.Count));
+                    foreach (var die in dice) CheckInside(scroll.viewport, (RectTransform)die.transform);
+                    Assert.That(GameObject.Find("DiceHeading"), Is.Null);
+                    for (int i = 1; i <= 4; i++)
+                    {
+                        var tab = GameObject.Find($"Page {i}").GetComponent<RectTransform>();
+                        CheckInside(tab, tab.GetComponentInChildren<TMP_Text>().rectTransform);
+                    }
+                    var guide = GameObject.Find("NextAction").GetComponent<TMP_Text>();
+                    Assert.That(guide.text, Is.EqualTo(GameLanguage.Format("주사위 {0}개 더 선택", game.Battle.DiceToKeep)));
+                    Assert.That(guide.isTextOverflowing, Is.False);
+                }
+                yield return KeepFirst(game);
+                Assert.That(GameObject.Find("DiceHeading"), Is.Not.Null);
+                game.SelectDie(0);
+                Assert.That(GameObject.Find("NextAction").GetComponent<TMP_Text>().text,
+                    Does.Contain(GameLanguage.Text("카드 선택")));
+            }
+            finally
+            {
+                if (saved.Length == 0) PlayerPrefs.DeleteKey(GameLanguage.PreferenceKey);
+                else PlayerPrefs.SetString(GameLanguage.PreferenceKey, saved);
+                GameLanguage.Load();
+                game.RefreshLanguage();
+            }
+        }
+
+        private static void CheckInside(RectTransform parent, RectTransform child)
+        {
+            var corners = new Vector3[4];
+            child.GetWorldCorners(corners);
+            foreach (var corner in corners)
+            {
+                var point = parent.InverseTransformPoint(corner);
+                Assert.That(point.x, Is.InRange(parent.rect.xMin - .1f, parent.rect.xMax + .1f), child.name);
+                Assert.That(point.y, Is.InRange(parent.rect.yMin - .1f, parent.rect.yMax + .1f), child.name);
+            }
+        }
+
+#endif
+
         private static IEnumerator KeepFirst(NotebookGame game)
         {
             for (int i = 0; i < game.Battle.DiceToKeep; i++) game.ToggleDraftDie(i);

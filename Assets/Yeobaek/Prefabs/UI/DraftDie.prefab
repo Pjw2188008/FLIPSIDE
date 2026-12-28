@@ -39,7 +39,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 32, y: 36}
+  m_SizeDelta: {x: 38, y: 40}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &5133693232001571618
 CanvasRenderer:
@@ -200,15 +200,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3322010961862459844, guid: 7ddbee2bea483024f935cff54f85a531, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.8
+      value: 0.96
       objectReference: {fileID: 0}
     - target: {fileID: 3322010961862459844, guid: 7ddbee2bea483024f935cff54f85a531, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.8
+      value: 0.96
       objectReference: {fileID: 0}
     - target: {fileID: 3322010961862459844, guid: 7ddbee2bea483024f935cff54f85a531, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.8
+      value: 0.96
       objectReference: {fileID: 0}
     - target: {fileID: 3322010961862459844, guid: 7ddbee2bea483024f935cff54f85a531, type: 3}
       propertyPath: m_LocalPosition.x
