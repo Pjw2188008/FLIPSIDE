@@ -133,6 +133,8 @@ namespace Yeobaek
                 }
                 var hit = target?.Hits?.FirstOrDefault(x => x.At == q);
                 string prediction = hit != null && !miniature ? $"-{hit.Total}" : "";
+                if (!miniature && target == null && preview?.Options.Any(o => o.ExactFinish && o.At == q) == true)
+                    prediction = "<color=#136450>◆</color>";
                 if (echoTiles?.Contains(q) == true) Mark(q, Marker.After);
                 var echoHit = target?.EchoHits?.FirstOrDefault(x => x.At == q);
                 if (echoHit != null) prediction += $" ↔-{echoHit.Total}";
@@ -191,6 +193,8 @@ namespace Yeobaek
             }
             if (battle.Phase == Phase.Battle && mapTilePrefab != null)
             {
+                if (battle.BookmarkCell(side) is Cell bookmark)
+                    View(bookmark).MarkSide(mapTilePrefab, side == 0 ? SideMark.FrontBookmark : SideMark.BackBookmark);
                 if (battle.Stage.pageLink != null && battle.LinkCell(side) is Cell link && battle.Contains(link))
                     View(link).MarkSide(mapTilePrefab, battle.LinkVisited(side) ? SideMark.Linked : SideMark.Link);
                 foreach (var summon in battle.PlannedSummons.Where(summon => summon.at.side == side))

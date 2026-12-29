@@ -348,6 +348,7 @@ namespace Yeobaek
         public Cell[] EchoTiles;
         public List<Hit> EchoHits;
         public bool AugmentEcho;
+        public bool ExactFinish;
         public Enemy Swap;
         public int Die = -1, Value;
     }

@@ -135,6 +135,75 @@ namespace Yeobaek.Tests
         }
 
         [UnityTest]
+        public IEnumerator ExactFinishShowsAlternateDieBeforeExecutionAndReopensAttack()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            game.SetSpeed(4);
+            game.StartRun();
+            yield return new WaitUntil(() => !game.InputLocked);
+            yield return KeepFirst(game);
+            var b = game.Battle;
+            b.Map.Clear();
+            b.Enemies.Clear();
+            var at = b.Player.At.Offset(1, 0);
+            var victim = b.Spawn("slime", at, 0);
+            victim.Hp = 4;
+            b.Enemies.Add(victim);
+            b.Enemies.Add(b.Spawn("slime", b.Player.At.Offset(-1, 0), 1));
+            b.InjectDice(3, 2, 4);
+            game.RefreshLanguage();
+            Click(GameObject.Find("Die 1"));
+            Click(GameObject.Find("Card 2"));
+            game.HoverCell(at);
+            var prompt = GameObject.Find("ActionPrediction").GetComponent<TMP_Text>();
+            Assert.That(prompt.text, Does.Contain("2"));
+            Assert.That(b.Dice, Is.EqualTo(new[] { 3, 2, 4 }));
+            Click(GameObject.Find("Die 2"));
+            Assert.That(prompt.text, Does.Contain(GameLanguage.English ? "Exact" : "정밀"));
+            game.ClickCell(at);
+            game.ApplySelection();
+            yield return new WaitUntil(() => !game.InputLocked);
+            Assert.That(b.FollowUpReady, Is.True);
+            Assert.That(GameObject.Find("Card 2").GetComponent<Button>().interactable, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator BookmarkHintsFitInBothLanguages()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            var saved = PlayerPrefs.GetString(GameLanguage.PreferenceKey, "");
+            try
+            {
+                for (int chapter = 0; chapter < 4; chapter++)
+                {
+                    Assert.That(game.StartDeveloperPage(chapter, 2, chapter == 0 ? null : "stylus", 42), Is.True);
+                    yield return new WaitUntil(() => !game.InputLocked);
+                    foreach (var language in new[] { "ko", "en" })
+                    {
+                        PlayerPrefs.SetString(GameLanguage.PreferenceKey, language);
+                        GameLanguage.Load();
+                        game.RefreshLanguage();
+                        yield return null;
+                        Canvas.ForceUpdateCanvases();
+                        var note = GameObject.Find("BookmarkNote").GetComponent<TMP_Text>();
+                        note.ForceMeshUpdate();
+                        Assert.That(note.text, Does.Contain("A").And.Contain("B"));
+                        Assert.That(note.isTextOverflowing, Is.False, note.text);
+                    }
+                }
+            }
+            finally
+            {
+                if (saved.Length == 0) PlayerPrefs.DeleteKey(GameLanguage.PreferenceKey);
+                else PlayerPrefs.SetString(GameLanguage.PreferenceKey, saved);
+                GameLanguage.Load();
+                game.RefreshLanguage();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator SuggestDraftHonorsPartialChoicesAndLeavesConfirmationToPlayer()
         {
             yield return SceneManager.LoadSceneAsync("YeobaekTactics");

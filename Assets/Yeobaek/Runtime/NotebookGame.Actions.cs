@@ -368,6 +368,43 @@ namespace Yeobaek
         {
             if (Battle.ChoosingReroll) return GameLanguage.Text("돌려받을 눈금을 고르세요.");
             if (action == null && feedback != null) return feedback();
+            if (action == null && Battle.CanPlay && Battle.FollowUpReady && Battle.Dice.Any(d => d > 0))
+            {
+                string name = GameLanguage.Text(Battle.Rules.Card(Battle.FollowUpCard(Battle.Player)).name);
+                return GameLanguage.English ? $"Extra attack · {name}" : $"추가 공격 가능 · {name}";
+            }
+            return "";
+        }
+
+        // 다른 눈금은 미리보기만 계산한다. 선택 중인 주사위·대상과 보정 횟수는 건드리지 않는다.
+        private string ExactFinishHint(ActionPreview action, Target target)
+        {
+            if (action.Card.action != CardAction.Attack || !Battle.CanExactFinish(action.Card)) return "";
+            bool english = GameLanguage.English;
+            if (target?.ExactFinish == true)
+                return english ? "Exact defeat · Attack again with another die" : "정밀 처치 · 남은 주사위로 추가 공격 가능";
+            if (target == null)
+                return action.Options.Any(o => o.ExactFinish)
+                    ? (english ? "◆ Exact defeat · Attack again" : "◆ 정밀 처치 · 남은 주사위로 추가 공격")
+                    : "";
+            if (target.Hits == null || target.Hits.Count == 0)
+                return "";
+
+            bool Matches(ActionPreview other) => other.Options.Any(o => o.At == target.At && o.ExactFinish);
+            for (int i = 0; i < Battle.Dice.Length; i++)
+            {
+                int face = Battle.Dice[i];
+                if (face <= 0 || face == action.Die) continue;
+                if (Matches(Battle.Describe(action.Card.id, i, action.Pierce)))
+                    return english ? $"Use a {face} for an extra attack" : $"눈금 {face}으로 정밀 처치 · 추가 공격 1회";
+            }
+            int adjusted = Battle.ExactAdjustment(action, target, DieIndex);
+            if (adjusted > 0)
+            {
+                int face = adjusted;
+                return english ? $"Adjust {action.Die} → {face} for an extra attack"
+                    : $"눈금 {action.Die} → {face} 보정 시 정밀 처치 · 추가 공격 1회";
+            }
             return "";
         }
 
@@ -382,8 +419,16 @@ namespace Yeobaek
             }
             if (action.Reason.Length > 0) return GameLanguage.RuleMessage(action.Reason);
             if (GuideStep == FirstBattleGuide.Step.Pierce && !action.Pierce) return GameLanguage.Text("양면 관통을 선택하세요.");
+            string exact = ExactFinishHint(action, target);
+            if (exact.Length > 0) return exact;
             if (target == null)
                 return feedback?.Invoke() ?? (action.Options.Any(o => o.Die >= 0) ? GameLanguage.Text("바꿀 주사위를 누르세요.") : "");
+            if ((action.Card.action == CardAction.Move || action.Card.Cross) && target.At is Cell landing &&
+                Battle.BookmarkAt(landing) != Bookmark.None)
+            {
+                string mark = landing.side == 0 ? "A" : "B";
+                return GameLanguage.English ? $"Take bookmark {mark} · The other vanishes" : $"책갈피 {mark} 획득 시 다른 책갈피는 사라집니다.";
+            }
             if (target.Die >= 0 && action.ExtraTargets > extraDice.Count)
                 return GameLanguage.Text("추가 대상 선택 가능");
             if (target.EchoTiles?.Length > 0)

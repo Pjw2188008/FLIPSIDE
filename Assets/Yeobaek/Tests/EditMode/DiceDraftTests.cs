@@ -139,6 +139,54 @@ namespace Yeobaek.Tests
         }
 
         [Test]
+        public void ExactFinishPreviewFindsAdjustmentWithoutSpendingDice()
+        {
+            var b = new Battle(AuthoredBattle.Rules(), 42);
+            b.StartStage();
+            b.Map.Clear();
+            b.Enemies.Clear();
+            var first = b.Spawn("slime", b.Player.At.Offset(1, 0), 0);
+            first.Hp = 4;
+            b.Enemies.Add(first);
+            b.Enemies.Add(b.Spawn("slime", b.Player.At.Offset(-1, 0), 1));
+            b.InjectDice(3, 3, 3);
+            var action = b.Describe("attack", 0);
+            var target = action.Options.Single(o => o.At == first.At);
+            Assert.That(b.ExactAdjustment(action, target, 0), Is.EqualTo(2));
+            Assert.That(b.AdjustmentsLeft, Is.EqualTo(1));
+            Assert.That(b.Dice[0], Is.EqualTo(3));
+            Assert.That(b.AdjustDie(0, -1), Is.True);
+            Assert.That(b.Use("attack", 0, b.Describe("attack", 0).Match(first.At)), Is.True);
+            Assert.That(b.FollowUpReady, Is.True);
+            Assert.That(b.Use("attack", 1), Is.True);
+            Assert.That(b.Dice, Is.EqualTo(new[] { 0, 0, 3 }));
+            Assert.That(b.UsedUp("attack"), Is.True);
+        }
+
+        [TestCase(3, 0, true, true)]
+        [TestCase(2, 1, true, true)]
+        [TestCase(2, 0, true, false)]
+        [TestCase(3, 0, false, false)]
+        public void ExactFinishRespectsShieldsOverkillAndOldSaves(int hp, int shield, bool enabled, bool expected)
+        {
+            var b = new Battle(AuthoredBattle.Rules(), 42, exactFinish: enabled);
+            b.StartStage();
+            b.Map.Clear();
+            b.Enemies.Clear();
+            var victim = b.Spawn("slime", b.Player.At.Offset(1, 0), 0);
+            victim.Hp = hp;
+            victim.Shield = shield;
+            b.Enemies.Add(victim);
+            b.Enemies.Add(b.Spawn("slime", b.Player.At.Offset(-1, 0), 1));
+            b.InjectDice(4, 2, 3);
+            var action = b.Describe("attack", 0);
+            int index = action.Match(victim.At);
+            Assert.That(action.Options[index].ExactFinish, Is.EqualTo(expected));
+            Assert.That(b.Use("attack", 0, index), Is.True);
+            Assert.That(b.FollowUpReady, Is.EqualTo(expected));
+        }
+
+        [Test]
         public void AdjustmentChangesAttackPreviewAndResultUsingTheSameDie()
         {
             var battle = new Battle(AuthoredBattle.Rules(), 42, () => 3);

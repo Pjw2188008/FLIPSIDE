@@ -180,10 +180,12 @@ namespace Yeobaek
         private static int CountUses(Dictionary<string, int> uses, string id)
             => uses.TryGetValue(id, out int count) ? count : 0;
 
-        public Battle(Rules rules, uint? seed = null, Func<int> injectedDie = null, bool varyEncounters = false, bool tacticalPlay = true, bool bossCombo = true)
+        public Battle(Rules rules, uint? seed = null, Func<int> injectedDie = null, bool varyEncounters = false, bool tacticalPlay = true, bool bossCombo = true, bool exactFinish = true, bool bookmarks = true)
         {
             TacticalPlay = tacticalPlay;
             BossComboEnabled = tacticalPlay && bossCombo;
+            ExactFinishEnabled = tacticalPlay && exactFinish;
+            BookmarksEnabled = tacticalPlay && bookmarks;
             Rules = rules;
             this.seed = seed ?? unchecked((uint)DateTime.UtcNow.Ticks);
             encounterSeed = this.seed;
@@ -232,6 +234,8 @@ namespace Yeobaek
         public void StartStage(int index = 0)
         {
             if (Stats.Start == default) Stats.Start = DateTime.UtcNow;
+            // 보상과 장착을 끝내고 바로 다음 보스 페이지에 진입할 때만 이월한다.
+            var carried = Phase == Phase.Loadout && index == StageIndex + 1 ? CollectedBookmark : Bookmark.None;
             StageIndex = index;
             EvadeFlip = false;
             Turn = 0;
@@ -269,7 +273,9 @@ namespace Yeobaek
             ResetCommand();
             Log($"[PAGE {index + 1:00}] {Stage.name} 시작.");
             if (Enemies.Any(e => e.Boss)) Emit("boss", Enemies.First(e => e.Boss).At);
+            BossBookmark = Enemies.Any(e => e.Boss) ? carried : Bookmark.None;
             BeginTurn();
+            PrepareBookmarks();
         }
 
         // 아군별 사용 기록과 파티 공용 보정 횟수를 각각 초기화한다.
@@ -317,6 +323,14 @@ namespace Yeobaek
             int baseKeep = Chapter?.diceKeepCount > 0 ? Chapter.diceKeepCount : Rules.dicePerTurn + additional * Rules.extraKeepPerAlly;
             int rolled = Math.Max(1, baseRoll + bonus * Math.Max(0, Rules.extraDiceRolled));
             int keep = Math.Max(1, Math.Min(rolled, baseKeep + bonus * Math.Max(0, Rules.extraDiceKept)));
+            if (BookmarkActive)
+            {
+                if (BossBookmark == Bookmark.Dice) keep = Math.Min(rolled, keep + 1);
+                if (BossBookmark == Bookmark.Mend)
+                    foreach (var ally in LivingAllies) Heal(BookmarkHeal, ally);
+                if (BossBookmark == Bookmark.Guard)
+                    foreach (var ally in LivingAllies) GainShield(BookmarkShield, ally);
+            }
             OpenDraft(Enumerable.Range(0, rolled).Select(_ => Roll()).ToArray(), keep);
             Log($"[TURN {Turn:00}] 주사위 {string.Join(", ", RolledDice)}을 굴렸습니다.");
             if (extra > 0) Aug(periodic.id, "주사위 선택 확장");

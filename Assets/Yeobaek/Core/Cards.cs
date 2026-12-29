@@ -39,6 +39,7 @@ namespace Yeobaek
         {
             var old = Player.At;
             Player.At = to;
+            CollectBookmark();
             Stats.Flips++;
             switched = true;
             lastFlip = Turn;
@@ -173,11 +174,37 @@ namespace Yeobaek
             return hit;
         }
 
+        public bool ExactFinishEnabled { get; }
+
+        // 추가 공격 기회는 보상 카드의 연계와 같은 슬롯을 쓴다. 사용한 주사위는 돌려주지 않는다.
+        public bool CanExactFinish(Card card) => ExactFinishEnabled && CanPlay && !Player.FollowUp &&
+            card.action == CardAction.Attack && card.id == FollowUpCard(Player) &&
+            card.usesPerTurn == 1 && !UsedUp(card.id) &&
+            (card.usesPerBattle <= 0 || CountUses(battleUses, card.id) + 1 < card.usesPerBattle) &&
+            Stage.goal == EncounterGoal.DefeatAll && !Enemies.Any(e => e.Boss) &&
+            Alive.Skip(1).Any() && Dice.Count(n => n > 0) >= 2;
+
+        // 보정 횟수를 쓰지 않고 같은 공격 범위에서 정확히 처치할 눈금을 찾는다.
+        public int ExactAdjustment(ActionPreview action, Target target, int dieIndex)
+        {
+            if (!CanExactFinish(action.Card) || target.ExactFinish) return 0;
+            for (int direction = -1; direction <= 1; direction += 2)
+            {
+                if (!CanAdjustDie(dieIndex, direction)) continue;
+                int face = Dice[dieIndex] + direction * Rules.tactics.AdjustmentStep;
+                var other = CardEffects(action.Card, face, action.Pierce);
+                DescribeAttack(other);
+                if (other.Options.Any(o => o.At == target.At && o.ExactFinish)) return face;
+            }
+            return 0;
+        }
+
         // 공격할 수 있는 칸과 각 선택으로 맞는 적을 계산한다. 범위 안의 빈칸과 피해 대상은 다를 수 있다.
         private void DescribeAttack(ActionPreview preview)
         {
             var card = preview.Card;
             var at = Player.At;
+            bool canFinish = CanExactFinish(card);
             void Add(Cell[] tiles, Cell target)
             {
                 preview.Range.AddRange(tiles);
@@ -193,6 +220,10 @@ namespace Yeobaek
                 }
                 var option = new Target { At = target, Tiles = tiles, Hits = hits };
                 DescribeEcho(preview, option);
+                // Lost는 체력에서 잘리므로 초과 피해는 흡수 후의 원래 피해로 구분한다.
+                option.ExactFinish = canFinish && hits.Any(h => h.Total - h.Absorbed == h.Enemy.Hp) &&
+                    Alive.Any(e => !hits.Any(h => h.Enemy == e && h.Kill) &&
+                        option.EchoHits?.Any(h => h.Enemy == e && h.Kill) != true);
                 if (hits.Count > 0 || option.EchoHits?.Count > 0) preview.Options.Add(option);
             }
             if (preview.Pierce)
@@ -268,7 +299,8 @@ namespace Yeobaek
             return Points(at, distance).Where(s => card.id != "pursue" || Adjacent(s.At).Any(q => FoeAt(q) != null));
         }
 
-        public int FreeMoveDistance => Math.Max(0, Rules.tactics.freeMoveDistance + Value(AugmentEffect.MoveDistance));
+        public int FreeMoveDistance => Math.Max(0, Rules.tactics.freeMoveDistance + Value(AugmentEffect.MoveDistance) +
+            (BookmarkActive && BossBookmark == Bookmark.Stride ? BookmarkStride : 0));
 
         private static readonly (DieCondition kind, int face)[] StarterConditions =
         {
@@ -424,7 +456,7 @@ namespace Yeobaek
             Stats.Cards[id] = Stats.Cards.TryGetValue(id, out int count) ? count + 1 : 1;
             if (!preview.Free) { Dice[index] = 0; Stats.Dice++; }
             else if (preview.FreeFlip && !EvadeFlip) Aug(Effect(AugmentEffect.FreeFlip).id, "주사위 유지");
-            if (preview.Boosted && EnablesFollowUp(card)) Player.FollowUp = true;
+            if (target.ExactFinish || preview.Boosted && EnablesFollowUp(card)) Player.FollowUp = true;
             Log($"[플레이어] {card.name} 사용 · {(preview.Free ? "무료" : $"주사위 {preview.Die}")}.");
 
             if (card.Cross)
@@ -524,6 +556,7 @@ namespace Yeobaek
         {
             var from = Player.At;
             Player.At = target.At.Value;
+            CollectBookmark();
             Emit("move", Player.At, from: from, tiles: target.Path);
             if (preview.Card.id == "move" && Effect(AugmentEffect.LowDieMove) is Augment stride &&
                 preview.Die > 0 && preview.Die <= stride.threshold) Aug(stride.id, $"이동 거리 +{stride.value}");

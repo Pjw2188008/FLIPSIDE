@@ -20,6 +20,8 @@ namespace Yeobaek
             // 필드가 없는 예전 저장은 기존 전투 규칙으로 재생한다.
             public bool tacticalPlay;
             public bool bossCombo;
+            public bool exactFinish;
+            public bool bookmarks;
             public string rules;
             public long started;
             public List<CampaignCommand> commands = new List<CampaignCommand>();
@@ -45,6 +47,7 @@ namespace Yeobaek
             AttachSave(new CampaignSave
             {
                 seed = unchecked((int)runSeed), vary = vary, tacticalPlay = Battle.TacticalPlay, bossCombo = Battle.BossComboEnabled,
+                exactFinish = Battle.ExactFinishEnabled, bookmarks = Battle.BookmarksEnabled,
                 rules = RulesSignature(Battle.Rules), started = Battle.Stats.Start.Ticks
             });
             PersistCampaign();
@@ -125,7 +128,8 @@ namespace Yeobaek
                     if (saved.rules != RulesSignature(rules))
                         throw new InvalidOperationException("Save version or rules differ.");
                 }
-                restored = new Battle(rules, unchecked((uint)saved.seed), varyEncounters: saved.vary, tacticalPlay: saved.tacticalPlay, bossCombo: saved.bossCombo);
+                restored = new Battle(rules, unchecked((uint)saved.seed), varyEncounters: saved.vary, tacticalPlay: saved.tacticalPlay, bossCombo: saved.bossCombo,
+                    exactFinish: saved.exactFinish, bookmarks: saved.bookmarks);
                 restored.StartStage();
                 restored.Stats.Start = new DateTime(saved.started, DateTimeKind.Utc);
             }

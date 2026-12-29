@@ -7,7 +7,7 @@ namespace Yeobaek
     // 칸에 겹친 지도 효과와 양면 전투 표식을 구별해 그린다.
 
     /// <summary>양면 전투에서 특정 칸에 덧붙일 표식 종류다.</summary>
-    public enum SideMark { Link, Linked, Summon, Stronghold, Transfer, CommandRange }
+    public enum SideMark { Link, Linked, Summon, Stronghold, Transfer, CommandRange, FrontBookmark, BackBookmark }
 
     public sealed class MapTileView : MonoBehaviour
     {
@@ -38,6 +38,19 @@ namespace Yeobaek
 
         public void Present(SideMark mark)
         {
+            if (mark is SideMark.FrontBookmark or SideMark.BackBookmark)
+            {
+                bool front = mark == SideMark.FrontBookmark;
+                var color = front ? new Color(.65f, .21f, .12f) : new Color(.23f, .25f, .68f);
+                wash.enabled = outline.enabled = symbol.enabled = true;
+                forecastOutline.enabled = icon.enabled = false;
+                wash.color = new Color(color.r, color.g, color.b, .14f);
+                outline.color = symbol.color = color;
+                symbol.rectTransform.anchorMin = new Vector2(.02f, .42f);
+                symbol.rectTransform.anchorMax = new Vector2(.5f, .98f);
+                symbol.text = front ? "A" : "B";
+                return;
+            }
             if (mark is SideMark.Stronghold or SideMark.Transfer or SideMark.CommandRange)
             {
                 bool range = mark == SideMark.CommandRange;

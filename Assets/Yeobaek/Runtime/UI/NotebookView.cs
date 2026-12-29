@@ -76,7 +76,7 @@ namespace Yeobaek
         [SerializeField] private Sprite heroPortrait;
         [SerializeField] private Sprite collapseIcon;
         [SerializeField] private TMP_Text collapseStatus;
-        [SerializeField] private TMP_Text sideObjectives;
+        [SerializeField] private TMP_Text sideObjectives, bookmarkNote;
         [Header("전투 연출")]
         [SerializeField] private BattlePresentation presentation;
         [SerializeField] private PaperTurnView paperTurn;
@@ -464,6 +464,52 @@ namespace Yeobaek
                 if (s.CommandNotice != null) objectives += "\n" + L.Text(s.CommandNotice);
             }
             sideObjectives.text = objectives.TrimStart();
+            RenderBookmarks(s);
+        }
+
+        private static string BookmarkText(Bookmark reward)
+        {
+            return reward switch
+            {
+                Bookmark.Mend => L.English ? $"Heal all +{Battle.BookmarkHeal}" : $"전원 체력 +{Battle.BookmarkHeal}",
+                Bookmark.Guard => L.English ? $"All block +{Battle.BookmarkShield}" : $"전원 보호막 +{Battle.BookmarkShield}",
+                Bookmark.Dice => L.English ? "Keep 1 extra die" : "주사위 선택 +1개",
+                Bookmark.Stride => L.English ? $"Free move +{Battle.BookmarkStride}" : $"무료 이동 +{Battle.BookmarkStride}칸",
+                _ => ""
+            };
+        }
+
+        private static string BookmarkDurationText(Bookmark reward)
+            => reward == Bookmark.Mend ? (L.English ? "On entry" : "입장 시")
+                : (L.English ? $"First {Battle.BookmarkDuration} turns" : $"첫 {Battle.BookmarkDuration}턴");
+
+        private void RenderBookmarks(Battle battle)
+        {
+            bool available = battle.BookmarkTurnsLeft > 0;
+            bool collected = battle.CollectedBookmark != Bookmark.None;
+            bool visible = battle.Phase == Phase.Battle && (available || collected || battle.BookmarkActive);
+            bookmarkNote.gameObject.SetActive(visible);
+            if (!visible) return;
+            if (!available)
+            {
+                var reward = collected ? battle.CollectedBookmark : battle.BossBookmark;
+                string title = collected ? (L.English ? "Bookmark secured" : "책갈피 획득") :
+                    (L.English ? "Bookmark active" : "책갈피 효과 적용");
+                bookmarkNote.text = $"<b>{title}</b>\n{BookmarkDurationText(reward)} · {BookmarkText(reward)}";
+                return;
+            }
+
+            string Line(int side)
+            {
+                var at = battle.BookmarkCell(side).Value;
+                var reward = battle.BookmarkForSide(side);
+                string key = side == 0 ? "<color=#A6361F>A</color>" : "<color=#3B40AD>B</color>";
+                return $"<b>{key}  {L.Position(at)}</b> · {BookmarkDurationText(reward)}\n     {BookmarkText(reward)}";
+            }
+            string header = L.English ? $"Boss bonus · {battle.BookmarkTurnsLeft} turns left" :
+                $"보스전 책갈피 · 남은 턴 {battle.BookmarkTurnsLeft}";
+            string rule = L.English ? "Land on one to claim it" : "먼저 도착한 한 곳만 획득";
+            bookmarkNote.text = $"<b>{header}</b>\n{rule}\n{Line(0)}\n{Line(1)}";
         }
 
         private void RenderSidebar(Battle s, Enemy focus)
@@ -620,7 +666,8 @@ namespace Yeobaek
             else if (current == dialogs.card || current == dialogs.augment)
             {
                 string cleared = L.Format("PAGE {0:00} · {1} 완료", s.PageNumber, L.Text(s.Stage.name));
-                current.Subtitle.text = cleared;
+                current.Subtitle.text = s.CollectedBookmark == Bookmark.None ? cleared :
+                    cleared + (L.English ? " · Boss bonus: " : " · 보스전 책갈피 · ") + BookmarkText(s.CollectedBookmark);
                 if (current == dialogs.card) RenderParty(s, rewardRecipients, rewardTabs, true, false);
                 var rows = Choices(current);
                 for (int i = 0; i < s.Choices.Count; i++)

@@ -108,6 +108,61 @@ namespace Yeobaek.Tests
         }
 
         [Test]
+        public void BookmarksCarryOnlyOneChoiceIntoEachBossFight()
+        {
+            for (int chapter = 0; chapter < 4; chapter++)
+            foreach (int side in new[] { 0, 1 })
+            {
+                var rules = AuthoredBattle.Rules();
+                foreach (var page in rules.stages.Concat(rules.chapters.SelectMany(c => c.pages)))
+                    page.rewards = System.Array.Empty<string>();
+                var b = new Battle(rules, 42, varyEncounters: true);
+                var legacy = new Battle(rules, 42, varyEncounters: true, bookmarks: false);
+                foreach (var run in new[] { b, legacy })
+                    Assert.That(run.StartDeveloperPage(chapter, 2, chapter == 0 ? null : "stylus"), Is.True);
+                Assert.That(legacy.BookmarkTurnsLeft, Is.Zero);
+                Assert.That(b.RolledDice, Is.EqualTo(legacy.RolledDice));
+                var front = b.BookmarkCell(0).Value;
+                var back = b.BookmarkCell(1).Value;
+                b.InjectDice(4, 5, 6);
+                if (side == 0)
+                {
+                    b.Player.At = b.BoardCells(0).First(q => q.Distance(front) == 1 && b.Free(q));
+                    int move = b.Describe("move", -1, freeMove: true).Match(front);
+                    Assert.That(b.Use("move", -1, move, freeMove: true), Is.True);
+                }
+                b.Player.At = back.Reverse;
+                Assert.That(b.Use("flip", 0), Is.True);
+                var choice = b.BookmarkForSide(side);
+                Assert.That(b.CollectedBookmark, Is.EqualTo(choice));
+                Assert.That(b.BookmarkTurnsLeft, Is.Zero);
+                foreach (var run in new[] { b, legacy })
+                {
+                    Assert.That(run.ClearDeveloperEncounter(), Is.True);
+                    foreach (var ally in run.Party) ally.Hp = ally.Max - 8;
+                    Assert.That(run.NextStage(), Is.True);
+                }
+                Assert.That(b.BossBookmark, Is.EqualTo(choice));
+                Assert.That(b.DiceToKeep - legacy.DiceToKeep, Is.EqualTo(choice == Bookmark.Dice ? 1 : 0));
+                Assert.That(b.FreeMoveDistance - legacy.FreeMoveDistance, Is.EqualTo(choice == Bookmark.Stride ? 2 : 0));
+                foreach (var ally in b.Party)
+                {
+                    Assert.That(ally.Shield, Is.EqualTo(choice == Bookmark.Guard ? 3 : 0));
+                    Assert.That(ally.Max - ally.Hp, Is.EqualTo(choice == Bookmark.Mend ? 4 : 8));
+                }
+                // 보스 공격으로 전멸하지 않도록 효과 지속 시간만 분리해 확인한다.
+                foreach (var ally in b.Party) ally.Hp = ally.Max = 500;
+                for (int turn = 2; turn <= 3; turn++)
+                {
+                    b.InjectDice(1, 2, 3);
+                    Assert.That(b.EndTurn(), Is.True);
+                    Assert.That(b.Turn, Is.EqualTo(turn), $"{chapter} / {choice} / {b.Phase}");
+                    Assert.That(b.BookmarkActive, Is.EqualTo(turn == 2 && choice != Bookmark.Mend));
+                }
+            }
+        }
+
+        [Test]
         public void VisitingTheLinkOnBothSidesShieldsThePartyOnce()
         {
             var battle = EnterSecondStage("shooter");
