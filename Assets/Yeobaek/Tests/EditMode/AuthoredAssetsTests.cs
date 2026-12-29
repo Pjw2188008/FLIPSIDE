@@ -74,7 +74,7 @@ namespace Yeobaek.Tests
             Assert.That(data.cards.Length, Is.EqualTo(30));
             Assert.That(data.augments.Length, Is.EqualTo(20));
             Assert.That(data.enemies.Length, Is.EqualTo(23));
-            Assert.That(data.stages.Select(s => s.foes.Length), Is.EqualTo(new[] { 4, 5, 6, 1 }));
+            Assert.That(data.stages.Select(s => s.foes.Length), Is.EqualTo(new[] { 3, 4, 4, 1 }));
             foreach (var stage in data.stages)
             {
                 Assert.That(stage.map.Any(x => x.at.side == 0), Is.True);

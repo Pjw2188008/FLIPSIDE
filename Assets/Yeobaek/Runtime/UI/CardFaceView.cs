@@ -65,6 +65,15 @@ namespace Yeobaek
             if (!scales && !L.English && enhancement.kind is Effect.Move or Effect.Push or Effect.Range)
                 boost += "칸";
             var condition = CombatText.BoostTrigger(battle.BoostCondition(card));
+            if (battle.EnablesFollowUp(card))
+            {
+                var attack = battle.FollowUpCard(battle.Player);
+                if (attack != null)
+                {
+                    var name = L.Text(battle.Rules.Card(attack).name);
+                    boost += L.English ? $" · {name} +1 use (once/turn)" : $" · {name} +1회 (턴당 1번)";
+                }
+            }
             return $"<b>{L.Text(card.name)}</b>\n{baseLine}\n{sentence}\n{condition}: {boost}";
         }
 

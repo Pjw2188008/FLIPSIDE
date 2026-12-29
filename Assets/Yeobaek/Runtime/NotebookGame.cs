@@ -151,10 +151,29 @@ namespace Yeobaek
                 else OpenPause();
                 return;
             }
-            if (!InPractice && CanConfirmDice && keyboard.fKey.wasPressedThisFrame)
+            if (!InPractice && (CanChooseDice || CanAct))
             {
-                ConfirmDraftDice();
-                return;
+                if (keyboard.rKey.wasPressedThisFrame && CanChooseDice) { SuggestDraft(); return; }
+                if (keyboard.fKey.wasPressedThisFrame)
+                {
+                    if (CanConfirmDice) ConfirmDraftDice();
+                    else if (CanApply) ApplySelection();
+                    return;
+                }
+                if (keyboard.qKey.wasPressedThisFrame) { InspectSide(1 - ViewedSide); return; }
+                if (keyboard.eKey.wasPressedThisFrame)
+                {
+                    var allies = Battle.LivingAllies.ToList();
+                    if (allies.Count > 1) SelectAlly(allies[(allies.IndexOf(Battle.Player) + 1) % allies.Count].Id);
+                    return;
+                }
+                for (int i = 0; i < 9; i++)
+                {
+                    if (!keyboard[Key.Digit1 + i].wasPressedThisFrame) continue;
+                    if (CanChooseDice) ToggleDraftDie(i);
+                    else SelectDie(i);
+                    return;
+                }
             }
             if (keyboard.spaceKey.wasPressedThisFrame && CanAct &&
                 EventSystem.current?.currentSelectedGameObject?.GetComponent<Button>() == null)
@@ -203,7 +222,7 @@ namespace Yeobaek
             guide.Begin(practice.start, rules.tactics);
             rules.stages = new[] { practice };
             rules.chapters = Array.Empty<CampaignStage>();
-            Battle = new Battle(rules, 42);
+            Battle = new Battle(rules, 42, tacticalPlay: false);
             Battle.StartStage();
             Battle.InjectPracticeDraft(3, 4, guide.AdjustmentPractice ? 1 : 2, 6, 5, 5);
             audioPlayer.SetMenuMusic(false);

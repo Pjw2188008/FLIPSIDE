@@ -49,6 +49,36 @@ namespace Yeobaek
             Refresh();
         }
 
+        // 선택과 제외는 고정한다. 남은 슬롯은 보정 조합과 아직 맞추지 못한 카드 조건 순으로 채운다.
+        public void SuggestDraft()
+        {
+            if (!CanChooseDice || InPractice || CanConfirmDice) return;
+            var rolled = Battle.RolledDice;
+            var candidates = Enumerable.Range(0, rolled.Count)
+                .Where(i => !IsExcluded(i) && !IsDraftSelected(i)).ToList();
+            var cards = Battle.LivingAllies.SelectMany(a => a.Loadout.Where(id => !Battle.UsedUp(id, a)))
+                .Select(Battle.Rules.Card).ToArray();
+            while (DraftSelectedCount < Battle.DiceToKeep && candidates.Count > 0)
+            {
+                var kept = draftSelection.Select(i => rolled[i]).ToArray();
+                var missing = cards.Where(c => !kept.Any(face => Battle.IsBoosted(c, face))).ToArray();
+                bool needLow = !kept.Any(n => n <= 2);
+                bool needHigh = !kept.Any(n => n >= 5);
+                bool canMix = Battle.GrantsDraftAdjustment(kept.Concat(candidates.Select(i => rolled[i]))) &&
+                    Battle.DiceToKeep - kept.Length >= (needLow ? 1 : 0) + (needHigh ? 1 : 0);
+                int slot = candidates.OrderByDescending(i => canMix &&
+                        ((needLow && rolled[i] <= 2) || (needHigh && rolled[i] >= 5)))
+                    .ThenByDescending(i => missing.Count(c => Battle.IsBoosted(c, rolled[i])))
+                    .ThenByDescending(i => cards.Count(c => Battle.IsBoosted(c, rolled[i])))
+                    .ThenByDescending(i => rolled[i]).First();
+                draftSelection.Add(slot);
+                candidates.Remove(slot);
+            }
+            inspectedDraft = -1;
+            PlayClick();
+            Refresh();
+        }
+
         public void ConfirmDraftDice()
         {
             if (CanConfirmDice) StartCoroutine(ConfirmDraftMotion());

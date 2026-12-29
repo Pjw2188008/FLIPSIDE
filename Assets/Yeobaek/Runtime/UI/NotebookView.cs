@@ -375,6 +375,13 @@ namespace Yeobaek
             page.status.text = s.Player.At.side == side ? L.Text("캐릭터가 있는 면") : L.Format("열람 중 · 캐릭터는 {0}", L.Side(s.Player.At.side));
             if (s.Phase == Phase.Battle && s.ReadyFlipAttackBonus > 0 && s.Player.At.side == side)
                 page.status.text = L.Format("전환 공격 준비 · 피해 +{0}", s.ReadyFlipAttackBonus);
+            if (s.Phase == Phase.Battle && s.ComboSide is int finish)
+            {
+                string face = L.Side(finish);
+                page.status.text = L.English
+                    ? $"{face} boss +{Battle.ComboDamage} · Flip +{Battle.FlipComboDamage}"
+                    : $"{face} 보스 협공 +{Battle.ComboDamage} · 전환 시 +{Battle.FlipComboDamage}";
+            }
             page.status.text = L.Side(side) + "   ·   " + page.status.text;
             page.mapSide.text = L.Side(1 - side);
             var mirror = s.Player.At.Reverse;
@@ -404,6 +411,18 @@ namespace Yeobaek
                     ? "{0} · 이번 턴 양면 전환 봉인" : "{0} · 이번 턴 방어 카드 봉인", L.Side(rule.side))).ToList();
                 if (s.BossCanBeInterrupted) bossHints.Add(L.Text("이번 턴 양면의 보스에게 피해를 주면 공명 취소"));
                 if (s.BossOpensFoldPassages) bossHints.Add(L.Text("이번 턴 양면의 접힘 칸을 통과할 수 있어요."));
+                if (bossHints.Count == 0 && s.TacticalPlay)
+                {
+                    if (s.CleanupBonus > 0)
+                        bossHints.Add(L.English ? $"Half cleared · Attack +{s.CleanupBonus}" : $"적 절반 처치 · 공격 피해 +{s.CleanupBonus}");
+                    else if (s.EvadeFlip && s.CanFreeFlip)
+                        bossHints.Add(L.English ? "Dodged · First flip free" : "회피 성공 · 첫 전환 무료");
+                    else if (s.CanOpenCombo && !s.DraftPending)
+                        bossHints.Add(L.English ? "Hit a foe, then attack the boss from the other side"
+                            : "적에게 피해를 준 뒤 반대 면에서 보스를 공격하세요.");
+                    else if (s.DraftPending && s.Alive.Any(e => e.Boss))
+                        bossHints.Add(L.English ? "Dodge all boss attacks for a free flip next turn" : "보스 공격을 모두 피하면 다음 턴 첫 전환 무료");
+                }
                 if (bossHints.Count > 0) page.hint.text = string.Join("\n", bossHints);
             }
             page.terrain.text = game.Hovered is Cell q && s.Rules.Terrain(s.TerrainAt(q)) is Terrain terrain
@@ -697,7 +716,8 @@ namespace Yeobaek
                 string detail = !inBattle ? L.Format("보유 {0} · 장착 {1}", ally.Collection.Count, ally.Loadout.Count) :
                     ally.Hp == 0 ? "" : L.Format("카드 {0}/{1} · {2}", ally.Loadout.Count(id => !battle.UsedUp(id, ally)),
                         ally.Loadout.Count, battle.CanFlip(ally) ? L.Text("전환 가능") : L.Text("전환 불가"));
-                item.Bind(L.Text(ally.Name), condition, detail,
+                string shortcut = inBattle && ally != battle.Player && ally.Hp > 0 ? " [E]" : "";
+                item.Bind(L.Text(ally.Name) + shortcut, condition, detail,
                     ally.Type == null ? heroPortrait : game.Catalog.Ally(ally.Type.id)?.Portrait);
                 item.ShowState(ally == battle.Player, dim: ally.Hp == 0, enabled: enabled && (!inBattle || ally.Hp > 0));
                 item.Clicked = () => game.SelectAlly(ally.Id);

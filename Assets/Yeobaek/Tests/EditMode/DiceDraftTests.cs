@@ -89,6 +89,55 @@ namespace Yeobaek.Tests
             Assert.That(battle.ConfirmDice(Enumerable.Range(0, 5)), Is.True);
         }
 
+        [TestCase(true, 2, 5, 2)]
+        [TestCase(true, 1, 6, 2)]
+        [TestCase(true, 3, 6, 1)]
+        [TestCase(true, 2, 4, 1)]
+        [TestCase(false, 1, 6, 1)]
+        public void MixedDraftOnlyRewardsKeptFacesOnce(bool tactical, int low, int high, int limit)
+        {
+            var b = new Battle(AuthoredBattle.Rules(), 42, tacticalPlay: tactical);
+            b.StartStage();
+            b.InjectPracticeDraft(3, low, high, low, 1, 6);
+            Assert.That(b.ConfirmDice(new[] { 0, 1, 2 }), Is.True);
+            Assert.That(b.AdjustmentsLeft, Is.EqualTo(limit));
+            Assert.That(b.TurnAdjustmentLimit, Is.EqualTo(limit));
+            Assert.That(b.EndTurn(), Is.True);
+            Assert.That(b.AdjustmentsLeft, Is.EqualTo(1));
+        }
+
+        [TestCase(2, true)]
+        [TestCase(3, false)]
+        public void QuickGuardOnlyGrantsOnePaidFollowUpWhenBoosted(int die, bool extra)
+        {
+            var b = new Battle(AuthoredBattle.Rules(), 42);
+            b.StartStage();
+            b.Map.Clear();
+            b.Enemies.Clear();
+            b.Enemies.Add(b.Spawn("knight", b.Player.At.Offset(1, 0), 0));
+            b.Loadout.Add("quickGuard");
+            b.InjectDice(3, die, 3, 3);
+            Assert.That(b.Use("attack", 0), Is.True);
+            Assert.That(b.Use("quickGuard", 1), Is.True);
+            Assert.That(b.FollowUpReady, Is.EqualTo(extra));
+            Assert.That(b.Use("attack", 2), Is.EqualTo(extra));
+            Assert.That(b.Dice[2], Is.EqualTo(extra ? 0 : 3));
+            Assert.That(b.Use("attack", 3), Is.False);
+        }
+
+        [Test]
+        public void CleanupAppliesToRemainingEnemiesButNeverBosses()
+        {
+            var b = new Battle(AuthoredBattle.Rules(), 42);
+            b.StartStage(1);
+            Assert.That(b.CleanupBonus, Is.Zero);
+            foreach (var enemy in b.Enemies.Take(2)) enemy.Hp = 0;
+            Assert.That(b.CleanupBonus, Is.EqualTo(2));
+            b.StartStage(15);
+            foreach (var enemy in b.Enemies.Where(e => !e.Boss)) enemy.Hp = 0;
+            Assert.That(b.CleanupBonus, Is.Zero);
+        }
+
         [Test]
         public void AdjustmentChangesAttackPreviewAndResultUsingTheSameDie()
         {

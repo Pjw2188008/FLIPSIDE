@@ -97,7 +97,40 @@ namespace Yeobaek
 
         public int FlipAttackBonus => Stage.flipAttackBonus > 0 ? Stage.flipAttackBonus : Math.Max(0, Chapter?.flipAttackBonus ?? 0);
         public int ReadyFlipAttackBonus => switched && !Player.FlipAttackSpent ? FlipAttackBonus : 0;
+        // 한 턴에 파티가 한 번만 연계한다. 첫 공격과 마무리는 별개의 행동이어야 한다.
+        public bool BossComboEnabled { get; }
+        public int? ComboSide { get; private set; }
+        private bool comboSpent;
+        public const int ComboDamage = 2, FlipComboDamage = 4;
+        public bool CanOpenCombo => BossComboEnabled && !comboSpent && !ComboSide.HasValue &&
+            Phase == Phase.Battle && ChapterNumber >= 2 && Alive.Any(e => e.Boss);
+
+        private bool BossOnSide(int side) => Alive.Any(e => e.Boss && (e.MirrorBoss || e.At.side == side));
+
+        private void TrackBossCombo(Target target)
+        {
+            if (target.Hits.Any(h => h.ComboBonus > 0))
+            {
+                comboSpent = true;
+                ComboSide = null;
+                return;
+            }
+            if (!CanOpenCombo) return;
+            // 반향과 지형 피해는 제외한다. 지휘관전에서는 반대 면 부하도 기점이 된다.
+            foreach (var hit in target.Hits)
+            {
+                int opposite = 1 - hit.At.side;
+                if (hit.Lost <= 0 || !BossOnSide(opposite)) continue;
+                ComboSide = opposite;
+                break;
+            }
+        }
+
         public int KeeperWeakSide => Turn % 2 == 1 ? 0 : 1;
+
+        // 일반 섬멸전 후반에만 적용한다. 소환수가 남은 보스전도 제외한다.
+        public int CleanupBonus => TacticalPlay && Phase == Phase.Battle && Stage.goal == EncounterGoal.DefeatAll &&
+            Enemies.Count >= 4 && !Enemies.Any(e => e.Boss) && Alive.Count() * 2 <= Enemies.Count ? 2 : 0;
 
         // 보호막 흡수와 실제 체력 손실을 구분해 미리보기와 피해 적용에 필요한 값을 만든다.
         private Hit PreviewHit(ActionPreview action, Enemy enemy, Cell at)
@@ -108,6 +141,8 @@ namespace Yeobaek
             int situation = (LowHp(50) ? card.lowHpBonus : 0) + (switched ? card.afterFlipBonus : 0);
             var hit = new Hit { Enemy = enemy, At = at, Base = basis, CardBonus = action.Damage - basis, SituationBonus = situation };
             if (!card.Cross && at.side == Player.At.side) hit.FlipBonus = ReadyFlipAttackBonus;
+            if (card.action == CardAction.Attack && enemy.Boss && ComboSide == at.side && Player.At.side == at.side)
+                hit.ComboBonus = switched ? FlipComboDamage : ComboDamage;
             void Add(AugmentEffect effect, Func<Augment, bool> applies)
             {
                 var augment = Effect(effect);
@@ -131,7 +166,7 @@ namespace Yeobaek
                 (action.Pierce || card.id is "ink" or "pierce" || card.Cross));
             hit.Weakness = enemy.Type.sharedBoss ? CollapseBonus(enemy) :
                 enemy.MirrorBoss && at.side == KeeperWeakSide ? Rules.bossWeakness : 0;
-            hit.Total = Math.Max(0, action.Damage + situation + hit.FlipBonus + hit.Bonuses.Sum(b => b.value) + hit.Weakness);
+            hit.Total = Math.Max(0, action.Damage + situation + hit.FlipBonus + hit.ComboBonus + hit.Bonuses.Sum(b => b.value) + hit.Weakness);
             hit.ShieldBypass = action.Die > 0 && action.Die <= card.precisionMaxFace ? Math.Max(0, card.shieldBypass) : 0;
             hit.Absorbed = Math.Min(Math.Max(0, enemy.Shield - hit.ShieldBypass), hit.Total);
             hit.Lost = Math.Min(enemy.Hp, hit.Total - hit.Absorbed);
@@ -262,7 +297,7 @@ namespace Yeobaek
             var action = new ActionPreview
             {
                 Card = card, Die = die, Pierce = pierce, Boosted = boosted, FreeMove = freeMove, FreeFlip = freeFlip,
-                Damage = (pierce ? card.pierceDamage : card.damage) + damageBonus,
+                Damage = (pierce ? card.pierceDamage : card.damage) + damageBonus + (card.action == CardAction.Attack ? CleanupBonus : 0),
                 Push = card.push + Boost(EffectBonus.Push), Counter = card.counterDamage + Boost(EffectBonus.Counter),
                 RangeLimit = card.range + Boost(EffectBonus.Range), Rolls = 1 + Boost(EffectBonus.ExtraRoll),
                 ExtraTargets = Boost(EffectBonus.ExtraTarget),
@@ -388,7 +423,8 @@ namespace Yeobaek
             battleUses[id] = CountUses(battleUses, id) + 1;
             Stats.Cards[id] = Stats.Cards.TryGetValue(id, out int count) ? count + 1 : 1;
             if (!preview.Free) { Dice[index] = 0; Stats.Dice++; }
-            else if (preview.FreeFlip) Aug(Effect(AugmentEffect.FreeFlip).id, "주사위 유지");
+            else if (preview.FreeFlip && !EvadeFlip) Aug(Effect(AugmentEffect.FreeFlip).id, "주사위 유지");
+            if (preview.Boosted && EnablesFollowUp(card)) Player.FollowUp = true;
             Log($"[플레이어] {card.name} 사용 · {(preview.Free ? "무료" : $"주사위 {preview.Die}")}.");
 
             if (card.Cross)
@@ -479,6 +515,7 @@ namespace Yeobaek
                 foreach (var hit in target.EchoHits.Where(hit => hit.Enemy.Hp > 0))
                     HurtEnemy(hit.Enemy, hit.Total, hit.At, "반향");
             }
+            if (preview.Card.action == CardAction.Attack) TrackBossCombo(target);
             if (target.Hits.Any(hit => hit.FlipBonus > 0 && hit.Total > 0)) Player.FlipAttackSpent = true;
             first = momentum = bleed = false;
         }

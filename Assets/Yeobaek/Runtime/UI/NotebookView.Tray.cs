@@ -35,7 +35,7 @@ namespace Yeobaek
                 die.Bind(i, s.Dice[i], unlocked && game.AllowsDie(s.Dice[i]), game.DieIndex == i, game.IsDieTarget(i), game.SelectDie);
             }
             HideTail(dice, s.Dice.Length);
-            int limit = s.Rules.tactics.AdjustmentLimit;
+            int limit = s.TurnAdjustmentLimit;
             tray.adjustToggle.gameObject.SetActive(!s.DraftPending && !s.ChoosingReroll && (limit > 0 || game.HasAugmentShifts));
             tray.adjustToggle.interactable = game.CanOpenAdjustment;
             Select(tray.adjustToggle, game.AdjustOpen);
@@ -82,6 +82,9 @@ namespace Yeobaek
                     unlocked && !allowed ? L.Text("연습 잠금") :
                     !enabled && !string.IsNullOrEmpty(reason) ? ShortCardReason(card, reason) :
                     chosen ? L.Text("선택됨") :
+                    s.DraftPending && !game.InPractice && display?.Boosted == true ? (L.English ? "Boost" : "강화") :
+                    s.FollowUpReady && id == s.FollowUpCard(s.Player) ? (L.English ? "Extra" : "추가 공격") :
+                    card.Cross && game.CanChooseFreeFlip(id) ? (L.English ? "Free" : "무료 전환") :
                     id == "move" && s.CanFreeMove ? L.Format("무료 {0}칸", s.FreeMoveDistance) : "";
                 var hit = chosen ? target?.Hits?.FirstOrDefault(h => h.At == game.Hovered) ?? target?.Hits?.FirstOrDefault() : null;
                 BindCard(item, s, card, display, hit, status, used);
@@ -148,7 +151,8 @@ namespace Yeobaek
             if (action == null)
             {
                 if (die.Length > 0) return die + L.Text("카드 선택");
-                if (s.Dice.Any(n => n > 0)) return L.Text("주사위 선택");
+                if (s.Dice.Any(n => n > 0))
+                    return L.English ? "Dice 1-9 · View Q" : "주사위 1~9 · 면 보기 Q";
                 if (s.Loadout.Contains("move") && game.CanChooseFreeMove) return L.Text("무료 이동");
                 if (s.CanFreeFlip && s.Loadout.Any(id => s.Rules.Card(id).Cross && game.CanChooseFreeFlip(id)))
                     return L.Text("무료 전환");
@@ -159,7 +163,7 @@ namespace Yeobaek
                 action.Reason.Length > 0 ? "선택 취소" :
                 action.Options.Any(o => o.Die >= 0) ? "주사위 선택" :
                 action.Card.id == "move" ? "이동할 칸 선택" : "대상 선택";
-            return $"{die}{L.Text(action.Card.name)}  →  {L.Text(next)}";
+            return $"{die}{L.Text(action.Card.name)}  →  {L.Text(next)}" + (game.CanApply ? " [F]" : "");
         }
 
         private void RenderCardTooltip(Battle s, ActionPreview action)

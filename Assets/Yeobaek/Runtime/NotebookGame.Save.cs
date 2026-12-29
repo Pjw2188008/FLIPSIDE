@@ -17,6 +17,9 @@ namespace Yeobaek
             public int version = SaveVersion;
             public int seed;
             public bool vary;
+            // 필드가 없는 예전 저장은 기존 전투 규칙으로 재생한다.
+            public bool tacticalPlay;
+            public bool bossCombo;
             public string rules;
             public long started;
             public List<CampaignCommand> commands = new List<CampaignCommand>();
@@ -41,7 +44,7 @@ namespace Yeobaek
         {
             AttachSave(new CampaignSave
             {
-                seed = unchecked((int)runSeed), vary = vary,
+                seed = unchecked((int)runSeed), vary = vary, tacticalPlay = Battle.TacticalPlay, bossCombo = Battle.BossComboEnabled,
                 rules = RulesSignature(Battle.Rules), started = Battle.Stats.Start.Ticks
             });
             PersistCampaign();
@@ -112,11 +115,17 @@ namespace Yeobaek
             try
             {
                 saved = JsonUtility.FromJson<CampaignSave>(PlayerPrefs.GetString(CampaignSaveKey));
+                if (saved == null || saved.version != SaveVersion || saved.commands == null)
+                    throw new InvalidOperationException("Invalid campaign save.");
                 var rules = catalog.CreateRules();
-                if (saved == null || saved.version != SaveVersion || saved.commands == null ||
-                    saved.rules != RulesSignature(rules))
-                    throw new InvalidOperationException("Save version or rules differ.");
-                restored = new Battle(rules, unchecked((uint)saved.seed), varyEncounters: saved.vary);
+                if (saved.rules != RulesSignature(rules))
+                {
+                    // 구버전도 전체 규칙 서명이 일치할 때만 해당 배치로 이어간다.
+                    rules = catalog.CreateRules(legacyOpening: true);
+                    if (saved.rules != RulesSignature(rules))
+                        throw new InvalidOperationException("Save version or rules differ.");
+                }
+                restored = new Battle(rules, unchecked((uint)saved.seed), varyEncounters: saved.vary, tacticalPlay: saved.tacticalPlay, bossCombo: saved.bossCombo);
                 restored.StartStage();
                 restored.Stats.Start = new DateTime(saved.started, DateTimeKind.Utc);
             }

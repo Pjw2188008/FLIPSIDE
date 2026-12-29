@@ -135,6 +135,30 @@ namespace Yeobaek.Tests
         }
 
         [UnityTest]
+        public IEnumerator SuggestDraftHonorsPartialChoicesAndLeavesConfirmationToPlayer()
+        {
+            yield return SceneManager.LoadSceneAsync("YeobaekTactics");
+            var game = Object.FindFirstObjectByType<NotebookGame>();
+            game.StartRun();
+            yield return new WaitUntil(() => !game.InputLocked);
+            game.Battle.InjectPracticeDraft(3, 3, 6, 1, 5, 2);
+            game.ToggleDraftDie(0);
+            game.ToggleDraftExclusion(1);
+            Click(GameObject.Find("SuggestDraft"));
+            Assert.That(game.CanConfirmDice && game.Battle.DraftPending, Is.True);
+            Assert.That(game.IsDraftSelected(0), Is.True);
+            Assert.That(game.IsDraftSelected(1), Is.False);
+            Assert.That(game.IsDraftSelected(3), Is.True);
+            game.ToggleDraftDie(3);
+            Assert.That(game.CanConfirmDice, Is.False);
+            game.SuggestDraft();
+            game.ConfirmDraftDice();
+            yield return new WaitUntil(() => !game.InputLocked);
+            Assert.That(game.Battle.Dice, Does.Contain(5));
+            Assert.That(game.Battle.AdjustmentsLeft, Is.EqualTo(2));
+        }
+
+        [UnityTest]
         public IEnumerator DraftAllowsInspectionAndChangingSelectionsBeforeConfirmation()
         {
             yield return SceneManager.LoadSceneAsync("YeobaekTactics");
@@ -301,6 +325,12 @@ namespace Yeobaek.Tests
                     {
                         var tab = GameObject.Find($"Page {i}").GetComponent<RectTransform>();
                         CheckInside(tab, tab.GetComponentInChildren<TMP_Text>().rectTransform);
+                    }
+                    foreach (string id in new[] { "SuggestDraft", "ConfirmDraft", "DraftCount" })
+                    {
+                        var text = GameObject.Find(id).GetComponentInChildren<TMP_Text>();
+                        text.ForceMeshUpdate();
+                        Assert.That(text.isTextOverflowing, Is.False, id);
                     }
                     var guide = GameObject.Find("NextAction").GetComponent<TMP_Text>();
                     Assert.That(guide.text, Is.EqualTo(GameLanguage.Format("주사위 {0}개 더 선택", game.Battle.DiceToKeep)));

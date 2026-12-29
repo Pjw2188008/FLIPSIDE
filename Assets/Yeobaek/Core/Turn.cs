@@ -40,6 +40,7 @@ namespace Yeobaek
         {
             if (!CanPlay) yield break;
             // 적 연출 도중 종료하더라도 전체 적 턴을 재현할 수 있도록 먼저 기록한다.
+            bool bossAttacked = false, bossHit = false;
             Commit(new CampaignCommand { kind = CampaignCommandKind.EndTurn });
             var queue = Alive.OrderByDescending(e => e.Commander).ToArray();
             twinsSplitEnemyTurn = queue.Count(enemy => enemy.Twin) > 1;
@@ -123,6 +124,11 @@ namespace Yeobaek
                     else
                     {
                         var hit = LivingAllies.Where(a => tiles.Contains(a.At)).ToArray();
+                        if (enemy.Boss)
+                        {
+                            bossAttacked = true;
+                            bossHit |= hit.Length > 0;
+                        }
                         Cell target = attack.Target.HasValue && tiles.Contains(attack.Target.Value) ? attack.Target.Value : tiles[tiles.Length - 1];
                         Cell from = enemy.MirrorBoss ? new Cell(target.side, enemy.At.x, enemy.At.y) : enemy.At;
                         yield return Frame("attack", attack.Name, target, from, tiles, attack.Style == "charge" ? "melee" : attack.Style);
@@ -215,6 +221,8 @@ namespace Yeobaek
                 yield return new TurnFrame { Kind = "summon", Action = "양면 소환" };
                 Events.Clear();
             }
+            // 쌍둥이처럼 여러 보스가 공격해도 전원이 모든 패턴을 피해야 한다.
+            EvadeFlip = TacticalPlay && bossAttacked && !bossHit;
             Phase = Phase.Battle;
             BeginTurn();
         }

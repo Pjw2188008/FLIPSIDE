@@ -288,6 +288,7 @@ namespace Yeobaek
         public string Name => Type?.name ?? "주인공";
         public readonly List<string> Collection = new List<string>(), Loadout = new List<string>();
         public readonly HashSet<string> Used = new HashSet<string>();
+        internal bool FollowUp;
         internal readonly Dictionary<string, int> TurnUses = new Dictionary<string, int>(), BattleUses = new Dictionary<string, int>();
         internal int LastFlip = int.MinValue, Flips, Counter;
         internal bool Switched, FlipAttackSpent, Momentum, Bleed, TearUsed, FoldRewarded;
@@ -374,7 +375,7 @@ namespace Yeobaek
     {
         public Enemy Enemy;
         public Cell At;
-        public int Base, CardBonus, SituationBonus, FlipBonus, Weakness, Total, Absorbed, Lost, ShieldBypass;
+        public int Base, CardBonus, SituationBonus, FlipBonus, ComboBonus, Weakness, Total, Absorbed, Lost, ShieldBypass;
         public bool Kill => Lost >= Enemy.Hp;
         public readonly List<(string id, int value)> Bonuses = new List<(string, int)>();
         public int AttackShield;

@@ -424,6 +424,8 @@ namespace Yeobaek.Tests
             {
                 Click("StartButton");
                 yield return Unlocked(game);
+                // 보정 버튼 소진을 검증하므로 추가 보정이 없는 조합으로 시작한다.
+                game.Battle.InjectPracticeDraft(3, 1, 2, 3, 5, 6);
                 yield return ConfirmDraft(game);
                 game.Battle.InjectDice(1, 2, 6);
                 Click("Card 1");
@@ -517,6 +519,8 @@ namespace Yeobaek.Tests
             {
                 Click("StartButton");
                 yield return Unlocked(game);
+                // 증강 보정과 기본 보정을 서로 독립적으로 검증한다.
+                game.Battle.InjectPracticeDraft(3, 2, 1, 4, 5, 6);
                 yield return ConfirmDraft(game);
                 game.Battle.Loadout.Add("invert");
                 game.Battle.SetAugment("luck", true);

@@ -15,7 +15,7 @@ namespace Yeobaek.Tests
             var s = new Battle(AuthoredBattle.Rules(), 42);
             s.StartStage();
             s.Map.Clear();
-            s.Enemies.RemoveRange(2, 2);
+            s.Enemies.RemoveRange(2, s.Enemies.Count - 2);
             s.Player.At = At(0, 2, 3);
             s.Enemies[0].At = At(0, 3, 3);
             s.Enemies[1].At = At(1, 5, 5);

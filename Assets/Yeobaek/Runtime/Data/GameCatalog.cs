@@ -38,14 +38,14 @@ namespace Yeobaek
         }
 
         // 새 판에 넘길 규칙을 복사해 카드 조건이나 연습용 설정 변경이 원본 에셋에 남지 않게 한다.
-        public Rules CreateRules()
+        public Rules CreateRules(bool legacyOpening = false)
         {
             var rules = new Rules
             {
                 tactics = tactics,
                 cards = cards.Select(x => x.Rules).ToArray(), augments = augments.Select(x => x.Rules).ToArray(),
                 enemies = enemies.Append(boss.Enemy).Select(x => x.Rules).ToArray(), terrain = terrain.Select(x => x.Rules).ToArray(),
-                stages = stages.Select(x => x.ToRules()).ToArray(), starter = starterCards.Select(x => x.Rules.id).ToArray(),
+                stages = stages.Select(x => x.ToRules(legacyOpening)).ToArray(), starter = starterCards.Select(x => x.Rules.id).ToArray(),
                 chapters = chapters.Select(x => x.ToRules()).ToArray(),
                 extraRollPerAlly = extraRollPerAlly, extraKeepPerAlly = extraKeepPerAlly, revivalPercent = revivalPercent,
                 openingRewards = openingRewards, playerHp = playerHp, dicePerTurn = dicePerTurn,

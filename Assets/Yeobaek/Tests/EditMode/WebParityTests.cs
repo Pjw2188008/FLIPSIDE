@@ -172,6 +172,29 @@ namespace Yeobaek.Tests
         }
 
         [Test]
+        public void OpeningKeepsOppositeTargetsAndRestoresPreviousRosterForSavedRuns()
+        {
+            var catalog = AuthoredBattle.Catalog();
+            var rules = catalog.CreateRules();
+            var legacy = catalog.CreateRules(legacyOpening: true);
+            Assert.That(legacy.stages.Select(p => p.foes.Length), Is.EqualTo(new[] { 4, 5, 6, 1 }));
+            Assert.That(JsonUtility.ToJson(legacy.stages[3]), Is.EqualTo(JsonUtility.ToJson(rules.stages[3])));
+            for (uint seed = 1; seed <= 32; seed++)
+            {
+                var battle = new Battle(rules, seed, varyEncounters: true);
+                battle.StartStage();
+                Assert.That(battle.Alive.Any(e => e.At.side == 1 && e.At.Distance(battle.Hero.At.Reverse) == 1), Is.True);
+                foreach (int page in new[] { 1, 2 })
+                {
+                    battle.StartStage(page);
+                    var eye = battle.Alive.Single(e => e.Type.id == "eye");
+                    Assert.That(battle.Alive.Single(e => e.At == eye.At.Reverse).Type.id,
+                        Is.EqualTo(page == 1 ? "archer" : "knight"));
+                }
+            }
+        }
+
+        [Test]
         public void ShuffledCampaignPagesVaryBySeedAndKeepAuthoredEncounterConstraints()
         {
             var rules = AuthoredBattle.Rules();
@@ -289,6 +312,67 @@ namespace Yeobaek.Tests
             Assert.That(third.AtFoldPassage, Is.True);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AcrossPageComboUsesActualTargetAndIsSpentOnce(bool enabled)
+        {
+            var b = new Battle(AuthoredBattle.Rules(), 42, bossCombo: enabled);
+            b.StartStage(11);
+            var boss = b.Alive.Single(e => e.Type.sharedBoss);
+            b.Map.Clear();
+            b.Player.At = boss.At.Offset(-1, 0);
+            b.InjectDice(3, 3, 3, 3);
+            b.Loadout.Add("heavy");
+            b.Loadout.Add("poke");
+            Assert.That(b.Use("attack", 0), Is.True);
+            if (enabled) Assert.That(b.ComboSide, Is.EqualTo(1 - b.Player.At.side));
+            else Assert.That(b.ComboSide, Is.Null);
+            Assert.That(b.Describe("heavy", 2).Options.Single().Hits.Single().ComboBonus, Is.Zero);
+            Assert.That(b.Use("flip", 1), Is.True);
+            var hit = b.Describe("heavy", 2).Options.Single().Hits.Single();
+            Assert.That(hit.ComboBonus, Is.EqualTo(enabled ? Battle.FlipComboDamage : 0));
+            int before = boss.Hp;
+            Assert.That(b.Use("heavy", 2), Is.True);
+            Assert.That(before - boss.Hp, Is.EqualTo(hit.Lost));
+            Assert.That(b.ComboSide, Is.Null);
+            Assert.That(b.Describe("poke", 3).Options.Single().Hits.Single().ComboBonus, Is.Zero);
+            Assert.That(b.CanOpenCombo, Is.False);
+        }
+
+        [Test]
+        public void EvadingKeeperGivesOneFreeFlipWithoutAnAugment()
+        {
+            var b = new Battle(AuthoredBattle.Rules(), 42);
+            b.StartStage(3);
+            var danger = b.EnemyRanges(b.Alive.Single()).Now;
+            b.Player.At = b.BoardCells(0).First(q => !danger.Contains(q) && b.Free(q) && b.Free(q.Reverse));
+            b.InjectDice(2, 3, 4);
+            Assert.That(b.EndTurn(), Is.True);
+            Assert.That(b.EvadeFlip, Is.True);
+            b.InjectDice(1, 3, 4);
+            Assert.That(b.Use("flip", -1, freeFlip: true), Is.True);
+            Assert.That(b.Dice, Is.EqualTo(new[] { 1, 3, 4 }));
+            Assert.That(b.CanFreeFlip, Is.False);
+        }
+
+        [Test]
+        public void PiercingOpensOppositeComboAndUnusedOpportunityExpires()
+        {
+            var b = new Battle(AuthoredBattle.Rules(), 42);
+            b.StartStage(11);
+            b.Map.Clear();
+            var boss = b.Alive.Single(e => e.Type.sharedBoss);
+            b.Player.At = boss.At.Offset(-1, 0);
+            b.Loadout.Add("heavy");
+            b.InjectDice(2, 4, 5);
+            Assert.That(b.Use("attack", 0, pierce: true), Is.True);
+            Assert.That(b.ComboSide, Is.EqualTo(b.Player.At.side));
+            var hit = b.Describe("heavy", 1).Options.Single().Hits.Single();
+            Assert.That(hit.ComboBonus, Is.EqualTo(Battle.ComboDamage));
+            Assert.That(b.EndTurn(), Is.True);
+            Assert.That(b.ComboSide, Is.Null);
+        }
+
         [Test]
         public void KeeperPassageDodgesCollapseAndBoostsOneLocalAttack()
         {
@@ -341,7 +425,7 @@ namespace Yeobaek.Tests
         {
             var fixture = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Yeobaek/Tests/EditMode/TacticalStarterReplay.json");
             var run = JsonUtility.FromJson<Run>(fixture.text);
-            var rules = AuthoredBattle.Rules();
+            var rules = AuthoredBattle.Catalog().CreateRules(legacyOpening: true);
             // Keep the encounter and attack data used when this exact replay was recorded.
             rules.chapters = Array.Empty<CampaignStage>();
             rules.stages[1].foes.Single(e => e.kind == "eye").kind = "ghost";
@@ -374,7 +458,7 @@ namespace Yeobaek.Tests
             rules.augments = rules.augments.Select(a => a.id == "recovery"
                 ? JsonUtility.FromJson<Augment>(JsonUtility.ToJson(a)) : a).ToArray();
             rules.Augment("recovery").value = 5;
-            var battle = new Battle(rules, run.seed);
+            var battle = new Battle(rules, run.seed, tacticalPlay: false);
             battle.StartStage();
             var savedCommands = new List<CampaignCommand>();
             battle.CommandCommitted += savedCommands.Add;
@@ -398,7 +482,7 @@ namespace Yeobaek.Tests
             Assert.That(battle.Phase, Is.EqualTo(Phase.Won));
             Assert.That(battle.Player.Hp, Is.EqualTo(run.hp));
             // 저장 명령만으로 페이지 전환, 보상, 주사위 난수열을 포함한 원정 전체를 재현한다.
-            var restored = new Battle(rules, run.seed);
+            var restored = new Battle(rules, run.seed, tacticalPlay: false);
             restored.StartStage();
             foreach (var command in savedCommands)
                 Assert.That(command.Apply(restored), Is.True, command.kind.ToString());

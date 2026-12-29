@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,7 +10,8 @@ namespace Yeobaek
     public sealed class DiceDraftView : MonoBehaviour
     {
         [SerializeField] private TMP_Text heading, count;
-        [SerializeField] private Button confirm;
+        [SerializeField] private Button confirm, suggest;
+        [SerializeField] private TMP_Text suggestLabel;
         [SerializeField] private RectTransform candidates;
         [SerializeField] private DiceDraftToken tokenPrefab;
         private NotebookGame game;
@@ -21,6 +23,7 @@ namespace Yeobaek
             game = controller;
             tokens.AddRange(candidates.GetComponentsInChildren<DiceDraftToken>(true));
             confirm.onClick.AddListener(game.ConfirmDraftDice);
+            suggest.onClick.AddListener(game.SuggestDraft);
         }
 
         public void Render()
@@ -36,7 +39,17 @@ namespace Yeobaek
                 : battle.RolledDice.Count > battle.DiceToKeep
                     ? GameLanguage.Text(battle.Party.Count > 1 ? "공용 주사위 · 우클릭 제외" : "주사위 · 우클릭 제외")
                 : GameLanguage.Text("주사위 선택");
+            if (!game.InPractice && (game.DraftSelectedCount > 0 || game.ExcludedCount == 0) && battle.GrantsDraftAdjustment(battle.RolledDice))
+            {
+                bool earned = battle.GrantsDraftAdjustment(battle.RolledDice.Where((face, i) => game.IsDraftSelected(i)));
+                heading.text = earned
+                    ? (GameLanguage.English ? "Adjust +1" : "추가 보정 +1")
+                    : (GameLanguage.English ? "1-2 & 5-6: Adjust +1" : "1~2와 5~6 선택 시 보정 +1");
+            }
             count.text = GameLanguage.Format("선택 {0} / {1}", game.DraftSelectedCount, battle.DiceToKeep);
+            suggest.gameObject.SetActive(!game.InPractice);
+            suggest.interactable = game.CanChooseDice && !game.CanConfirmDice;
+            suggestLabel.text = GameLanguage.English ? "Fill [R]" : "추천 [R]";
             confirm.interactable = game.CanConfirmDice;
             for (int i = 0; i < battle.RolledDice.Count; i++)
             {

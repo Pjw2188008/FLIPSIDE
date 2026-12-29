@@ -49,6 +49,7 @@ namespace Yeobaek
             if (indices.Length != DiceToKeep || indices.Distinct().Count() != indices.Length ||
                 indices.Any(i => i < 0 || i >= rolledDice.Length)) return false;
             Dice = indices.Select(i => rolledDice[i]).ToArray();
+            if (GrantsDraftAdjustment(Dice)) AdjustmentsLeft = TurnAdjustmentLimit = Rules.tactics.AdjustmentLimit + 1;
             rolledDice = Array.Empty<int>();
             Commit(new CampaignCommand { kind = CampaignCommandKind.Draft, indices = indices });
             return true;
@@ -81,6 +82,20 @@ namespace Yeobaek
         private CampaignStage NextChapter => (Rules.chapters ?? Array.Empty<CampaignStage>()).ElementAtOrDefault(ChapterNumber - 1);
         public IReadOnlyList<AllyType> Recruits => NextChapter?.recruits ?? Array.Empty<AllyType>();
         public bool CanFreeMove => Rules.tactics.freeMove && Rules.Card("move") != null && !UsedUp("move");
+        public bool TacticalPlay { get; }
+        public int TurnAdjustmentLimit { get; private set; }
+        public bool GrantsDraftAdjustment(IEnumerable<int> faces) => TacticalPlay && Rules.tactics.AdjustmentLimit > 0 &&
+            faces.Any(n => n is 1 or 2) && faces.Any(n => n >= 5);
+
+        // 보상 이동·방어·회복·전환 카드를 강화하면 해당 유닛만 기본 공격을 한 번 더 쓸 수 있다.
+        public bool EnablesFollowUp(Card card) => TacticalPlay && !Rules.starter.Contains(card.id) &&
+            card.action is CardAction.Move or CardAction.Guard or CardAction.Heal or CardAction.Flip;
+        // 기본 공격이 없는 동료는 장착 순서상 첫 공격 카드로 연계한다.
+        public string FollowUpCard(Ally ally) => ally.Loadout.Contains("attack") ? "attack" :
+            ally.Loadout.FirstOrDefault(id => Rules.Card(id).action == CardAction.Attack);
+        public bool FollowUpReady => Player.FollowUp && FollowUpCard(Player) is string id &&
+            CountUses(turnUses, id) > 0 && !UsedUp(id);
+
         public int AdjustmentsLeft { get; private set; }
         public string FlipRestriction => FlipRestrictionFor(Player);
         private string FlipRestrictionFor(Ally ally)
@@ -122,7 +137,8 @@ namespace Yeobaek
         private readonly HashSet<AugmentEffect> usedShifts = new HashSet<AugmentEffect>();
         public IReadOnlyList<int> RerollOptions => rerollOptions;
         public bool ChoosingReroll => rerollIndex >= 0;
-        public bool CanFreeFlip => !cardFlipUsed && Value(AugmentEffect.FreeFlip) > 0;
+        public bool EvadeFlip { get; private set; }
+        public bool CanFreeFlip => !cardFlipUsed && (EvadeFlip || Value(AugmentEffect.FreeFlip) > 0);
         private Dictionary<string, int> turnUses => Player.TurnUses;
         private Dictionary<string, int> battleUses => Player.BattleUses;
 
@@ -137,7 +153,9 @@ namespace Yeobaek
         private bool TurnUsesExhausted(Card card, Ally ally = null)
         {
             int limit = card.id == "move" && Rules.tactics.freeMove || card.action == CardAction.Reroll && card.usesPerTurn <= 0 ? 1 : card.usesPerTurn;
-            return limit > 0 && CountUses((ally ?? Player).TurnUses, card.id) >= limit;
+            ally ??= Player;
+            if (limit > 0 && ally.FollowUp && card.id == FollowUpCard(ally)) limit++;
+            return limit > 0 && CountUses(ally.TurnUses, card.id) >= limit;
         }
 
         public bool CanAdjustDie(int index, int direction)
@@ -162,8 +180,10 @@ namespace Yeobaek
         private static int CountUses(Dictionary<string, int> uses, string id)
             => uses.TryGetValue(id, out int count) ? count : 0;
 
-        public Battle(Rules rules, uint? seed = null, Func<int> injectedDie = null, bool varyEncounters = false)
+        public Battle(Rules rules, uint? seed = null, Func<int> injectedDie = null, bool varyEncounters = false, bool tacticalPlay = true, bool bossCombo = true)
         {
+            TacticalPlay = tacticalPlay;
+            BossComboEnabled = tacticalPlay && bossCombo;
             Rules = rules;
             this.seed = seed ?? unchecked((uint)DateTime.UtcNow.Ticks);
             encounterSeed = this.seed;
@@ -213,6 +233,7 @@ namespace Yeobaek
         {
             if (Stats.Start == default) Stats.Start = DateTime.UtcNow;
             StageIndex = index;
+            EvadeFlip = false;
             Turn = 0;
             separatedRounds = 0;
             pursuer = null;
@@ -258,6 +279,8 @@ namespace Yeobaek
             activeEnemy = -1;
             trackerFallback = null;
             Turn++;
+            ComboSide = null;
+            comboSpent = false;
             ForecastMapEffect();
             ForecastSummons();
             PreparePursuit();
@@ -265,11 +288,12 @@ namespace Yeobaek
             foreach (var ally in party)
             {
                 ally.Used.Clear();
+                ally.FollowUp = false;
                 ally.TurnUses.Clear();
                 ally.Flips = ally.Counter = 0;
                 ally.TearUsed = ally.FoldRewarded = ally.Switched = ally.FlipAttackSpent = ally.Momentum = ally.Bleed = false;
             }
-            AdjustmentsLeft = Rules.tactics.AdjustmentLimit;
+            AdjustmentsLeft = TurnAdjustmentLimit = Rules.tactics.AdjustmentLimit;
             first = true;
             cardFlipUsed = false;
             rerollIndex = -1;

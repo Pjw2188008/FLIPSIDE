@@ -27,6 +27,8 @@ namespace Yeobaek
         public sealed class Face
         {
             public EnemyPlacement[] foes = Array.Empty<EnemyPlacement>();
+            // 개편 전 저장의 명령은 당시 적 순서와 위치로만 재생할 수 있다.
+            [HideInInspector] public EnemyPlacement[] legacyFoes = Array.Empty<EnemyPlacement>();
             public TerrainPlacement[] terrain = Array.Empty<TerrainPlacement>();
         }
 
@@ -77,12 +79,13 @@ namespace Yeobaek
             return copy;
         }
 
-        public Stage ToRules()
+        public Stage ToRules(bool legacyOpening = false)
         {
             return new Stage
             {
                 name = title, subtitle = subtitle, start = playerStart, width = width, height = height, allyStarts = allyStarts,
-                foes = new[] { front, back }.SelectMany((face, side) => face.foes
+                foes = new[] { front, back }.SelectMany((face, side) =>
+                    (legacyOpening && face.legacyFoes.Length > 0 ? face.legacyFoes : face.foes)
                     .Where(p => p.enemy != null).Select(p => new Placement
                     { kind = p.enemy.Rules.id, at = At(side, p.coordinate), layoutRadius = p.layoutRadius })).ToArray(),
                 map = new[] { front, back }.SelectMany((face, side) => face.terrain
