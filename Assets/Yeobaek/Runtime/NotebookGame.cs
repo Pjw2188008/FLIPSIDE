@@ -513,17 +513,17 @@ namespace Yeobaek
                     Battle.FlipAttackBonus > 0 && SelectedCard == null)
                     return GameLanguage.Format("무료 전환 → 도착한 면에서 이번 턴 첫 공격 +{0}", Battle.FlipAttackBonus);
                 if (Battle.ChapterNumber == 2 && Battle.PageNumber == 1 && Battle.Turn == 1)
-                    return GameLanguage.Text("아군을 선택해 장착 카드를 바꿔 보세요. 주사위는 공용입니다. 양면 공격은 반대 면까지 닿습니다.");
+                    return GameLanguage.English ? "Select an ally to use their cards. Dice are shared." : "아군을 누르면 그 아군의 카드를 써요. 주사위는 함께 써요.";
                 if (Battle.ChapterNumber == 2 && Battle.Alive.Any(e => e.Twin) && Battle.Turn <= 2)
                     return GameLanguage.Text("같은 턴에 양쪽 보스에게 체력 피해를 주면 공명 공격이 취소됩니다.");
                 if (Battle.StageIndex == 0 && Battle.Turn == 1 && DieIndex >= 0 && !Battle.Used.Contains("attack"))
                     return GameLanguage.Text("기본 공격의 ‘양면 관통’으로 가까운 뒷면의 적을 공격할 수 있어요.");
                 if (Battle.StageIndex == 2 && Battle.Turn == 1)
-                    return GameLanguage.Text("적을 잉크 위에 남겨 두면 턴 정산 때 지형 피해를 줄 수 있어요.");
+                    return GameLanguage.English ? "Enemies on ink take damage at turn end" : "턴이 끝날 때 잉크 위의 적은 피해를 받아요.";
                 if (Battle.Turn <= 2 && keeper?.shape == "crossLines")
                     return GameLanguage.Text("뒤집기 전에 도착할 면의 위험 칸도 확인하세요.");
-                if (Battle.FlipAttackBonus > 0 && SelectedCard == null)
-                    return GameLanguage.Format("페이지를 넘긴 아군은 이번 턴 도착한 면에서 첫 공격 피해 +{0}", Battle.FlipAttackBonus);
+                if (Battle.FlipAttackBonus > 0 && SelectedCard == null && Battle.CanFlip(Battle.Player))
+                    return GameLanguage.English ? $"Flip, then attack this turn for +{Battle.FlipAttackBonus} on the first hit" : $"뒤집은 턴에 첫 공격 피해 +{Battle.FlipAttackBonus}";
                 return "";
             }
         }

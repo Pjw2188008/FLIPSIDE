@@ -59,7 +59,7 @@ namespace Yeobaek
             tray.adjustmentPlusLabel.text = $"+{s.Rules.tactics.AdjustmentStep}";
         }
 
-        // 기존 카드 객체를 재사용하므로 장착 카드와 빈 슬롯의 순서를 매번 맞춘다.
+        // 재사용한 카드 객체를 현재 장착 순서에 맞춘다.
         private void RenderLoadout(Battle s, ActionPreview action, Target target, bool unlocked)
         {
             for (int i = 0; i < s.Loadout.Count; i++)
@@ -87,7 +87,7 @@ namespace Yeobaek
                     card.Cross && game.CanChooseFreeFlip(id) ? (L.English ? "Free" : "무료 전환") :
                     id == "move" && s.CanFreeMove ? L.Format("무료 {0}칸", s.FreeMoveDistance) : "";
                 var hit = chosen ? target?.Hits?.FirstOrDefault(h => h.At == game.Hovered) ?? target?.Hits?.FirstOrDefault() : null;
-                BindCard(item, s, card, display, hit, status, used);
+                BindCard(item, s, card, display, hit, status, used, inBattle: true);
                 item.ShowState(false, dim: used, enabled: enabled);
                 item.Clicked = () => game.SelectCard(id);
                 item.Entered = () => game.HoverCard(id);
@@ -95,22 +95,18 @@ namespace Yeobaek
                 item.DieDropped = die => game.DropDie(id, die);
             }
             HideTail(cards, s.Loadout.Count);
-            int empty = Mathf.Max(0, s.Rules.loadoutLimit - s.Loadout.Count);
-            for (int i = 0; i < empty; i++)
-            {
-                var item = ItemAt(slots, i, tray.slotPrefab, tray.cards);
-                item.transform.SetSiblingIndex(s.Loadout.Count + i);
-                item.Bind("· · ·");
-            }
-            HideTail(slots, empty);
+            // 빈칸은 장착 화면에서만 보여 주고 전투에는 실제 카드만 남긴다.
+            HideTail(slots, 0);
         }
 
         private void RenderActionButtons(Battle s, ActionPreview action, Target target, bool unlocked)
         {
             tray.turnStatus.text = L.Text(s.Phase == Phase.Enemy ? "● 적 턴" : "● 플레이어 턴");
             page.nextAction.text = NextAction(s, action);
+            tray.end.gameObject.SetActive(!s.DraftPending || game.InPractice);
             tray.end.interactable = game.CanEndTurn;
-            tray.cancel.interactable = unlocked && (game.DieIndex >= 0 || game.SelectedCard != null);
+            tray.cancel.gameObject.SetActive(!s.DraftPending && (game.DieIndex >= 0 || game.SelectedCard != null));
+            tray.cancel.interactable = unlocked;
             bool attack = action?.Card.id == "attack";
             tray.normal.gameObject.SetActive(attack);
             tray.pierce.gameObject.SetActive(attack);
@@ -135,7 +131,7 @@ namespace Yeobaek
             tray.effects.Bind(game.DiceTargetTiles(action, target));
             tray.apply.gameObject.SetActive(game.CanApply);
             string notice = game.DescribeTarget(action, target);
-            tray.prediction.text = game.InPractice ? "" : notice.Length > 0 ? notice : game.DescribeAction(action);
+            tray.prediction.text = game.InPractice || s.ChoosingReroll ? "" : notice.Length > 0 ? notice : game.DescribeAction(action);
         }
 
         // 입력 순서를 강제하지 않는다. 카드부터 골랐거나 무료 행동인 경우도 현재 미리보기를 따른다.
@@ -152,7 +148,7 @@ namespace Yeobaek
             {
                 if (die.Length > 0) return die + L.Text("카드 선택");
                 if (s.Dice.Any(n => n > 0))
-                    return L.English ? "Dice 1-9 · View Q" : "주사위 1~9 · 면 보기 Q";
+                    return L.English ? "Choose a die or card" : "주사위나 카드를 선택하세요";
                 if (s.Loadout.Contains("move") && game.CanChooseFreeMove) return L.Text("무료 이동");
                 if (s.CanFreeFlip && s.Loadout.Any(id => s.Rules.Card(id).Cross && game.CanChooseFreeFlip(id)))
                     return L.Text("무료 전환");
@@ -163,7 +159,7 @@ namespace Yeobaek
                 action.Reason.Length > 0 ? "선택 취소" :
                 action.Options.Any(o => o.Die >= 0) ? "주사위 선택" :
                 action.Card.id == "move" ? "이동할 칸 선택" : "대상 선택";
-            return $"{die}{L.Text(action.Card.name)}  →  {L.Text(next)}" + (game.CanApply ? " [F]" : "");
+            return L.Text(next) + (game.CanApply ? " [F]" : "");
         }
 
         private void RenderCardTooltip(Battle s, ActionPreview action)
@@ -201,9 +197,9 @@ namespace Yeobaek
         }
 
         private void BindCard(NotebookItem item, Battle battle, Card card, ActionPreview preview, Hit hit,
-            string status, bool used = false)
+            string status, bool used = false, bool inBattle = false)
         {
-            item.Bind(L.Text(card.name), CardType(card), art: game.Catalog.Card(card.id).Artwork, accent: CardAccent(card));
+            item.Bind(L.Text(card.name), inBattle ? "" : CardType(card), art: game.Catalog.Card(card.id).Artwork, accent: CardAccent(card));
             item.GetComponent<CardFaceView>().Present(battle, card, preview, hit, status, used);
         }
 

@@ -28,7 +28,11 @@ namespace Yeobaek
             surface.color = used ? usedSurface : defaultSurface;
             condition.text = CombatText.Condition(state.BoostCondition(card));
             var enhancement = Enhancement(card, action?.Pierce == true);
-            bonus.text = Format(enhancement.kind, enhancement.value);
+            // 조건을 만족한 눈금은 전투와 같은 계산값으로 표시하고, 선택 전에는 강화 규칙을 남긴다.
+            bool damage = enhancement.kind is Effect.Damage or Effect.Pierce;
+            int extra = damage && action?.Boosted == true && action.Die > 0
+                ? card.BonusDamage(action.Die, action.Pierce) : 0;
+            bonus.text = Format(enhancement.kind, extra > 0 ? $"+{extra}" : enhancement.value);
             status.text = label;
             condition.color = bonus.color = normalInk;
             boostPaper.color = used ? usedBoostPaper : neutralPaper;

@@ -372,7 +372,7 @@ namespace Yeobaek
             page.oppositeSheet.color = side == 0 ? page.backPaper : page.frontPaper;
             page.status.color = side == 0 ? page.frontInk : page.backInk;
             page.mapSide.color = side == 0 ? page.backInk : page.frontInk;
-            page.status.text = s.Player.At.side == side ? L.Text("캐릭터가 있는 면") : L.Format("열람 중 · 캐릭터는 {0}", L.Side(s.Player.At.side));
+            page.status.text = s.Player.At.side == side ? "" : (L.English ? $"Unit on {L.Side(s.Player.At.side)}" : $"내 캐릭터는 {L.Side(s.Player.At.side)}");
             if (s.Phase == Phase.Battle && s.ReadyFlipAttackBonus > 0 && s.Player.At.side == side)
                 page.status.text = L.Format("전환 공격 준비 · 피해 +{0}", s.ReadyFlipAttackBonus);
             if (s.Phase == Phase.Battle && s.ComboSide is int finish)
@@ -380,9 +380,9 @@ namespace Yeobaek
                 string face = L.Side(finish);
                 page.status.text = L.English
                     ? $"{face} boss +{Battle.ComboDamage} · Flip +{Battle.FlipComboDamage}"
-                    : $"{face} 보스 협공 +{Battle.ComboDamage} · 전환 시 +{Battle.FlipComboDamage}";
+                    : $"{face} 보스 피해 +{Battle.ComboDamage} (뒤집으면 +{Battle.FlipComboDamage})";
             }
-            page.status.text = L.Side(side) + "   ·   " + page.status.text;
+            page.status.text = page.status.text.Length == 0 ? L.Side(side) : L.Side(side) + "   ·   " + page.status.text;
             page.mapSide.text = L.Side(1 - side);
             var mirror = s.Player.At.Reverse;
             string restriction = L.RuleMessage(s.FlipRestriction);
@@ -396,7 +396,7 @@ namespace Yeobaek
             int shared = s.Alive.Count(e => e.MirrorBoss);
             string tally = L.Format("적  앞면 {0} · 뒷면 {1}", front, back);
             if (shared > 0) tally += L.Format(" · 양면 {0}", shared);
-            string landing = L.Format("전환 {0}", L.Position(mirror));
+            string landing = L.English ? $"Land at ({mirror.x + 1}, {mirror.y + 1})" : $"도착 칸 ({mirror.x + 1}, {mirror.y + 1})";
             page.mapStatus.text = $"<b>{tally}</b>\n{landing} · <nobr>{L.Text(tile)}</nobr>\n{restriction}";
             if (s.PreviewEnemyAction(warning) is Battle.EnemyActionPreview bossAction &&
                 (bossAction.AttackFaces & (1 << (1 - side))) != 0)
@@ -404,24 +404,31 @@ namespace Yeobaek
             var step = game.GuideStep;
             page.front.interactable = !game.InPractice || step == FirstBattleGuide.Step.Ready;
             page.back.interactable = page.front.interactable || unlocked && step == FirstBattleGuide.Step.InspectBack;
-            page.hint.text = step == FirstBattleGuide.Step.None ? game.Prompt : "";
+            page.hint.text = "";
             if (step == FirstBattleGuide.Step.None && s.Phase == Phase.Battle)
             {
-                var bossHints = s.BossLocks.Select(rule => L.Format(rule.action == BossActionLock.Flip
-                    ? "{0} · 이번 턴 양면 전환 봉인" : "{0} · 이번 턴 방어 카드 봉인", L.Side(rule.side))).ToList();
-                if (s.BossCanBeInterrupted) bossHints.Add(L.Text("이번 턴 양면의 보스에게 피해를 주면 공명 취소"));
-                if (s.BossOpensFoldPassages) bossHints.Add(L.Text("이번 턴 양면의 접힘 칸을 통과할 수 있어요."));
-                if (bossHints.Count == 0 && s.TacticalPlay)
+                // 이번 턴의 제한을 우선하고, 주사위를 고를 때는 일반 공략을 숨긴다.
+                var bossHints = s.BossLocks.Select(rule =>
+                {
+                    string face = L.Side(rule.side);
+                    bool flip = rule.action == BossActionLock.Flip;
+                    return L.English ? $"{face}: {(flip ? "No flipping" : "No defense cards")}"
+                        : $"{face}  {(flip ? "뒤집기 불가" : "방어 카드 사용 불가")}";
+                }).Distinct().ToList();
+                if (s.BossCanBeInterrupted)
+                    bossHints.Add(L.English ? "Damage both bosses this turn to stop their attack" : "이번 턴에 두 보스의 체력을 깎으면 공명 공격 취소");
+                if (s.BossOpensFoldPassages)
+                    bossHints.Add(L.English ? "Cross at folded tiles this turn" : "이번 턴은 접힌 칸에서 뒤집기 가능");
+                if (bossHints.Count == 0 && !s.DraftPending && !s.ChoosingReroll && game.SelectedCard == null)
                 {
                     if (s.CleanupBonus > 0)
-                        bossHints.Add(L.English ? $"Half cleared · Attack +{s.CleanupBonus}" : $"적 절반 처치 · 공격 피해 +{s.CleanupBonus}");
+                        bossHints.Add(L.English ? $"Attack damage +{s.CleanupBonus}" : $"공격 피해 +{s.CleanupBonus}");
                     else if (s.EvadeFlip && s.CanFreeFlip)
-                        bossHints.Add(L.English ? "Dodged · First flip free" : "회피 성공 · 첫 전환 무료");
-                    else if (s.CanOpenCombo && !s.DraftPending)
-                        bossHints.Add(L.English ? "Hit a foe, then attack the boss from the other side"
-                            : "적에게 피해를 준 뒤 반대 면에서 보스를 공격하세요.");
-                    else if (s.DraftPending && s.Alive.Any(e => e.Boss))
-                        bossHints.Add(L.English ? "Dodge all boss attacks for a free flip next turn" : "보스 공격을 모두 피하면 다음 턴 첫 전환 무료");
+                        bossHints.Add(L.English ? "First flip is free" : "첫 뒤집기는 무료예요");
+                    else if (s.CanOpenCombo)
+                        bossHints.Add(L.English ? "Hit a foe, then hit the boss on the other side for extra damage"
+                            : "적을 공격한 뒤 반대 면에서 보스를 공격하면 추가 피해");
+                    else page.hint.text = game.Prompt;
                 }
                 if (bossHints.Count > 0) page.hint.text = string.Join("\n", bossHints);
             }
@@ -446,10 +453,10 @@ namespace Yeobaek
             string objectives = s.EscapeGoal is Cell exit ? L.Format(s.Hero.Hp > 0 ? "탈출 · 주인공을 {0}까지 이동" : "탈출 · 아군을 {0}까지 이동", L.Position(exit)) :
                 s.Stage.goal == EncounterGoal.Survive ? L.Format("생존 · {0}라운드 남음", s.SurvivalRoundsLeft) :
                 link == null ? "" : (s.LinkedSides == 3 ? L.Text("↔ 양면 연결 완료") :
-                L.Format("↔ 양면 연결 {0}/2\n양면의 표시 칸에 도착하면 보호막 +{1}", s.LinkedSides == 0 ? 0 : 1, link.shield))
+                (L.English ? $"Visit both ↔ tiles ({(s.LinkedSides == 0 ? 0 : 1)}/2)\nTeam shield +{link.shield}" : $"앞뒤 ↔ 칸 밟기  {(s.LinkedSides == 0 ? 0 : 1)}/2\n성공하면 전원 보호막 +{link.shield}"))
                 + "\n" + L.Text("연결점에서 무료 전환");
             if (s.PlannedSummons.Count > 0)
-                objectives += "\n" + L.Text("+ 이번 턴 소환 예정\n예고 칸을 점유하면 소환 차단");
+                objectives += "\n" + (L.English ? "Stand on + to block summons" : "이번 턴 + 칸을 밟아 소환 차단");
             else if (s.Stage.summonInterval > 0 && s.RoundsUntilSummon > 0)
                 objectives += "\n" + L.Format("+ 소환까지 {0}라운드", s.RoundsUntilSummon);
             if (s.Command is BossPattern command && s.Phase is Phase.Battle or Phase.Enemy)
@@ -473,14 +480,14 @@ namespace Yeobaek
             {
                 Bookmark.Mend => L.English ? $"Heal all +{Battle.BookmarkHeal}" : $"전원 체력 +{Battle.BookmarkHeal}",
                 Bookmark.Guard => L.English ? $"All block +{Battle.BookmarkShield}" : $"전원 보호막 +{Battle.BookmarkShield}",
-                Bookmark.Dice => L.English ? "Keep 1 extra die" : "주사위 선택 +1개",
+                Bookmark.Dice => L.English ? "Keep 1 extra die" : "주사위 1개 더 선택",
                 Bookmark.Stride => L.English ? $"Free move +{Battle.BookmarkStride}" : $"무료 이동 +{Battle.BookmarkStride}칸",
                 _ => ""
             };
         }
 
         private static string BookmarkDurationText(Bookmark reward)
-            => reward == Bookmark.Mend ? (L.English ? "On entry" : "입장 시")
+            => reward == Bookmark.Mend ? (L.English ? "On entry" : "시작할 때")
                 : (L.English ? $"First {Battle.BookmarkDuration} turns" : $"첫 {Battle.BookmarkDuration}턴");
 
         private void RenderBookmarks(Battle battle)
@@ -493,9 +500,9 @@ namespace Yeobaek
             if (!available)
             {
                 var reward = collected ? battle.CollectedBookmark : battle.BossBookmark;
-                string title = collected ? (L.English ? "Bookmark secured" : "책갈피 획득") :
-                    (L.English ? "Bookmark active" : "책갈피 효과 적용");
-                bookmarkNote.text = $"<b>{title}</b>\n{BookmarkDurationText(reward)} · {BookmarkText(reward)}";
+                string title = collected ? (L.English ? "Next boss fight" : "다음 보스전 보상") :
+                    (L.English ? "Boss bonus" : "보스전 보상 적용 중");
+                bookmarkNote.text = $"<b>{title}</b>\n{BookmarkDurationText(reward)}\n{BookmarkText(reward)}";
                 return;
             }
 
@@ -507,9 +514,9 @@ namespace Yeobaek
                 return $"<b>{key}  {L.Position(at)}</b> · {BookmarkDurationText(reward)}\n     {BookmarkText(reward)}";
             }
             string header = L.English ? $"Boss bonus · {battle.BookmarkTurnsLeft} turns left" :
-                $"보스전 책갈피 · 남은 턴 {battle.BookmarkTurnsLeft}";
-            string rule = L.English ? "Land on one to claim it" : "먼저 도착한 한 곳만 획득";
-            bookmarkNote.text = $"<b>{header}</b>\n{rule}\n{Line(0)}\n{Line(1)}";
+                $"보스전 보상  ·  {battle.BookmarkTurnsLeft}턴 남음";
+            string rule = L.English ? "Land on one to claim it" : "A 또는 B에 도착하면 획득";
+            bookmarkNote.text = $"<b>{header}</b>\n{rule}\n<line-height=40%>\n</line-height>{Line(0)}\n<line-height=40%>\n</line-height>{Line(1)}";
         }
 
         private void RenderSidebar(Battle s, Enemy focus)
@@ -551,7 +558,8 @@ namespace Yeobaek
             }
             HideTail(enemies, living.Length);
             sidebar.augmentCount.text = $"{s.Augments.Count} / {s.Rules.augmentLimit}";
-            sidebar.augmentEmpty.gameObject.SetActive(s.Augments.Count == 0);
+            sidebar.augments.parent.gameObject.SetActive(s.Augments.Count > 0);
+            sidebar.augmentEmpty.gameObject.SetActive(false);
             sidebar.augmentHint.text = L.Text(game.AugmentHint);
             for (int i = 0; i < s.Augments.Count; i++)
             {
@@ -567,7 +575,7 @@ namespace Yeobaek
 
         private static string EnemySummary(Battle battle, Enemy enemy)
         {
-            if (enemy == null) return L.Text("적을 선택하면 이번 턴 행동을 볼 수 있어요.");
+            if (enemy == null) return L.English ? "Select an enemy to see its next move" : "적을 누르면 다음 행동이 보여요";
             var type = enemy.Type;
             if (battle.Pursuer == enemy && battle.PreviewEnemyAction(enemy) is Battle.EnemyActionPreview pursuit)
                 return $"<b>{EnemyActionLabel(enemy, pursuit)}</b>\n" + L.Text("이번 턴 공격 없음");
@@ -592,7 +600,6 @@ namespace Yeobaek
             if (preview.Guard > 0) numbers.Add(L.Format("보호막 {0}", preview.ProtectsAlly ? preview.Guard : Math.Max(enemy.Shield, preview.Guard)));
             if (preview.Steps > 0 && !preview.ChangesSide) numbers.Add(L.Format("이동 {0}칸", preview.Steps));
             if (!enemy.Boss && preview.Attacks && preview.Steps == 0) numbers.Add(L.Format("사거리 {0}칸", type.range));
-            if (!enemy.Boss && !preview.Attacks && preview.Guard == 0) numbers.Add(L.Format("기본 피해 {0}", type.damage));
             if (preview.AttackFaces is 1 or 2 && (enemy.Boss || AttacksAcrossPages(enemy, preview.AttackFaces)))
                 numbers.Add(L.Side(preview.AttackFaces == 1 ? 0 : 1));
 
@@ -788,7 +795,7 @@ namespace Yeobaek
             bossBar.gameObject.SetActive(bosses.Length > 0);
             int collapse = bosses.Where(boss => boss.Hp > 0).Select(battle.CollapseBonus).DefaultIfEmpty().Max();
             collapseStatus.gameObject.SetActive(collapse > 0);
-            if (collapse > 0) collapseStatus.text = L.Format("◆ 필압 붕괴 · 다음 공격 +{0}", collapse);
+            if (collapse > 0) collapseStatus.text = L.English ? $"Next hit +{collapse} damage" : $"다음 공격 피해 +{collapse}";
             for (int i = 0; i < bosses.Length; i++)
             {
                 var boss = bosses[i];

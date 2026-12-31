@@ -23,9 +23,9 @@ namespace Yeobaek
             {
                 MapEffectKind.Ink => L.Format("턴 끝 피해 {0}", rules.damage),
                 MapEffectKind.Blessing => L.Format("턴 끝 보호막 +{0}", rules.shield),
-                MapEffectKind.Fold => L.Text("접힘 칸 사이 양면 공격"),
+                MapEffectKind.Fold => (L.English ? "Hit across folds" : "접힌 칸끼리 양면 공격"),
                 MapEffectKind.Pressure => L.Format("반대 칸 피해 {0}", rules.damage),
-                MapEffectKind.Tear => L.Text("빈칸 제거 · 점유 시 보류"),
+                MapEffectKind.Tear => (L.English ? "Empty tiles vanish" : "빈칸만 사라짐"),
                 _ => L.Format("줄 피해 {0}", rules.damage)
             };
             int shift = battle.NextShift(layer);
@@ -34,7 +34,8 @@ namespace Yeobaek
                 next == battle.Turn ? L.Text(shift > 0 ? "이번 턴 변경" : "이번 턴 발동") :
                 L.Format(shift > 0 ? "{0}턴 후 변경" : "{0}턴 후 발동", next - battle.Turn);
             string color = ColorUtility.ToHtmlStringRGB(asset.Ink);
-            return $"<color=#{color}><b>{L.Text(rules.title)}</b></color> · {effect} · {when}";
+            string timer = next == 0 && rules.kind != MapEffectKind.Tear ? "" : $"  ·  {when}";
+            return $"<color=#{color}><b>{L.Text(rules.title)}</b></color>   {effect}{timer}";
         }
 
         private static string Detail(MapEffectRules rules)
@@ -71,11 +72,11 @@ namespace Yeobaek
             {
                 secondIcon.sprite = other.Icon;
                 secondIcon.color = other.Ink;
-                title.text = L.Text("맵 효과 · 위에서부터 적용");
+                title.text = L.English ? "Map effects" : "맵 효과";
                 summary.text = Compact(battle, battle.Layers[0], asset);
                 timing.text = Compact(battle, battle.Layers[1], other);
                 var second = battle.Layers[1].Rules;
-                details.text = L.Text(rules.title) + " · " + details.text + "\n" +
+                details.text = L.Text("맵 효과 · 위에서부터 적용") + "\n" + L.Text(rules.title) + " · " + details.text + "\n" +
                     L.Text(second.title) + " · " + Detail(second);
             }
             float h = Mathf.Max(58, details.GetPreferredValues(details.text, details.rectTransform.rect.width, Mathf.Infinity).y);
@@ -85,7 +86,7 @@ namespace Yeobaek
             int next = battle.MapNextRound;
             int shift = battle.MapNextShift;
             timing.text = shift > 0 ? shift == battle.Turn ? L.Text("이번 라운드 종료 · 구역 변경") :
-                L.Format("매 라운드 종료 · 구역 변경까지 {0}턴", shift - battle.Turn) :
+                (L.English ? $"Tiles shift in {shift - battle.Turn} turns" : $"{shift - battle.Turn}턴 뒤 위치 변경") :
                 next == 0 ? L.Text(rules.kind == MapEffectKind.Tear ? "예정된 제거 없음" : "상시 적용") :
                 next == battle.Turn ? L.Text("이번 라운드 종료") :
                 L.Format("발동까지 {0}턴", next - battle.Turn);

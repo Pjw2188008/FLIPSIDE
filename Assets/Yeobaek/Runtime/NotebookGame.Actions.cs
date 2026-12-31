@@ -382,10 +382,10 @@ namespace Yeobaek
             if (action.Card.action != CardAction.Attack || !Battle.CanExactFinish(action.Card)) return "";
             bool english = GameLanguage.English;
             if (target?.ExactFinish == true)
-                return english ? "Exact defeat · Attack again with another die" : "정밀 처치 · 남은 주사위로 추가 공격 가능";
+                return english ? "Exact hit! Use another die to attack again" : "적 체력과 피해가 같아요! 남은 주사위로 한 번 더 공격";
             if (target == null)
                 return action.Options.Any(o => o.ExactFinish)
-                    ? (english ? "◆ Exact defeat · Attack again" : "◆ 정밀 처치 · 남은 주사위로 추가 공격")
+                    ? (english ? "Match enemy HP to attack again" : "적 체력만큼 피해를 주면 한 번 더 공격")
                     : "";
             if (target.Hits == null || target.Hits.Count == 0)
                 return "";
@@ -396,14 +396,14 @@ namespace Yeobaek
                 int face = Battle.Dice[i];
                 if (face <= 0 || face == action.Die) continue;
                 if (Matches(Battle.Describe(action.Card.id, i, action.Pierce)))
-                    return english ? $"Use a {face} for an extra attack" : $"눈금 {face}으로 정밀 처치 · 추가 공격 1회";
+                    return english ? $"Use a {face} for an extra attack" : $"눈금 {face} 선택 시 한 번 더 공격";
             }
             int adjusted = Battle.ExactAdjustment(action, target, DieIndex);
             if (adjusted > 0)
             {
                 int face = adjusted;
                 return english ? $"Adjust {action.Die} → {face} for an extra attack"
-                    : $"눈금 {action.Die} → {face} 보정 시 정밀 처치 · 추가 공격 1회";
+                    : $"눈금 조정 {action.Die} → {face}  ·  한 번 더 공격";
             }
             return "";
         }
@@ -427,20 +427,20 @@ namespace Yeobaek
                 Battle.BookmarkAt(landing) != Bookmark.None)
             {
                 string mark = landing.side == 0 ? "A" : "B";
-                return GameLanguage.English ? $"Take bookmark {mark} · The other vanishes" : $"책갈피 {mark} 획득 시 다른 책갈피는 사라집니다.";
+                return GameLanguage.English ? $"Take bookmark {mark} · The other vanishes" : $"{mark}에 도착하면 다른 책갈피는 사라져요";
             }
             if (target.Die >= 0 && action.ExtraTargets > extraDice.Count)
                 return GameLanguage.Text("추가 대상 선택 가능");
             if (target.EchoTiles?.Length > 0)
-                return GameLanguage.Format("반향 · 반대 면 대응 칸 {0}개", target.EchoTiles.Length);
+                return (GameLanguage.English ? $"Also hits {target.EchoTiles.Length} tiles on the other side" : $"반대 면도 {target.EchoTiles.Length}칸 공격");
             if (target.Hits?.Any(hit => hit.ShieldBypass > 0 && hit.Enemy.Shield > 0) == true)
                 return GameLanguage.Format("보호막 {0}까지 무시", target.Hits.Max(hit => hit.ShieldBypass));
             if (target.At is Cell at)
             {
                 if (Battle.TerrainAt(at) == "stain")
-                    return GameLanguage.Format("턴 정산 피해 {0}", Battle.Rules.Terrain("stain").value);
+                    return (GameLanguage.English ? $"Turn end: take {Battle.Rules.Terrain("stain").value} damage" : $"턴이 끝나면 피해 {Battle.Rules.Terrain("stain").value}");
                 if (action.Card.Cross && Battle.Alive.Any(e => Battle.EnemyRanges(e).After.Contains(at)))
-                    return GameLanguage.Text("도착할 면에 위험 지역 존재");
+                    return (GameLanguage.English ? "Enemies can hit this tile" : "도착할 칸이 적 공격 범위예요");
             }
             return "";
         }

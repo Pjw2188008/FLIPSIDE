@@ -160,7 +160,7 @@ namespace Yeobaek.Tests
             Assert.That(prompt.text, Does.Contain("2"));
             Assert.That(b.Dice, Is.EqualTo(new[] { 3, 2, 4 }));
             Click(GameObject.Find("Die 2"));
-            Assert.That(prompt.text, Does.Contain(GameLanguage.English ? "Exact" : "정밀"));
+            Assert.That(prompt.text, Does.Contain(GameLanguage.English ? "attack again" : "한 번 더 공격"));
             game.ClickCell(at);
             game.ApplySelection();
             yield return new WaitUntil(() => !game.InputLocked);
@@ -401,13 +401,17 @@ namespace Yeobaek.Tests
                         text.ForceMeshUpdate();
                         Assert.That(text.isTextOverflowing, Is.False, id);
                     }
+                    foreach (string hidden in new[] { "CancelButton", "EndTurnButton", "AugmentPanel", "Slot 5", "Slot 6" })
+                        Assert.That(GameObject.Find(hidden), Is.Null, hidden);
                     var guide = GameObject.Find("NextAction").GetComponent<TMP_Text>();
                     Assert.That(guide.text, Is.EqualTo(GameLanguage.Format("주사위 {0}개 더 선택", game.Battle.DiceToKeep)));
                     Assert.That(guide.isTextOverflowing, Is.False);
                 }
                 yield return KeepFirst(game);
                 Assert.That(GameObject.Find("DiceHeading"), Is.Not.Null);
+                Assert.That(GameObject.Find("EndTurnButton"), Is.Not.Null);
                 game.SelectDie(0);
+                Assert.That(GameObject.Find("CancelButton"), Is.Not.Null);
                 Assert.That(GameObject.Find("NextAction").GetComponent<TMP_Text>().text,
                     Does.Contain(GameLanguage.Text("카드 선택")));
             }
